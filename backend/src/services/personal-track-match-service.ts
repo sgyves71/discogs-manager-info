@@ -1,4 +1,6 @@
 import path from 'node:path';
+import { access, stat } from 'node:fs/promises';
+import { constants } from 'node:fs';
 import type { MusicLibraryTrack, PrismaClient } from '@prisma/client';
 import { getDiscogsReleaseTracklist } from '../discogs.js';
 import { artistSearchFallbacks, isDirectory, normalizeMusicText, pathIsWithinRoot, scoreMusicTextMatch, scoreMusicTitleMatch } from '../music-library.js';
@@ -46,7 +48,32 @@ export class PersonalTrackMatchService {
     };
   }
 
-  async sync(cdEntryId: number, tracks: PersonalTrackDescriptor[]) {
+  private async isAvailable(rootPath: string, track: MusicLibraryTrack) {
+    if (!pathIsWithinRoot(rootPath, track.filePath)) return false;
+    try {
+      const file = await stat(track.filePath);
+      if (!file.isFile() || !file.size) return false;
+      await access(track.filePath, constants.R_OK);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  private async firstAvailable<T extends { candidate: MusicLibraryTrack }>(
+    ranked: T[], rootPath: string, availability = new Map<number, boolean>(),
+  ): Promise<T | undefined> {
+    for (const option of ranked) {
+      const { candidate } = option;
+      if (!availability.has(candidate.id)) {
+        availability.set(candidate.id, await this.isAvailable(rootPath, candidate));
+      }
+      if (availability.get(candidate.id)) return option;
+    }
+    return undefined;
+  }
+
+  async sync(cdEntryId: number, tracks: PersonalTrackDescriptor[], availableOnly = false) {
     const [library, entry] = await Promise.all([
       this.getMusicLibrary(),
       this.prisma.cdEntry.findUnique({ where: { id: cdEntryId } }),
@@ -59,7 +86,7 @@ export class PersonalTrackMatchService {
     const indexedTrackCount = candidates.length || await this.prisma.musicLibraryTrack.count({ where: { libraryId: library.id } });
     if (!candidates.length) {
       return { kind: 'resolved' as const, value: {
-        status: indexedTrackCount ? 'notFound' : 'unindexed', matchedCount: 0, unmatchedCount: tracks.length, matches: existingMatches,
+        status: indexedTrackCount ? 'notFound' : 'unindexed', matchedCount: 0, unmatchedCount: tracks.length, matches: availableOnly ? [] : existingMatches,
       } };
     }
 
@@ -67,6 +94,8 @@ export class PersonalTrackMatchService {
     const usedLibraryTrackIds = new Set<number>();
     const physicalKeyByTrackKey = physicalTrackKeys(tracks);
     const libraryTrackByPhysicalKey = new Map<string, number>();
+    const availableKeys = new Set<string>();
+    const availability = new Map<number, boolean>();
     let matchedCount = 0;
     for (const track of tracks) {
       const physicalKey = physicalKeyByTrackKey.get(track.trackKey) ?? `track:${track.trackKey}`;
@@ -75,15 +104,26 @@ export class PersonalTrackMatchService {
         .filter(({ candidate }) => !usedLibraryTrackIds.has(candidate.id)
           || previousMatchByKey.get(track.trackKey) === candidate.id
           || sharedLibraryTrackId === candidate.id);
-      const libraryTrack = rankedCandidates.find(({ candidate }) => candidate.id === sharedLibraryTrackId)?.candidate ?? rankedCandidates[0]?.candidate;
-      if (!libraryTrack) continue;
+      const shared = rankedCandidates.find(({ candidate }) => candidate.id === sharedLibraryTrackId);
+      if (shared) {
+        rankedCandidates.splice(rankedCandidates.indexOf(shared), 1);
+        rankedCandidates.unshift(shared);
+      }
+      const selected = availableOnly
+        ? await this.firstAvailable(rankedCandidates, library.rootPath, availability)
+        : rankedCandidates[0];
+      if (!selected) continue;
+      const libraryTrack = selected.candidate;
       usedLibraryTrackIds.add(libraryTrack.id);
       libraryTrackByPhysicalKey.set(physicalKey, libraryTrack.id);
-      await this.prisma.personalTrackMatch.upsert({
-        where: { cdEntryId_trackKey: { cdEntryId, trackKey: track.trackKey } },
-        create: { cdEntryId, trackKey: track.trackKey, libraryTrackId: libraryTrack.id },
-        update: { libraryTrackId: libraryTrack.id, matchedAt: new Date() },
-      });
+      if (!availableOnly || previousMatchByKey.get(track.trackKey) !== libraryTrack.id) {
+        await this.prisma.personalTrackMatch.upsert({
+          where: { cdEntryId_trackKey: { cdEntryId, trackKey: track.trackKey } },
+          create: { cdEntryId, trackKey: track.trackKey, libraryTrackId: libraryTrack.id },
+          update: { libraryTrackId: libraryTrack.id, matchedAt: new Date() },
+        });
+      }
+      availableKeys.add(track.trackKey);
       matchedCount += 1;
     }
     const matches = await this.prisma.personalTrackMatch.findMany({ where: { cdEntryId }, include: { libraryTrack: true } });
@@ -91,29 +131,32 @@ export class PersonalTrackMatchService {
       status: matchedCount ? 'matched' : 'notFound',
       matchedCount,
       unmatchedCount: tracks.length - matchedCount,
-      matches,
+      matches: availableOnly ? matches.filter(match => availableKeys.has(match.trackKey)) : matches,
     } };
   }
 
-  async findTrack(cdEntryId: number, track: PersonalTrackDescriptor) {
+  async findTrack(cdEntryId: number, track: PersonalTrackDescriptor, availableOnly = false) {
     const [library, entry] = await Promise.all([this.getMusicLibrary(), this.prisma.cdEntry.findUnique({ where: { id: cdEntryId } })]);
     if (!library || !entry) {
       return { kind: 'missing' as const, error: library ? 'Catalog entry not found.' : 'Choose and scan a music library folder first.' };
     }
     const { candidates, fromMappedFolder } = await this.trackCandidates(library.id, entry.artist, entry.personalAlbumFolderPath);
     const rankedCandidates = rankTrackCandidates(candidates, entry.title, track, fromMappedFolder);
-    const libraryTrack = rankedCandidates[0]?.candidate ?? null;
-    if (!libraryTrack) {
+    const selected = availableOnly
+      ? await this.firstAvailable(rankedCandidates, library.rootPath)
+      : rankedCandidates[0];
+    if (!selected) {
       const trackCount = await this.prisma.musicLibraryTrack.count({ where: { libraryId: library.id } });
       return { kind: 'resolved' as const, value: { status: trackCount ? 'notFound' : 'unindexed', match: null } };
     }
+    const libraryTrack = selected.candidate;
     const match = await this.prisma.personalTrackMatch.upsert({
       where: { cdEntryId_trackKey: { cdEntryId, trackKey: track.trackKey } },
       create: { cdEntryId, trackKey: track.trackKey, libraryTrackId: libraryTrack.id },
       update: { libraryTrackId: libraryTrack.id, matchedAt: new Date() },
       include: { libraryTrack: true },
     });
-    return { kind: 'resolved' as const, value: { status: 'matched', match, matchType: rankedCandidates[0].albumScore === 1 && rankedCandidates[0].titleScore === 1 ? 'exact' : 'close' } };
+    return { kind: 'resolved' as const, value: { status: 'matched', match, matchType: selected.albumScore === 1 && selected.titleScore === 1 ? 'exact' : 'close' } };
   }
 
   async findAlbums(cdEntryId: number) {

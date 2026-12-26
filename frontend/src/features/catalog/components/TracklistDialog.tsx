@@ -22,7 +22,6 @@ type TracklistDialogProps = {
   personalTrackMatches: PersonalTrackMatch[];
   trackKey: (track: DiscogsReleaseTrack) => string;
   onClose: () => void;
-  onSyncPersonalLocations: () => void;
   onChooseYouTubeMatch: (track: DiscogsReleaseTrack, video: YouTubeVideoMatch) => void;
   onCancelYouTubeCandidates: () => void;
   onPlaySavedMatch: () => void;
@@ -45,7 +44,6 @@ export function TracklistDialog({
   personalTrackMatches,
   trackKey,
   onClose,
-  onSyncPersonalLocations,
   onChooseYouTubeMatch,
   onCancelYouTubeCandidates,
   onPlaySavedMatch,
@@ -64,9 +62,7 @@ export function TracklistDialog({
         <button type="button" className="dialog-close-button dialog-close-sticky" aria-label="Close tracklist" title="Close" onClick={onClose}>×</button>
         <div className="tracklist-header">
           <div><h3>Tracklist</h3><p>{artist} — {albumTitle}</p></div>
-          <button type="button" className="secondary-button" disabled={!tracks.length || personalLocationSyncing} onClick={onSyncPersonalLocations}>
-            {personalLocationSyncing ? 'Syncing Locations...' : 'Sync Personal Locations'}
-          </button>
+          {personalLocationSyncing && <span role="status">Checking local copies...</span>}
         </div>
         {trackStatus ? <p className="hint">{trackStatus}</p> : null}
         {personalMusicStatus ? <p className="hint">{personalMusicStatus}</p> : null}
@@ -108,7 +104,7 @@ export function TracklistDialog({
                 {track.duration ? <span className="track-duration">{track.duration}</span> : null}
                 {sharedPosition && sharesLocalFile ? <span className="track-suite-note">Part of physical track {sharedPosition} — shares one local audio file</span> : null}
                 {track.isComposite ? <span className="track-suite-note">Suite — individual movements are listed below</span> : <div className="track-actions">
-                  {savedMatch ? (
+                  {personalLocationSyncing ? null : savedMatch && !personalMatch ? (
                     <a className="track-local-action" href={youtubeWatchUrl(savedMatch.videoId)}
                       target="_blank" rel="noopener noreferrer" title={savedMatch.videoTitle}
                       onClick={onPlaySavedMatch}>Play on YouTube</a>
@@ -118,13 +114,19 @@ export function TracklistDialog({
                   <div className="track-options-menu">
                     <button type="button" className="track-options-trigger" aria-label={`More options for ${track.title}`} aria-expanded={openOptionsTrackKey === currentTrackKey} title="More track options" onClick={() => setOpenOptionsTrackKey((openKey) => openKey === currentTrackKey ? null : currentTrackKey)}>•••</button>
                     {openOptionsTrackKey === currentTrackKey ? <div className="track-options-items">
-                      {savedMatch ? (
+                      {savedMatch && personalMatch && (
+                        <a href={youtubeWatchUrl(savedMatch.videoId)} target="_blank" rel="noopener noreferrer"
+                          title={savedMatch.videoTitle} onClick={() => {
+                            setOpenOptionsTrackKey(null);
+                            onPlaySavedMatch();
+                          }}>Saved YouTube Playback</a>
+                      )}
+                      {savedMatch && !personalMatch && (
                         <button type="button" onClick={() => {
                           setOpenOptionsTrackKey(null);
-                          if (personalMatch) onPlayPersonalCopy(personalMatch);
-                          else onFindPersonalCopy(track);
-                        }}>{personalMatch ? 'Play Local' : 'Find Local'}</button>
-                      ) : null}
+                          onFindPersonalCopy(track);
+                        }}>Find Local</button>
+                      )}
                       <button type="button" onClick={() => { setOpenOptionsTrackKey(null); onFindYouTubeMatches(track); }}>{savedMatch ? 'Change YouTube Match' : 'Find YouTube Matches'}</button>
                       <button type="button" onClick={() => { setOpenOptionsTrackKey(null); onSearchYouTube(track); }}>Search YouTube</button>
                     </div> : null}
