@@ -1,9 +1,22 @@
 import { ModalDialog } from '../../../components/shared/ModalDialog';
 
-export function PersonalMatchNotFoundDialog({ title, onManualMatch, onClose }: { title: string; onManualMatch: () => void; onClose: () => void }) {
+export function PersonalMatchNotFoundDialog({ title, status, onManualMatch, onFindYouTubeMatches, onSearchYouTube, onClose }: {
+  title: string;
+  status: string;
+  onManualMatch: () => void;
+  onFindYouTubeMatches: () => void;
+  onSearchYouTube: () => void;
+  onClose: () => void;
+}) {
   return <ModalDialog label="Personal music match not found" onClose={onClose}>
-    <div className="artist-summary-dialog-header"><h2>No personal match found</h2></div>
-    <p>No tagged local match was found for <strong>{title}</strong>. If you believe the track is in your scanned music collection, you can make a manual album-folder match.</p>
-    <div className="form-actions"><button type="button" onClick={onManualMatch}>Yes, Make Manual Match</button><button type="button" className="secondary-button" onClick={onClose}>No, Not Now</button></div>
+    <div className="artist-summary-dialog-header"><h2>Local track unavailable</h2></div>
+    <p>{status}</p>
+    <p>Search YouTube for <strong>{title}</strong> or choose a local album folder manually.</p>
+    <div className="form-actions">
+      <button type="button" onClick={onManualMatch}>Make Manual Match</button>
+      <button type="button" onClick={onFindYouTubeMatches}>Find YouTube Matches</button>
+      <button type="button" onClick={onSearchYouTube}>Search YouTube</button>
+      <button type="button" className="secondary-button" onClick={onClose}>Close</button>
+    </div>
   </ModalDialog>;
 }

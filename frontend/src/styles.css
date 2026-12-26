@@ -775,7 +775,8 @@ button:disabled {
   min-width: 0;
 }
 
-.tracklist button {
+.tracklist button,
+.tracklist a.track-local-action {
   padding: 0.42rem 0.6rem;
   font-size: 0.78rem;
 }
@@ -826,6 +827,7 @@ button:disabled {
   box-shadow: 0 12px 24px rgba(0, 0, 0, 0.4);
 }
 
+.tracklist .track-options-items a,
 .tracklist .track-options-items button {
   width: 100%;
   background: transparent;
@@ -834,6 +836,12 @@ button:disabled {
   white-space: normal;
 }
 
+.tracklist .track-options-items a {
+  padding: 0.6rem;
+  border-radius: 6px;
+}
+
+.tracklist .track-options-items a:hover,
 .tracklist .track-options-items button:hover {
   background: #3a4650;
 }
@@ -854,13 +862,29 @@ button:disabled {
 
 .youtube-candidate {
   display: grid;
-  grid-template-columns: 84px minmax(0, 1fr) auto;
+  grid-template-columns: 84px minmax(0, 1fr) minmax(0, 9rem);
   align-items: center;
   gap: 0.7rem;
   padding: 0.55rem;
   border: 1px solid #48545e;
   border-radius: 6px;
   background: #20272d;
+}
+
+.youtube-candidate button {
+  white-space: normal;
+}
+
+@media (max-width: 550px) {
+  .youtube-candidate { grid-template-columns: 64px minmax(0, 1fr); }
+  .youtube-candidate img, .youtube-candidate .youtube-candidate-thumbnail { width: 64px; }
+  .youtube-candidate button, .youtube-candidate a { grid-column: 1 / -1; justify-self: start; }
+}
+
+.youtube-candidate a {
+  max-width: 9rem;
+  padding: 0.55rem;
+  text-align: center;
 }
 
 .youtube-candidate img,
@@ -884,46 +908,6 @@ button:disabled {
   margin-top: 0.2rem;
   color: #aebbc5;
   font-size: 0.82rem;
-}
-
-.youtube-player-overlay {
-  position: fixed;
-  z-index: 40;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  padding: 1rem;
-  background: rgba(3, 5, 7, 0.7);
-}
-
-.youtube-player-popover {
-  width: min(560px, 100%);
-  padding: 0.85rem;
-  border: 1px solid #6385a0;
-  border-radius: 10px;
-  background: linear-gradient(135deg, #29333c, #1d252c);
-  box-shadow: 0 16px 42px rgba(0, 0, 0, 0.55);
-}
-
-.youtube-player-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  margin-bottom: 0.7rem;
-}
-
-.youtube-player-popover iframe {
-  display: block;
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  border: 0;
-  border-radius: 6px;
-  background: #000;
-}
-
-.youtube-player-popover .hint {
-  margin: 0.65rem 0 0;
 }
 
 .music-library-card {
@@ -994,8 +978,13 @@ button:disabled {
   grid-column: 1 / -1;
 }
 
-.local-audio-player-error {
-  color: #ffb9b9 !important;
+.local-audio-player-error span {
+  color: #ffb9b9;
+}
+
+.local-audio-player-error a {
+  display: inline-block;
+  margin-top: 0.5rem;
 }
 
 .collection-sort {
@@ -1593,8 +1582,7 @@ button:disabled {
   }
 
   .tracklist-overlay,
-  .artist-summary-overlay,
-  .youtube-player-overlay {
+  .artist-summary-overlay {
     inset: calc(4rem + env(safe-area-inset-top)) 0 0;
     padding: 0.75rem;
   }

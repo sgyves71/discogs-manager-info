@@ -38,3 +38,16 @@
 !scripts/tests/
 !scripts/tests/stage-safety.test.mjs
 !scripts/verify-container-stage.mjs
+
+# Directory exceptions above also match their contents. Keep local data out.
+**/.env*
+**/*.db*
+**/backups/
+**/certs/
+**/node_modules/
+**/dist/
+**/playwright-report/
+**/test-results/
+**/live-test-results/
+e2e/fixtures/music/**
+!e2e/fixtures/music/**/.gitkeep

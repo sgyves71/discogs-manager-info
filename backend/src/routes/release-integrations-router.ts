@@ -4,7 +4,7 @@ import type { PrismaClient } from '@prisma/client';
 import { getDiscogsPriceSuggestions, getDiscogsReleaseCatalogInfo, getDiscogsReleaseContext, getDiscogsReleaseImages, getDiscogsReleaseTracklist, searchDiscogsReleases } from '../discogs.js';
 import { getMusicBrainzCatalogContext, searchMusicBrainz } from '../musicbrainz.js';
 import { getEbayActiveListingStats, getEbaySoldListingStats } from '../ebay.js';
-import { findYouTubeMatches } from '../youtube.js';
+import { findYouTubeMatches, isYouTubeEmbeddable } from '../youtube.js';
 import type { CatalogEnrichmentService } from '../services/catalog-enrichment-service.js';
 import type { DiscogsCoverLookupService } from '../services/discogs-cover-lookup-service.js';
 import { fetchDiscogsMarketStats } from '../discogs-market-stats.js';
@@ -416,6 +416,23 @@ export function createReleaseIntegrationsRouter({
     }
   });
 
+  router.get('/api/youtube/embeddability/:videoId', async (req, res) => {
+    const videoId = req.params.videoId;
+    if (!/^[A-Za-z0-9_-]{11}$/.test(videoId)) {
+      res.status(400).json({ error: 'Invalid YouTube video ID.' });
+      return;
+    }
+    if (!youtubeApiKey) {
+      res.status(503).json({ error: 'YouTube playback status is unavailable.' });
+      return;
+    }
+    try {
+      res.json({ embeddable: await isYouTubeEmbeddable(videoId, youtubeApiKey) });
+    } catch {
+      res.status(502).json({ error: 'Unable to check YouTube playback status.' });
+    }
+  });
+
   router.get('/api/youtube/best-match', async (req, res) => {
     const artist = String(req.query.artist || '').trim();
     const album = String(req.query.album || '').trim();
@@ -426,7 +443,7 @@ export function createReleaseIntegrationsRouter({
       return;
     }
     if (!youtubeApiKey) {
-      res.status(503).json({ error: 'YouTube matching is not configured. Add YOUTUBE_API_KEY to backend/.env.' });
+      res.status(503).json({ error: 'YouTube matching is unavailable. Choose Search YouTube in the track menu instead.' });
       return;
     }
     try {
@@ -438,7 +455,7 @@ export function createReleaseIntegrationsRouter({
         youtubeApiKey,
       ) });
     } catch (error) {
-      console.error('YouTube best-match lookup failed:', error);
+      console.error('YouTube best-match lookup failed:', error instanceof Error ? error.message : 'Unknown error');
       res.status(502).json({ error: 'YouTube could not find a playable match right now.' });
     }
   });

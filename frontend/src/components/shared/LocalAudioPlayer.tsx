@@ -1,5 +1,7 @@
 import { useLayoutEffect, useRef, useState, type SyntheticEvent } from 'react';
 
+import { youtubeSearchUrl } from '../../utils/catalog';
+
 const LOCAL_AUDIO_VOLUME_KEY = 'discogs-manager.local-audio-volume';
 
 function initialVolume(): number {
@@ -78,7 +80,12 @@ export function LocalAudioPlayer({ trackId, title, subtitle, onEnded, onPrevious
         onError={handleError}
         onVolumeChange={rememberVolume}
       />
-      {errorMessage ? <span className="local-audio-player-error">{errorMessage}</span> : null}
+      {errorMessage ? (
+        <div className="local-audio-player-error" role="alert">
+          <span>{errorMessage}</span>
+          <a href={youtubeSearchUrl(subtitle, title)} target="_blank" rel="noopener noreferrer">Search YouTube</a>
+        </div>
+      ) : null}
     </aside>
   );
 }

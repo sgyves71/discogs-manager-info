@@ -1,6 +1,6 @@
 import type { FormEventHandler } from 'react';
 import type { CatalogDetailController } from '../controllers/useCatalogDetailController';
-import type { CdEntry, DiscogsReleaseTrack, PersonalTrackMatch, SavedYouTubeTrackMatch, YouTubeVideoMatch } from '../../../types';
+import type { CdEntry, DiscogsReleaseTrack, PersonalTrackMatch, YouTubeVideoMatch } from '../../../types';
 import { formatDiscogsMarketDate, formatDiscogsMarketPrice, formatDiscogsText, formatMusicBrainzGenre, previewDiscogsText, trackKey } from '../../../utils/catalog';
 import { CatalogDetailsEditor } from './CatalogDetailsEditor';
 import { EstimatedValueEditor } from './EstimatedValueEditor';
@@ -14,7 +14,7 @@ type Actions = {
   remove: (entry: CdEntry) => void; saveDetails: FormEventHandler; saveValue: () => void;
   expandSummary: (summary: string) => void; syncPersonalLocations: () => void;
   chooseYouTubeMatch: (track: DiscogsReleaseTrack, video: YouTubeVideoMatch) => void;
-  playSavedMatch: (match: SavedYouTubeTrackMatch) => void; findPersonalCopy: (track: DiscogsReleaseTrack) => void;
+  playSavedMatch: () => void; findPersonalCopy: (track: DiscogsReleaseTrack) => void;
   playPersonalCopy: (match: PersonalTrackMatch) => void; findYouTubeMatches: (track: DiscogsReleaseTrack) => void;
   searchYouTube: (track: DiscogsReleaseTrack) => void;
 };
@@ -84,7 +84,7 @@ export function CatalogDetailDialog({ entry, controller: c, mediaConditions, sav
       {c.detailMusicBrainzContext?.releaseGroup?.annotation ? <div className="detail-section"><strong>Album Notes <span className="hint">- MusicBrainz</span></strong><p>{formatDiscogsText(c.detailMusicBrainzContext.releaseGroup.annotation)}</p>{c.detailMusicBrainzContext.releaseGroup.genres.length ? <p><strong>Genres:</strong> {c.detailMusicBrainzContext.releaseGroup.genres.map(formatMusicBrainzGenre).join(', ')}</p> : null}</div> : c.detailContext && !(c.detailContext.descriptionSource === 'artist' && c.detailMusicBrainzContext?.artist?.annotation) ? <ContextNotes controller={c} onExpand={actions.expandSummary} /> : null}
       {c.detailEbayStats?.sampledListingCount ? <div className={`detail-section ebay-listing-results ${c.detailEbayStats.searchMethod}`}><strong>eBay active listings</strong><p>{c.detailEbayStats.listingCount} listings found • {c.detailEbayStats.searchMethod === 'catalogNumber' ? 'catalog number match' : 'artist/title CD search'} • Low / average / high: {c.detailEbayStats.currency || '$'} {c.detailEbayStats.lowestPrice?.toFixed(2)} / {c.detailEbayStats.averagePrice?.toFixed(2)} / {c.detailEbayStats.highestPrice?.toFixed(2)}</p></div> : null}
       {c.showDetailImages ? <div className="detail-section release-image-gallery"><strong>Release Images</strong>{c.detailImagesStatus ? <p>{c.detailImagesStatus}</p> : null}{c.detailImages.length ? <div className="release-image-grid">{c.detailImages.map((image,index) => <a key={image.url} href={image.url} target="_blank" rel="noreferrer" title="Open full-size image"><img src={image.thumbnailUrl} alt={`${entry.title} image ${index + 1}`} /></a>)}</div> : null}</div> : null}
-      {c.showTracklist ? <TracklistDialog artist={entry.artist} albumTitle={entry.title} tracks={c.detailTracks} trackStatus={c.detailTracksStatus} personalMusicStatus={c.personalMusicStatus} youTubeStatus={c.youTubeStatus} personalLocationSyncing={c.personalLocationSyncing} youTubeCandidates={c.youTubeCandidates} youTubePlayer={c.youTubePlayer} savedYouTubeMatches={c.savedYouTubeMatches} personalTrackMatches={c.personalTrackMatches} trackKey={trackKey} onClose={() => c.setShowTracklist(false)} onSyncPersonalLocations={actions.syncPersonalLocations} onChooseYouTubeMatch={actions.chooseYouTubeMatch} onCancelYouTubeCandidates={() => c.setYouTubeCandidates(null)} onCloseYouTubePlayer={() => c.setYouTubePlayer(null)} onPlaySavedMatch={actions.playSavedMatch} onFindPersonalCopy={actions.findPersonalCopy} onPlayPersonalCopy={actions.playPersonalCopy} onFindYouTubeMatches={actions.findYouTubeMatches} onSearchYouTube={actions.searchYouTube} /> : null}
+      {c.showTracklist ? <TracklistDialog artist={entry.artist} albumTitle={entry.title} tracks={c.detailTracks} trackStatus={c.detailTracksStatus} personalMusicStatus={c.personalMusicStatus} youTubeStatus={c.youTubeStatus} personalLocationSyncing={c.personalLocationSyncing} youTubeCandidates={c.youTubeCandidates} savedYouTubeMatches={c.savedYouTubeMatches} personalTrackMatches={c.personalTrackMatches} trackKey={trackKey} onClose={() => c.setShowTracklist(false)} onSyncPersonalLocations={actions.syncPersonalLocations} onChooseYouTubeMatch={actions.chooseYouTubeMatch} onCancelYouTubeCandidates={() => c.setYouTubeCandidates(null)} onPlaySavedMatch={actions.playSavedMatch} onFindPersonalCopy={actions.findPersonalCopy} onPlayPersonalCopy={actions.playPersonalCopy} onFindYouTubeMatches={actions.findYouTubeMatches} onSearchYouTube={actions.searchYouTube} /> : null}
     </section>
   </div>;
 }
