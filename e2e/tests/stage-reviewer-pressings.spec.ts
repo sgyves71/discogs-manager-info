@@ -1,0 +1,108 @@
+import { expect, test } from '@playwright/test';
+
+const barcode = '0200000001018';
+const title = 'Night Crossing';
+const reissue = { discogsId: 900122, title, label: 'Breakwater Archive', catalogNumber: 'BWA-CD-014', barcode };
+
+test('Distinguishes two CD pressings with one barcode and saves the selected release', async ({ page, request }) => {
+  const api = process.env.E2E_API_URL;
+  let entryId: number | undefined;
+  try {
+    await page.goto('/');
+    await page.getByPlaceholder('Barcode', { exact: true }).fill(barcode);
+    await page.getByRole('button', { name: 'Look Up', exact: true }).click();
+
+    const results = page.locator('.result-card');
+    await expect(results).toHaveCount(2);
+    const original = results.filter({ hasText: 'BWCD-014' });
+    const selected = results.filter({ hasText: 'BWA-CD-014' });
+    await expect(original).toContainText('1994');
+    await expect(original).toContainText('Breakwater Records');
+    await expect(selected).toContainText('2004');
+    await expect(selected).toContainText('Breakwater Archive');
+    await selected.click();
+    await expect(selected).toHaveClass(/selected/);
+    await selected.getByRole('button', { name: 'Edit & Add', exact: true }).click();
+
+    const form = page.locator('#catalog-entry-form');
+    const notes = 'UK reissue with original booklet';
+    const mediaCondition = 'Near Mint (NM or M-)';
+    await form.locator('textarea').fill(notes);
+    await form.locator('select').selectOption({ label: mediaCondition });
+    await form.locator('input[type=number]').fill('18.75');
+
+    const [created] = await Promise.all([
+      page.waitForResponse((response) => new URL(response.url()).pathname === '/api/cds' &&
+        response.request().method() === 'POST'),
+      page.getByRole('button', { name: 'Add to Catalog', exact: true }).click(),
+    ]);
+    expect(created.status()).toBe(201);
+    const entry = await created.json();
+    entryId = entry.id;
+    expect(entry).toMatchObject(reissue);
+
+    await page.reload();
+    await page.getByRole('button', { name: 'Catalog', exact: true }).click();
+    await page.getByText(title, { exact: true }).click();
+    const details = page.getByRole('dialog', { name: /Details for Harbor Signals/ });
+    await expect(details).toContainText('Release #900122');
+    await expect(details).toContainText(barcode);
+    await expect(details).toContainText(notes);
+    await expect(details).toContainText(mediaCondition);
+    await expect(details).toContainText('$18.75');
+    await expect(details.getByRole('link', { name: 'View on Discogs' }))
+      .toHaveAttribute('href', 'https://www.discogs.com/release/900122');
+
+    const saved = await request.get(`${api}/api/cds`, { params: { q: title } });
+    await expect(saved).toBeOK();
+    expect(await saved.json()).toMatchObject({ total: 1, items: [{
+      id: entryId, ...reissue, notes, mediaCondition, estimatedValue: 18.75, estimatedValueIsManual: true,
+    }] });
+  } finally {
+    if (entryId !== undefined) {
+      const removed = await request.delete(`${api}/api/cds/${entryId}`);
+      expect(removed.status()).toBe(204);
+    }
+  }
+});
+
+test('Finds and saves a CD without a barcode using its catalog number', async ({ page, request }) => {
+  const api = process.env.E2E_API_URL;
+  let entryId: number | undefined;
+  try {
+    await page.goto('/');
+    await expect(page.getByPlaceholder('Barcode', { exact: true })).toHaveValue('');
+    await page.getByRole('textbox', { name: 'Catalog Number', exact: true }).fill('BWCD-021');
+    await page.getByRole('button', { name: 'Look Up', exact: true }).click();
+
+    const result = page.locator('.result-card');
+    await expect(result).toHaveCount(1);
+    await expect(result).toContainText('Low Tide Sessions');
+    await expect(result).toContainText('Breakwater Records');
+    await expect(result).toContainText('BWCD-021');
+    await expect(result).not.toContainText('Barcode:');
+    await result.click();
+    await result.getByRole('button', { name: 'Edit & Add', exact: true }).click();
+
+    const [response] = await Promise.all([
+      page.waitForResponse((candidate) => new URL(candidate.url()).pathname === '/api/cds' &&
+        candidate.request().method() === 'POST'),
+      page.getByRole('button', { name: 'Add to Catalog', exact: true }).click(),
+    ]);
+    expect(response.status()).toBe(201);
+    const entry = await response.json();
+    entryId = entry.id;
+
+    const saved = await request.get(`${api}/api/cds`, { params: { q: 'BWCD-021' } });
+    await expect(saved).toBeOK();
+    expect(await saved.json()).toMatchObject({
+      total: 1,
+      items: [{ id: entryId, discogsId: 900123, title: 'Low Tide Sessions', catalogNumber: 'BWCD-021', barcode: null }],
+    });
+  } finally {
+    if (entryId !== undefined) {
+      const removed = await request.delete(`${api}/api/cds/${entryId}`);
+      expect(removed.status()).toBe(204);
+    }
+  }
+});

@@ -1,0 +1,51 @@
+name: Docker Stage
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build the Stage image
+        run: docker build -f Dockerfile.stage -t discogs-stage .
+      - name: Run backend and database safety checks
+        run: |
+          docker run --rm --init --network none --entrypoint npm discogs-stage run test:unit
+          docker run --rm --init --network none --entrypoint node discogs-stage --test scripts/tests/stage-safety.test.mjs
+      - name: Run Playwright against the isolated app
+        run: docker run --init --network none --name stage-suite discogs-stage
+      - name: Verify catalog integrity on a fresh database
+        run: docker run --init --network none --name stage-one discogs-stage stage-demo-one.spec.ts
+      - name: Verify timeout recovery on a fresh database
+        run: docker run --init --network none --name stage-two discogs-stage stage-demo-two.spec.ts
+      - name: Collect reports and failure diagnostics
+        if: always()
+        run: |
+          for container in stage-suite stage-one stage-two; do
+            if ! docker container inspect "$container" >/dev/null 2>&1; then continue; fi
+            target="diagnostics/$container"
+            mkdir -p "$target"
+            docker logs "$container" > "$target/stage.log" 2>&1
+            docker cp "$container:/app/e2e/playwright-report" "$target/" || echo "No HTML report produced"
+            docker cp "$container:/app/e2e/test-results" "$target/" || echo "No test results produced"
+            docker rm "$container"
+          done
+      - name: Publish Playwright evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: docker-stage-diagnostics
+          path: diagnostics/
+          retention-days: 7
+          if-no-files-found: warn

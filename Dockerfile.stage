@@ -1,0 +1,21 @@
+FROM node:24.18.0-bookworm-slim
+
+WORKDIR /app
+ENV PLAYWRIGHT_BROWSERS_PATH=/opt/playwright
+RUN apt-get update && apt-get install -y --no-install-recommends openssl \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY package.json package-lock.json ./
+COPY backend/package.json backend/
+COPY frontend/package.json frontend/
+COPY e2e/package.json e2e/
+COPY backend/prisma/schema.prisma backend/prisma/
+RUN npm ci && ./node_modules/.bin/playwright install --with-deps --only-shell chromium
+
+COPY backend backend
+COPY frontend frontend
+COPY e2e e2e
+COPY scripts scripts
+RUN npm run build && chown -R node:node backend/prisma e2e && chown node:node frontend
+USER node
+ENTRYPOINT ["node", "scripts/verify-container-stage.mjs"]

@@ -28,6 +28,25 @@ const alternateResult: NormalizedDiscogsResult = {
   catalogNumber: 'MOCK-CD-002',
 };
 
+const reviewerBarcode = '0200000001018';
+const reviewerPressings: NormalizedDiscogsResult[] = [
+  {
+    id: 900121, artist: 'Harbor Signals', title: 'Night Crossing', year: 1994, country: 'US',
+    label: 'Breakwater Records', format: 'CD, Album', uri: '/release/900121',
+    thumb: null, coverImage: null, catalogNumber: 'BWCD-014', barcode: reviewerBarcode, lowestPrice: null,
+  },
+  {
+    id: 900122, artist: 'Harbor Signals', title: 'Night Crossing', year: 2004, country: 'UK',
+    label: 'Breakwater Archive', format: 'CD, Album, Reissue', uri: '/release/900122',
+    thumb: null, coverImage: null, catalogNumber: 'BWA-CD-014', barcode: reviewerBarcode, lowestPrice: null,
+  },
+  {
+    id: 900123, artist: 'Harbor Signals', title: 'Low Tide Sessions', year: 1996, country: 'US',
+    label: 'Breakwater Records', format: 'CD, EP', uri: '/release/900123',
+    thumb: null, coverImage: null, catalogNumber: 'BWCD-021', barcode: null, lowestPrice: null,
+  },
+];
+
 function normalized(value: string): string {
   return value.trim().toLocaleLowerCase();
 }
@@ -35,11 +54,24 @@ function normalized(value: string): string {
 export function searchStageDiscogsReleases(criteria: { query: string; artist: string; title: string; catalogNumber: string; barcode: string }): NormalizedDiscogsResult[] {
   const values = [criteria.query, criteria.artist, criteria.title, criteria.catalogNumber, criteria.barcode].map(normalized).filter(Boolean);
   if (!values.length) return [];
+  const reviewerMatches = reviewerPressings.filter((release) => {
+    const { query, artist, title, catalogNumber, barcode } = criteria;
+    return (!query.trim() || normalized(`${release.artist} ${release.title}`).includes(normalized(query))) &&
+      (!artist.trim() || normalized(release.artist).includes(normalized(artist))) &&
+      (!title.trim() || normalized(release.title).includes(normalized(title))) &&
+      (!catalogNumber.trim() || normalized(release.catalogNumber ?? '') === normalized(catalogNumber)) &&
+      (!barcode.trim() || release.barcode === barcode.trim());
+  });
+  if (reviewerMatches.length) return reviewerMatches;
   const knownSearch = values.some((value) => ['stage mock', 'mocked cd', 'mock-cd-001', '0123456789012'].some((term) => value.includes(term)));
   return knownSearch ? [primaryResult, alternateResult] : [];
 }
 
 export function getStageDiscogsCatalogInfo(releaseId: number): DiscogsReleaseCatalogInfo | null {
+  const pressing = reviewerPressings.find((release) => release.id === releaseId);
+  if (pressing) {
+    return { label: pressing.label, catalogNumber: pressing.catalogNumber, barcode: pressing.barcode };
+  }
   if (releaseId !== STAGE_DISCOGS_RELEASE_ID) return null;
   return { label: 'Mock Records', catalogNumber: 'MOCK-CD-001', barcode: 'Text: 0 123456 789012 · Scanned: 0123456789012' };
 }
