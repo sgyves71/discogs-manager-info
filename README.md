@@ -4,6 +4,27 @@ Discogs Manager is a local-first application for cataloging a CD collection. It 
 
 The engineering focus is testing the real application end to end while keeping test data and external services isolated. The application uses React and TypeScript, an Express API, and Prisma with SQLite. Playwright exercises the UI and API against synthetic Stage data.
 
+## Run the tests with Docker
+
+From a clean checkout, use Docker with Linux containers. The build downloads dependencies and Chromium. The test container runs offline with a fresh SQLite database, a built React frontend, an Express API, and simulated Discogs responses.
+
+```sh
+docker build -f Dockerfile.stage -t discogs-stage .
+docker run --rm --init --network none discogs-stage stage-reviewer-pressings.spec.ts
+```
+
+**One barcode, two pressings.** The test searches for `0200000001018`, compares two editions of the fictional album *Night Crossing*, and saves the UK reissue. After a reload, it checks the release link and the collector's notes, condition, and estimate. An independent API read verifies the saved ID and metadata. A second test uses a catalog number when the CD has no barcode. [Read the Playwright tests](e2e/tests/stage-reviewer-pressings.spec.ts)
+
+Run the regression suite and both demos with separate databases. The sync demo starts with two unsynced seed records, so it needs its own container.
+
+```sh
+docker run --rm --init --network none discogs-stage
+docker run --rm --init --network none discogs-stage stage-demo-one.spec.ts
+docker run --rm --init --network none discogs-stage stage-demo-two.spec.ts
+```
+
+For the CI results, open the [Docker Stage workflow](https://github.com/sgyves71/discogs-manager-info/actions/workflows/docker-stage.yml) and download the `docker-stage-diagnostics` artifact for the HTML report and logs.
+
 ## What you can do
 
 - **Find the right release.** Search Discogs by artist, title, catalog number, or barcode. Scan a CD barcode with a phone camera when the app is served over HTTPS.
@@ -12,7 +33,7 @@ The engineering focus is testing the real application end to end while keeping t
 - **Match and play local music.** Index a folder of tagged audio, match it to catalog releases, and play tracks from the local library.
 - **Sync to Discogs.** When a Discogs account is configured, check its collection and add missing releases. Sync does not remove remote entries.
 
-## Start here
+## Engineering evidence
 
 | Evidence | What to look for |
 | --- | --- |
@@ -23,6 +44,14 @@ The engineering focus is testing the real application end to end while keeping t
 | [Controlled CI failure](https://github.com/sgyves71/discogs-manager-info/actions/runs/45295006017) | An intentionally incorrect assertion fails on a separate branch. GitHub still collects the Playwright report, trace, and Stage logs. Artifacts have a seven-day retention period. |
 
 [Demo 3: Catalog integrity gate](docs/demo-three.md) shows an application regression caught by the unchanged browser test, the repair, and the evidence generated from both hosted runs.
+
+## A real integration defect
+
+A live-read Stage test found the correct pressing but returned a blank barcode in its release details. Discogs supplied the barcode type and description separately. We added the observed response to the parser tests, verified the fix against Discogs, then checked that the barcode survived a save and reload. A reviewed backfill recovered 716 missing barcodes from the personal catalog. [Fix and verification](https://github.com/sgyves71/discogs-manager-info/pull/8)
+
+## How I use AI in this project
+
+I use OpenAI Codex to help draft code, tests, and diagnostic reports. I define the collector workflow, review the proposed changes, and decide what to merge. For the barcode defect, I supplied a physical CD and selected the pressing. The live API response gave us a concrete regression fixture. For the controlled CI failure, the Playwright trace and job records provide the evidence behind the diagnosis. [Case study and reporting script](docs/demo-three.md)
 
 ## Run the demos on Windows
 
