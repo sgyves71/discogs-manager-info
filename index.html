@@ -83,7 +83,7 @@
         <div class="cases">
           <article>
             <h3>Check the library</h3>
-            <p>For a track without a saved link, <strong>Play</strong> streams the local copy. If the app finds no match, <strong>Find Local</strong> offers a YouTube search. If the drive is offline, the player offers a search when the stream fails.</p>
+            <p>Opening the tracklist checks the album&rsquo;s indexed files. If a local copy is available, <strong>Play</strong> uses it. Otherwise, a saved link gives me <strong>Play on YouTube</strong>. With neither, I can start with <strong>Find Local</strong>.</p>
           </article>
           <article>
             <h3>Pick the recording</h3>
@@ -91,11 +91,11 @@
           </article>
           <article>
             <h3>Listen again</h3>
-            <p>Next time I open the album, <strong>Play on YouTube</strong> takes me straight to the recording I chose. If I&rsquo;ve since ripped the CD, I can play the local copy from <strong>More options</strong>.</p>
+            <p>When I reconnect the drive and reopen the album, <strong>Play</strong> uses the local copy again. My choice is still under <strong>More options &rarr; Saved YouTube Playback</strong>. For a newly ripped CD, I scan the library first.</p>
           </article>
         </div>
         <h3>How I tested it</h3>
-        <p>Playwright checks that local audio advances. For a missing file, it verifies the 404, saves a match through the Stage API and checks the exact watch URL twice. The test intercepts YouTube and counts just one search.</p>
+        <p>Playwright removes a test file after the tracklist opens and checks that the stream returns HTTP 404. It saves a video through the Stage API, reloads the album and verifies the same URL opens without a second search. Restoring the file brings back local playback. A separate test checks all three actions on one album.</p>
         <div class="actions">
           <details id="run">
           <summary class="primary">Run the playback tests in Docker</summary>
@@ -104,8 +104,8 @@
 docker run --rm --init --network none discogs-stage stage-playback-fallback.spec.ts</code></pre>
 
           </details>
-          <a href="https://github.com/sgyves71/discogs-manager-info/blob/main/e2e/tests/stage-playback-fallback.spec.ts#L99">Read the recovery test</a>
-          <a href="https://github.com/sgyves71/discogs-manager-info/actions/runs/52012366851">View the playback PR&rsquo;s Docker run</a>
+          <a href="https://github.com/sgyves71/discogs-manager-info/blob/main/e2e/tests/stage-playback-fallback.spec.ts#L126">Read the recovery test</a>
+          <a href="https://github.com/sgyves71/discogs-manager-info/actions/runs/52016701413">View the local-first Docker run</a>
         </div>
         <p class="stack">TypeScript · React · Express · SQLite · Playwright · Docker · GitHub Actions</p>
       </div>
