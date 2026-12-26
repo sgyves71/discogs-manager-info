@@ -1,4 +1,4 @@
-import type { Dispatch, SetStateAction } from 'react';
+import { useEffect, type Dispatch, type SetStateAction } from 'react';
 import type { CatalogDetailController } from '../../catalog/controllers/useCatalogDetailController';
 import type { CdEntry, DiscogsReleaseTrack, PersonalTrackMatch } from '../../../types';
 import { trackKey } from '../../../utils/catalog';
@@ -7,11 +7,20 @@ import { useReleaseMediaController } from '../../catalog/controllers/useReleaseM
 
 type Dependencies = { setItems: Dispatch<SetStateAction<CdEntry[]>>; setCollectionStatus: (value: string) => void };
 
+async function requestPersonalLocationSync(entryId: number, tracks: DiscogsReleaseTrack[], availableOnly = false) {
+  const playableTracks = tracks.filter((track) => !track.isComposite);
+  if (!playableTracks.length) throw new Error('This release does not have a playable tracklist.');
+  const descriptors = playableTracks.map((track, index) => ({
+    trackKey: trackKey(track), title: track.title, sequenceNumber: index + 1,
+  }));
+  return personalMusicApi.syncMatches(entryId, descriptors, availableOnly);
+}
+
 export function usePlaybackController(detail: CatalogDetailController, dependencies: Dependencies) {
   const { setItems, setCollectionStatus } = dependencies;
   const {
     viewedEntry, setViewedEntry, detailTracks, setPersonalTrackMatches, setPersonalMusicStatus,
-    localAudioPlayer, setLocalAudioPlayer, personalLocationSyncing, setPersonalLocationSyncing, setPersonalAlbumMappingStatus,
+    localAudioPlayer, setLocalAudioPlayer, showTracklist, setPersonalLocationSyncing, setPersonalAlbumMappingStatus,
     setAlbumPlaybackNotFound,
     personalTrackNotFoundPrompt, setPersonalTrackNotFoundPrompt, setShowPersonalFolderMapping,
     setSelectedPersonalArtistFolderPath, setSelectedPersonalAlbumFolderPath, setPersonalAlbumValidation,
@@ -26,7 +35,7 @@ export function usePlaybackController(detail: CatalogDetailController, dependenc
     try {
       const playableTracks = detailTracks.filter((candidate) => !candidate.isComposite);
       const sequenceNumber = playableTracks.findIndex((candidate) => trackKey(candidate) === trackKey(track)) + 1;
-      const params = new URLSearchParams({ cdEntryId: String(viewedEntry.id), trackKey: trackKey(track), trackTitle: track.title });
+      const params = new URLSearchParams({ cdEntryId: String(viewedEntry.id), trackKey: trackKey(track), trackTitle: track.title, availableOnly: 'true' });
       if (sequenceNumber > 0) params.set('sequenceNumber', String(sequenceNumber));
       const data = await personalMusicApi.findTrack(params);
       if (data.status === 'matched' && data.match) {
@@ -50,15 +59,8 @@ export function usePlaybackController(detail: CatalogDetailController, dependenc
 
   function playLocalCopy(match: PersonalTrackMatch) {
     if (!viewedEntry) return;
-    setLocalAudioPlayer({ trackId: match.libraryTrack.id, catalogEntryId: viewedEntry.id, title: match.libraryTrack.title, subtitle: `${match.libraryTrack.artist} — ${match.libraryTrack.album}` });
-  }
-
-  async function requestPersonalLocationSync(tracks: DiscogsReleaseTrack[]) {
-    if (!viewedEntry) throw new Error('Choose a catalog entry before syncing personal locations.');
-    const playableTracks = tracks.filter((track) => !track.isComposite);
-    if (!playableTracks.length) throw new Error('This release does not have a playable tracklist.');
-    const data = await personalMusicApi.syncMatches(viewedEntry.id, playableTracks.map((track, index) => ({ trackKey: trackKey(track), title: track.title, sequenceNumber: index + 1 })));
-    return { ...data, playableTrackCount: playableTracks.length };
+    const saved = detail.savedYouTubeMatches.find(video => video.trackKey === match.trackKey);
+    setLocalAudioPlayer({ savedVideoId: saved?.videoId, trackId: match.libraryTrack.id, catalogEntryId: viewedEntry.id, title: match.libraryTrack.title, subtitle: `${match.libraryTrack.artist} — ${match.libraryTrack.album}` });
   }
 
   async function playAlbum() {
@@ -71,7 +73,7 @@ export function usePlaybackController(detail: CatalogDetailController, dependenc
       if (!matches.length) {
         setPersonalLocationSyncing(true);
         setPersonalMusicStatus('Syncing this album with the playback collection...');
-        const sync = await requestPersonalLocationSync(await loadReleaseTracks());
+        const sync = await requestPersonalLocationSync(viewedEntry.id, await loadReleaseTracks());
         matches = sync.matches ?? [];
       }
       setPersonalTrackMatches(matches);
@@ -126,22 +128,25 @@ export function usePlaybackController(detail: CatalogDetailController, dependenc
     }
   }
 
-  async function syncPersonalTrackLocations() {
-    if (!viewedEntry || !detailTracks.length || personalLocationSyncing) return;
-    const playableTracks = detailTracks.filter((track) => !track.isComposite);
-    if (!playableTracks.length) return;
+  const entryId = viewedEntry?.id;
+  useEffect(() => {
+    if (!showTracklist || !entryId || !detailTracks.some(track => !track.isComposite)) return;
+    let cancelled = false;
     setPersonalLocationSyncing(true);
-    setPersonalMusicStatus(`Syncing personal locations for ${playableTracks.length} tracks...`);
-    try {
-      const data = await requestPersonalLocationSync(detailTracks);
-      setPersonalTrackMatches(data.matches ?? []);
-      setPersonalMusicStatus(`${data.matchedCount ?? 0} of ${playableTracks.length} personal track locations synced${data.unmatchedCount ? `; ${data.unmatchedCount} not found.` : '.'}`);
-    } catch (error) {
-      setPersonalMusicStatus(error instanceof Error ? error.message : 'Unable to sync personal music locations.');
-    } finally {
-      setPersonalLocationSyncing(false);
-    }
-  }
+    setPersonalTrackMatches([]);
+    setPersonalMusicStatus('');
+    void requestPersonalLocationSync(entryId, detailTracks, true)
+      .then(data => {
+        if (!cancelled) setPersonalTrackMatches(data.matches ?? []);
+      })
+      .catch(() => {
+        if (!cancelled) setPersonalMusicStatus('Unable to check local copies. Saved YouTube links are still available.');
+      })
+      .finally(() => {
+        if (!cancelled) setPersonalLocationSyncing(false);
+      });
+    return () => { cancelled = true; };
+  }, [showTracklist, entryId, detailTracks, setPersonalLocationSyncing, setPersonalTrackMatches, setPersonalMusicStatus]);
 
   async function savePersonalAlbumFolder(folderPath: string | null) {
     if (!viewedEntry) return;
@@ -222,7 +227,7 @@ export function usePlaybackController(detail: CatalogDetailController, dependenc
 
   return {
     ...releaseMedia, findPersonalCopy, playLocalCopy, playAlbum, playNextLocalCopy,
-    playPreviousLocalCopy, syncPersonalTrackLocations,
+    playPreviousLocalCopy,
     savePersonalAlbumFolder, beginManualPersonalAlbumMatch, browsePersonalArtistFolders,
     browsePersonalAlbumFolders, validatePersonalAlbumFolder,
   };
