@@ -1,5 +1,7 @@
 # Discogs Manager
 
+[See the mobile walkthrough and engineering examples](https://sgyves71.github.io/discogs-manager-info/)
+
 Discogs Manager is a local-first application for cataloging a CD collection. It associates physical CDs with specific Discogs releases, supports barcode lookup and catalog corrections, and keeps the collection database and music files on the owner's computer.
 
 The engineering focus is testing the real application end to end while keeping test data and external services isolated. The application uses React and TypeScript, an Express API, and Prisma with SQLite. Playwright exercises the UI and API against synthetic Stage data.
@@ -10,10 +12,10 @@ From a clean checkout, use Docker with Linux containers. The build downloads dep
 
 ```sh
 docker build -f Dockerfile.stage -t discogs-stage .
-docker run --rm --init --network none discogs-stage stage-reviewer-pressings.spec.ts
+docker run --rm --init --network none discogs-stage stage-playback-fallback.spec.ts
 ```
 
-**One barcode, two pressings.** The test searches for `0200000001018`, compares two editions of the fictional album *Night Crossing*, and saves the UK reissue. After a reload, it checks the release link and the collector's notes, condition, and estimate. An independent API read verifies the saved ID and metadata. A second test uses a catalog number when the CD has no barcode. [Read the Playwright tests](e2e/tests/stage-reviewer-pressings.spec.ts)
+**Playback recovery.** A track is still indexed, but the file is missing. Playwright checks the HTTP 404, selects a YouTube match, and reopens the album after a reload. The same watch URL opens twice with just one search. The test intercepts YouTube requests and uses the real Stage API to save the choice. A separate test checks that the browser advances its audio clock on a generated WAV stream. [Read the playback tests](e2e/tests/stage-playback-fallback.spec.ts)
 
 Run the regression suite and both demos with separate databases. The sync demo starts with two unsynced seed records, so it needs its own container.
 
