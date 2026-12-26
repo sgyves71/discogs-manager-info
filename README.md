@@ -15,7 +15,7 @@ docker build -f Dockerfile.stage -t discogs-stage .
 docker run --rm --init --network none discogs-stage stage-playback-fallback.spec.ts
 ```
 
-**Playback recovery.** Opening the tracklist checks the indexed files for this album. Playwright removes a file after that check, verifies HTTP 404, saves a YouTube match and reopens the album. The same watch URL opens twice with one search. Restoring the file brings back local Play and keeps the video in More options. The test intercepts YouTube requests and uses the Stage API for persistence. A separate test checks that the browser advances its audio clock on a generated WAV stream. [Read the playback tests](e2e/tests/stage-playback-fallback.spec.ts)
+**Playback recovery.** When I rediscover a song on a CD I haven't ripped yet, I can save a YouTube match as the default until I rip the disc and scan my library. The tracklist checks for a local copy each time it opens. Playwright removes a file after that check, verifies HTTP 404, saves a YouTube match and reopens the album. The same watch URL opens twice with one search. Restoring the file brings back local Play and keeps the video in More options. The test intercepts YouTube requests and uses the Stage API for persistence. A separate test checks that the browser advances its audio clock on a generated WAV stream. [Read the playback tests](e2e/tests/stage-playback-fallback.spec.ts)
 
 Run the regression suite and both demos with separate databases. The sync demo starts with two unsynced seed records, so it needs its own container.
 
