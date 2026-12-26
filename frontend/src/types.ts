@@ -84,7 +84,7 @@ export type YouTubeVideoMatch = {
   channelTitle: string | null;
   thumbnailUrl: string | null;
   watchUrl: string;
-  embedUrl: string;
+  embeddable: boolean;
   durationSeconds: number | null;
   score: number;
 };
@@ -94,12 +94,6 @@ export type SavedYouTubeTrackMatch = {
   videoId: string;
   videoTitle: string;
   videoUrl: string;
-};
-
-export type YouTubePlayer = {
-  videoId: string;
-  title: string;
-  watchUrl: string;
 };
 
 export type PersonalTrackMatch = {

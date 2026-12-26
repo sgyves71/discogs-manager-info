@@ -28,7 +28,6 @@ type ContextDetail = Pick<CatalogDetailController,
     | 'setYouTubeStatus'
     | 'setYouTubeCandidates'
     | 'setSavedYouTubeMatches'
-    | 'setYouTubePlayer'
     | 'setPersonalTrackMatches'
     | 'setPersonalMusicStatus'
     | 'setPersonalArtistFolders'
@@ -53,7 +52,7 @@ export function useCatalogContextController(
     setEditingCatalogDetails, setCatalogDetailsForm, setCatalogDetailsStatus, setDetailImages,
     setDetailImagesStatus, setShowDetailImages, setDetailTracks, setDetailTracksStatus, setShowTracklist,
     setDetailActionMenuOpen, setYouTubeStatus, setYouTubeCandidates, setSavedYouTubeMatches,
-    setYouTubePlayer, setPersonalTrackMatches, setPersonalMusicStatus, setPersonalArtistFolders,
+    setPersonalTrackMatches, setPersonalMusicStatus, setPersonalArtistFolders,
     setPersonalBrowsableAlbumFolders, setShowPersonalFolderMapping, setPersonalTrackNotFoundPrompt,
     setSelectedPersonalArtistFolderPath, setSelectedPersonalAlbumFolderPath, setPersonalAlbumValidation,
     setPersonalAlbumMappingStatus, setAlbumPlaybackNotFound,
@@ -130,7 +129,6 @@ export function useCatalogContextController(
       setYouTubeStatus('');
       setYouTubeCandidates(null);
       setSavedYouTubeMatches([]);
-      setYouTubePlayer(null);
       setPersonalTrackMatches([]);
       setPersonalMusicStatus('');
       setAlbumPlaybackNotFound(false);
@@ -174,7 +172,6 @@ export function useCatalogContextController(
     setYouTubeStatus('');
     setYouTubeCandidates(null);
     setSavedYouTubeMatches([]);
-    setYouTubePlayer(null);
     setPersonalTrackMatches([]);
     setPersonalMusicStatus('');
     setAlbumPlaybackNotFound(false);

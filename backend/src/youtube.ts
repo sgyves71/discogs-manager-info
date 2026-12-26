@@ -19,6 +19,7 @@ type YouTubeVideosResponse = {
   items?: Array<{
     id?: string;
     contentDetails?: { duration?: string };
+    status?: { embeddable?: boolean };
   }>;
 };
 
@@ -28,13 +29,30 @@ export type YouTubeVideoMatch = {
   channelTitle: string | null;
   thumbnailUrl: string | null;
   watchUrl: string;
-  embedUrl: string;
+  embeddable: boolean;
   durationSeconds: number | null;
   score: number;
 };
 
+function decodeSnippet(value: string): string {
+  return value.replace(/&#(?:39|x27);|&apos;/gi, "'")
+    .replace(/&quot;/gi, '"').replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<').replace(/&gt;/gi, '>');
+}
+
 function normalize(value: string): string {
-  return value.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  return value.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase()
+    .replace(/['\u2019]/gu, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+}
+
+function matchesArtist(value: string, artist: string): boolean {
+  const name = normalize(artist);
+  const text = normalize(value);
+  if (!name) return false;
+  if (` ${text} `.includes(` ${name} `)) return true;
+  // AC/DC and ACDC are common spellings of the same artist.
+  const compact = name.replace(/ /g, '');
+  return name.includes(' ') && ` ${text} `.includes(` ${compact} `);
 }
 
 function parseIsoDuration(duration: string | undefined): number | null {
@@ -43,24 +61,23 @@ function parseIsoDuration(duration: string | undefined): number | null {
   return Number(match[1] ?? 0) * 3_600 + Number(match[2] ?? 0) * 60 + Number(match[3] ?? 0);
 }
 
-function isCandidateMatch(videoTitle: string, artist: string, track: string): boolean {
-  const normalizedVideoTitle = normalize(videoTitle);
-  const normalizedArtist = normalize(artist);
-  const normalizedTrack = normalize(track);
-  return Boolean(normalizedArtist && normalizedTrack)
-    && normalizedVideoTitle.includes(normalizedArtist)
-    && normalizedVideoTitle.includes(normalizedTrack);
+function isCandidateMatch(title: string, channel: string, artist: string, track: string): boolean {
+  const song = normalize(track);
+  return Boolean(song) && ` ${normalize(title)} `.includes(` ${song} `)
+    && (matchesArtist(title, artist) || matchesArtist(channel, artist));
 }
 
-function scoreMatch(videoTitle: string, description: string, artist: string, album: string, track: string, trackDurationSeconds: number | null, videoDurationSeconds: number | null): number {
+function scoreMatch(videoTitle: string, channel: string, description: string, artist: string, album: string, track: string, trackDurationSeconds: number | null, videoDurationSeconds: number | null): number {
   const normalizedVideoTitle = normalize(videoTitle);
   const normalizedDescription = normalize(description);
   const phrases = [artist, album, track].map(normalize).filter(Boolean);
   const phraseScore = phrases.reduce((score, phrase, index) => (
     score + (normalizedVideoTitle.includes(phrase) ? [8, 2, 12][index] : normalizedDescription.includes(phrase) ? 1 : 0)
   ), 0);
-  const bonus = /\b(?:official|topic|audio|provided to youtube)\b/i.test(videoTitle) ? 3 : 0;
-  const penalty = /\b(?:full album|full album stream|playlist|cover|karaoke|reaction)\b/i.test(videoTitle) ? 30
+  const topic = /\s*-\s*topic$/iu.test(channel)
+    && normalize(channel.replace(/\s*-\s*topic$/iu, '')).replace(/ /g, '') === normalize(artist).replace(/ /g, '');
+  const bonus = topic ? 24 : /\b(?:official|audio|provided to youtube)\b/i.test(videoTitle) ? 3 : 0;
+  const penalty = /\b(?:full album|full album stream|playlist|cover|karaoke|reaction|review|retrospective|house band|tribute|interview)\b/i.test(videoTitle) ? 30
     : /\b(?:live|remix|slowed|nightcore)\b/i.test(videoTitle) ? 7 : 0;
   const durationScore = trackDurationSeconds != null && videoDurationSeconds != null
     ? Math.abs(trackDurationSeconds - videoDurationSeconds) <= 8 ? 8
@@ -70,6 +87,19 @@ function scoreMatch(videoTitle: string, description: string, artist: string, alb
   return phraseScore + bonus + durationScore - penalty;
 }
 
+async function videoDetails(ids: string[], apiKey: string) {
+  const response = await axios.get<YouTubeVideosResponse>(YOUTUBE_VIDEOS_URL, {
+    params: { key: apiKey, part: 'contentDetails,status', id: ids.join(',') },
+    timeout: 8_000,
+  });
+  return new Map((response.data.items ?? []).map(item => [item.id, item]));
+}
+
+export async function isYouTubeEmbeddable(videoId: string, apiKey: string): Promise<boolean> {
+  const details = await videoDetails([videoId], apiKey);
+  return details.get(videoId)?.status?.embeddable === true;
+}
+
 export async function findYouTubeMatches(
   artist: string,
   album: string,
@@ -77,16 +107,15 @@ export async function findYouTubeMatches(
   trackDurationSeconds: number | null,
   apiKey: string,
 ): Promise<YouTubeVideoMatch[]> {
-  const query = [artist, album, track].filter(Boolean).join(' ');
+  const searchArtist = artist.replace(/\b([a-z]{1,3})\/([a-z]{1,3})\b/gi, '$1$2');
+  const query = [searchArtist, track].map(normalize).filter(Boolean).join(' ');
   const response = await axios.get<YouTubeSearchResponse>(YOUTUBE_SEARCH_URL, {
     params: {
       key: apiKey,
       part: 'snippet',
       q: query,
       type: 'video',
-      maxResults: 15,
-      videoEmbeddable: 'true',
-      videoSyndicated: 'true',
+      maxResults: 30,
     },
     timeout: 8_000,
   });
@@ -94,38 +123,35 @@ export async function findYouTubeMatches(
   const searchCandidates = (response.data.items ?? []).flatMap((item) => {
     const videoId = item.id?.videoId?.trim();
     const snippet = item.snippet;
-    const title = snippet?.title?.trim();
+    const title = decodeSnippet(snippet?.title ?? '').trim();
     if (!videoId || !title || !snippet) return [];
     return [{
       videoId,
       title,
-      channelTitle: snippet.channelTitle?.trim() || null,
+      channelTitle: decodeSnippet(snippet.channelTitle ?? '').trim() || null,
       thumbnailUrl: snippet.thumbnails?.medium?.url || snippet.thumbnails?.default?.url || null,
       description: snippet.description?.trim() || '',
     }];
-  }).filter((candidate) => isCandidateMatch(candidate.title, artist, track));
+  }).filter((candidate) => isCandidateMatch(candidate.title, candidate.channelTitle ?? '', artist, track));
   if (!searchCandidates.length) return [];
 
-  const detailResponse = await axios.get<YouTubeVideosResponse>(YOUTUBE_VIDEOS_URL, {
-    params: { key: apiKey, part: 'contentDetails', id: searchCandidates.map((candidate) => candidate.videoId).join(',') },
-    timeout: 8_000,
-  });
-  const durations = new Map((detailResponse.data.items ?? []).map((item) => [item.id, parseIsoDuration(item.contentDetails?.duration)]));
+  const details = await videoDetails(searchCandidates.map(candidate => candidate.videoId), apiKey);
   return searchCandidates
     .map((candidate) => {
-      const durationSeconds = durations.get(candidate.videoId) ?? null;
+      const detail = details.get(candidate.videoId);
+      const durationSeconds = parseIsoDuration(detail?.contentDetails?.duration);
       return {
         videoId: candidate.videoId,
         title: candidate.title,
         channelTitle: candidate.channelTitle,
         thumbnailUrl: candidate.thumbnailUrl,
         watchUrl: `https://www.youtube.com/watch?v=${candidate.videoId}`,
-        embedUrl: `https://www.youtube-nocookie.com/embed/${candidate.videoId}?autoplay=1&rel=0`,
+        embeddable: detail?.status?.embeddable === true,
         durationSeconds,
-        score: scoreMatch(candidate.title, candidate.description, artist, album, track, trackDurationSeconds, durationSeconds),
+        score: scoreMatch(candidate.title, candidate.channelTitle ?? '', candidate.description, artist, album, track, trackDurationSeconds, durationSeconds),
       };
     })
     .filter((candidate) => candidate.score > 0)
     .sort((left, right) => right.score - left.score)
-    .slice(0, 5);
+    .slice(0, 10);
 }

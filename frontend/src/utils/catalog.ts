@@ -35,6 +35,20 @@ export function cleanExternalSearchText(value: string): string {
   return value.replace(/\s*\(\d+\)(?=\s*(?:=|$))/gu, '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^\x20-\x7e]/g, ' ').replace(/\s+/g, ' ').replace(/\s*(?:=|\/|\||-)\s*$/u, '').trim();
 }
 
+export function youtubeWatchUrl(videoId: string): string {
+  return `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`;
+}
+
+export function youtubeSearchUrl(...terms: string[]): string {
+  const query = terms.join(' ')
+    .replace(/\s*\(\d+\)(?=\s*(?:=|$))/gu, '')
+    .replace(/\b([a-z]{1,3})\/([a-z]{1,3})\b/gi, '$1$2')
+    .replace(/['\u2019]/gu, '')
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ')
+    .trim();
+  return `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`;
+}
+
 export const trackKey = (track: DiscogsReleaseTrack): string => `${track.position || ''}|${track.title}`;
 
 export function sharedPhysicalTrackPosition(tracks: DiscogsReleaseTrack[], track: DiscogsReleaseTrack): string | null {

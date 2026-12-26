@@ -10,7 +10,7 @@ type Dependencies = { setItems: Dispatch<SetStateAction<CdEntry[]>>; setCollecti
 export function usePlaybackController(detail: CatalogDetailController, dependencies: Dependencies) {
   const { setItems, setCollectionStatus } = dependencies;
   const {
-    viewedEntry, setViewedEntry, detailTracks, setYouTubePlayer, setPersonalTrackMatches, setPersonalMusicStatus,
+    viewedEntry, setViewedEntry, detailTracks, setPersonalTrackMatches, setPersonalMusicStatus,
     localAudioPlayer, setLocalAudioPlayer, personalLocationSyncing, setPersonalLocationSyncing, setPersonalAlbumMappingStatus,
     setAlbumPlaybackNotFound,
     personalTrackNotFoundPrompt, setPersonalTrackNotFoundPrompt, setShowPersonalFolderMapping,
@@ -34,20 +34,22 @@ export function usePlaybackController(detail: CatalogDetailController, dependenc
         setPersonalTrackMatches((current) => [...current.filter((match) => match.trackKey !== data.match!.trackKey), data.match!]);
         playLocalCopy(data.match);
         setPersonalMusicStatus(`Found your local copy of “${track.title}”.`);
-      } else if (data.status === 'unindexed') {
+        return;
+      }
+      if (data.status === 'unindexed') {
         setPersonalMusicStatus('Your music library has not been scanned yet. Open Music Library in the left navigation and choose Scan library.');
       } else {
         setPersonalMusicStatus(`No tagged local copy of “${track.title}” was found.`);
-        setPersonalTrackNotFoundPrompt(track);
       }
+      setPersonalTrackNotFoundPrompt(track);
     } catch (error) {
       setPersonalMusicStatus(error instanceof Error ? error.message : 'Unable to search the personal music library.');
+      setPersonalTrackNotFoundPrompt(track);
     }
   }
 
   function playLocalCopy(match: PersonalTrackMatch) {
     if (!viewedEntry) return;
-    setYouTubePlayer(null);
     setLocalAudioPlayer({ trackId: match.libraryTrack.id, catalogEntryId: viewedEntry.id, title: match.libraryTrack.title, subtitle: `${match.libraryTrack.artist} — ${match.libraryTrack.album}` });
   }
 

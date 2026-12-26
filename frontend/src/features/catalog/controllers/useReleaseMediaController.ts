@@ -1,13 +1,13 @@
 import type { CdEntry, DiscogsReleaseTrack, YouTubeVideoMatch } from '../../../types';
 import { releaseMediaApi } from '../api/release-media-api';
-import { cleanExternalSearchText, trackDurationSeconds, trackKey } from '../../../utils/catalog';
+import { trackDurationSeconds, trackKey, youtubeSearchUrl } from '../../../utils/catalog';
 import type { CatalogDetailController } from './useCatalogDetailController';
 
 export function useReleaseMediaController(detail: CatalogDetailController, setCollectionStatus: (value: string) => void) {
   const {
     viewedEntry, showDetailImages, setShowDetailImages, detailImages, setDetailImages, setDetailImagesStatus,
     detailTracks, setDetailTracks, setDetailTracksStatus, setShowTracklist, setYouTubeStatus, setYouTubeCandidates,
-    setSavedYouTubeMatches, setYouTubePlayer, setLocalAudioPlayer,
+    setSavedYouTubeMatches, setLocalAudioPlayer,
   } = detail;
 
   async function loadDetailImages() {
@@ -51,15 +51,14 @@ export function useReleaseMediaController(detail: CatalogDetailController, setCo
 
   function openTrackOnYouTube(track: DiscogsReleaseTrack) {
     if (!viewedEntry) return;
-    const query = [viewedEntry.artist, viewedEntry.title, track.title].map(cleanExternalSearchText).filter(Boolean).join(' ');
-    window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`, '_blank', 'noopener,noreferrer');
+    window.open(youtubeSearchUrl(viewedEntry.artist, viewedEntry.title, track.title), '_blank', 'noopener,noreferrer');
   }
 
   async function findYouTubeMatches(track: DiscogsReleaseTrack) {
     if (!viewedEntry) return;
     setYouTubeCandidates(null); setYouTubeStatus(`Finding YouTube matches for “${track.title}”...`);
     try {
-      const params = new URLSearchParams({ artist: cleanExternalSearchText(viewedEntry.artist), album: cleanExternalSearchText(viewedEntry.title), track: cleanExternalSearchText(track.title) });
+      const params = new URLSearchParams({ artist: viewedEntry.artist.replace(/\s*\(\d+\)$/u, ''), album: viewedEntry.title, track: track.title });
       const duration = trackDurationSeconds(track.duration); if (duration) params.set('durationSeconds', String(duration));
       const data = await releaseMediaApi.youtubeCandidates(params);
       if (!data.videos?.length) { setYouTubeStatus('No good YouTube candidates were returned for this track. Use Search instead.'); return; }
@@ -70,11 +69,11 @@ export function useReleaseMediaController(detail: CatalogDetailController, setCo
 
   async function chooseYouTubeMatch(track: DiscogsReleaseTrack, video: YouTubeVideoMatch) {
     if (!viewedEntry) return;
+    setLocalAudioPlayer(null);
     try {
       const saved = await releaseMediaApi.saveYoutubeMatch(viewedEntry.id, { trackKey: trackKey(track), videoId: video.videoId, videoTitle: video.title, videoUrl: video.watchUrl });
       setSavedYouTubeMatches((current) => [...current.filter((match) => match.trackKey !== saved.trackKey), saved]);
-      setYouTubeCandidates(null); setYouTubeStatus(`Saved match: ${video.title}`); setLocalAudioPlayer(null);
-      setYouTubePlayer({ videoId: video.videoId, title: video.title, watchUrl: video.watchUrl });
+      setYouTubeCandidates(null); setYouTubeStatus(`Saved match: ${video.title}`);
     } catch (error) { setYouTubeStatus(error instanceof Error ? error.message : 'Unable to save this YouTube match.'); }
   }
 

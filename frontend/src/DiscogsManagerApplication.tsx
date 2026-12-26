@@ -18,7 +18,7 @@ import { useBarcodeScanner } from './features/search/controllers/useBarcodeScann
 import { usePlaybackController } from './features/library/controllers/usePlaybackController';
 import { useCatalogEditorController } from './features/catalog/controllers/useCatalogEditorController';
 import { useCatalogContextController } from './features/catalog/controllers/useCatalogContextController';
-import { MEDIA_CONDITIONS, formatDiscogsMarketPrice } from './utils/catalog';
+import { MEDIA_CONDITIONS, formatDiscogsMarketPrice, youtubeSearchUrl } from './utils/catalog';
 import type { DiscogsResult } from './types';
 
 export function DiscogsManagerApplication() {
@@ -47,7 +47,7 @@ export function DiscogsManagerApplication() {
     setSearchBarcode(barcode); setHasSearched(false); setCurrentPage(1); void searchDiscogs(barcode);
   });
   const detail = useCatalogDetailController();
-  const { viewedEntry,setViewedEntry,setYouTubePlayer,setPersonalMusicStatus,localAudioPlayer,setLocalAudioPlayer,albumPlaybackNotFound,setAlbumPlaybackNotFound,personalArtistFolders,personalBrowsableAlbumFolders,showPersonalFolderMapping,setShowPersonalFolderMapping,selectedPersonalArtistFolderPath,selectedPersonalAlbumFolderPath,personalAlbumValidation,personalTrackNotFoundPrompt,setPersonalTrackNotFoundPrompt,personalAlbumMappingStatus } = detail;
+  const { viewedEntry,setViewedEntry,setPersonalMusicStatus,localAudioPlayer,setLocalAudioPlayer,albumPlaybackNotFound,setAlbumPlaybackNotFound,personalArtistFolders,personalBrowsableAlbumFolders,showPersonalFolderMapping,setShowPersonalFolderMapping,selectedPersonalArtistFolderPath,selectedPersonalAlbumFolderPath,personalAlbumValidation,personalTrackNotFoundPrompt,setPersonalTrackNotFoundPrompt,personalAlbumMappingStatus } = detail;
   const libraryController = useMusicLibraryController(activePage);
   const {
     library: musicLibrary, libraryPath: musicLibraryPath,
@@ -223,7 +223,7 @@ export function DiscogsManagerApplication() {
             expandSummary: setExpandedArtistSummary,
             syncPersonalLocations: () => void syncPersonalTrackLocations(),
             chooseYouTubeMatch: (track, video) => void chooseYouTubeMatch(track, video),
-            playSavedMatch: (match) => { setLocalAudioPlayer(null); setYouTubePlayer({ videoId: match.videoId, title: match.videoTitle, watchUrl: match.videoUrl }); },
+            playSavedMatch: () => setLocalAudioPlayer(null),
             findPersonalCopy: (track) => void findPersonalCopy(track),
             playPersonalCopy: playLocalCopy,
             findYouTubeMatches: (track) => void findYouTubeMatches(track),
@@ -232,7 +232,19 @@ export function DiscogsManagerApplication() {
         /> : null}
       </CatalogPage>
       {expandedArtistSummary ? <ArtistSummaryDialog summary={expandedArtistSummary} onClose={() => setExpandedArtistSummary(null)} /> : null}
-      {personalTrackNotFoundPrompt ? <PersonalMatchNotFoundDialog title={personalTrackNotFoundPrompt.title} onManualMatch={beginManualPersonalAlbumMatch} onClose={() => setPersonalTrackNotFoundPrompt(null)} /> : null}
+      {personalTrackNotFoundPrompt ? (
+        <PersonalMatchNotFoundDialog
+          title={personalTrackNotFoundPrompt.title}
+          status={detail.personalMusicStatus}
+          onManualMatch={beginManualPersonalAlbumMatch}
+          onFindYouTubeMatches={() => {
+            setPersonalTrackNotFoundPrompt(null);
+            void findYouTubeMatches(personalTrackNotFoundPrompt);
+          }}
+          onSearchYouTube={() => openTrackOnYouTube(personalTrackNotFoundPrompt)}
+          onClose={() => setPersonalTrackNotFoundPrompt(null)}
+        />
+      ) : null}
       {showPersonalFolderMapping ? <PersonalAlbumMappingDialog
         validation={personalAlbumValidation}
         artistFolders={personalArtistFolders}
@@ -248,7 +260,16 @@ export function DiscogsManagerApplication() {
         </>
       )}
       {catalogSaveError ? <ModalDialog label="Catalog save error" className="artist-summary-dialog catalog-save-error-dialog" onClose={() => setCatalogSaveError(null)}><div className="artist-summary-dialog-header"><h2>Cannot Save Catalog Entry</h2></div><p>{catalogSaveError}</p><div className="form-actions"><button type="button" autoFocus onClick={() => setCatalogSaveError(null)}>OK</button></div></ModalDialog> : null}
-      {albumPlaybackNotFound ? <ModalDialog label="Album not found in playback collection" onClose={() => setAlbumPlaybackNotFound(false)}><div className="artist-summary-dialog-header"><h2>Album Not Found</h2></div><p>Album not found in playback collection.</p><div className="form-actions"><button type="button" autoFocus onClick={() => setAlbumPlaybackNotFound(false)}>OK</button></div></ModalDialog> : null}
+      {albumPlaybackNotFound && viewedEntry ? (
+        <ModalDialog label="Local album playback unavailable" onClose={() => setAlbumPlaybackNotFound(false)}>
+          <div className="artist-summary-dialog-header"><h2>Local playback unavailable</h2></div>
+          <p>Could not play this album from your music library.</p>
+          <div className="form-actions">
+            <a href={youtubeSearchUrl(viewedEntry.artist, viewedEntry.title)} target="_blank" rel="noopener noreferrer">Search YouTube</a>
+            <button type="button" autoFocus onClick={() => setAlbumPlaybackNotFound(false)}>Close</button>
+          </div>
+        </ModalDialog>
+      ) : null}
       </main>
       {localAudioPlayer ? <LocalAudioPlayer {...localAudioPlayer} onEnded={() => void playNextLocalCopy()} onPrevious={() => void playPreviousLocalCopy()} onNext={() => void playNextLocalCopy()} onClose={() => setLocalAudioPlayer(null)} onError={setPersonalMusicStatus} /> : null}
     </div>
