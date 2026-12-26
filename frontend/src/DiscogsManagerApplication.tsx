@@ -59,7 +59,7 @@ export function DiscogsManagerApplication() {
     startMarketStatsBackfill, startDiscogsCollectionSync,
   } = libraryController;
   const playback = usePlaybackController(detail, { setItems, setCollectionStatus });
-  const { loadDetailImages, openDiscogsRelease, openDiscogsMarketplace, openTracklist, openTrackOnYouTube, findYouTubeMatches, chooseYouTubeMatch, findPersonalCopy, playLocalCopy, playAlbum, playNextLocalCopy, playPreviousLocalCopy, syncPersonalTrackLocations, savePersonalAlbumFolder, beginManualPersonalAlbumMatch, browsePersonalAlbumFolders, validatePersonalAlbumFolder } = playback;
+  const { loadDetailImages, openDiscogsRelease, openDiscogsMarketplace, openTracklist, openTrackOnYouTube, findYouTubeMatches, chooseYouTubeMatch, findPersonalCopy, playLocalCopy, playAlbum, playNextLocalCopy, playPreviousLocalCopy, savePersonalAlbumFolder, beginManualPersonalAlbumMatch, browsePersonalAlbumFolders, validatePersonalAlbumFolder } = playback;
   const editor = useCatalogEditorController({ catalog, detail, search, setActivePage });
   const { title,setTitle,artist,setArtist,notes,setNotes,mediaCondition,setMediaCondition,estimatedValueOverride,setEstimatedValueOverride,setHasEstimatedValueOverride,entryBeingCorrected,catalogSaveAction,catalogSaveError,setCatalogSaveError,handleSave,beginMatchCorrection,cancelMatchCorrection,openEbaySearch,removeCatalogEntry,beginEstimatedValueEdit,saveEstimatedValue,beginCatalogDetailsEdit,saveCatalogDetails } = editor;
   const context = useCatalogContextController(search, detail);
@@ -221,7 +221,6 @@ export function DiscogsManagerApplication() {
             saveDetails: saveCatalogDetails,
             saveValue: () => void saveEstimatedValue(),
             expandSummary: setExpandedArtistSummary,
-            syncPersonalLocations: () => void syncPersonalTrackLocations(),
             chooseYouTubeMatch: (track, video) => void chooseYouTubeMatch(track, video),
             playSavedMatch: () => setLocalAudioPlayer(null),
             findPersonalCopy: (track) => void findPersonalCopy(track),

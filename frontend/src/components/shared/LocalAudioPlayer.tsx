@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type SyntheticEvent } from 'react';
 
-import { youtubeSearchUrl } from '../../utils/catalog';
+import { youtubeSearchUrl, youtubeWatchUrl } from '../../utils/catalog';
 
 const LOCAL_AUDIO_VOLUME_KEY = 'discogs-manager.local-audio-volume';
 
@@ -16,6 +16,7 @@ function initialVolume(): number {
 }
 
 type LocalAudioPlayerProps = {
+  savedVideoId?: string;
   trackId: number;
   title: string;
   subtitle: string;
@@ -26,7 +27,7 @@ type LocalAudioPlayerProps = {
   onError: (message: string) => void;
 };
 
-export function LocalAudioPlayer({ trackId, title, subtitle, onEnded, onPrevious, onNext, onClose, onError }: LocalAudioPlayerProps) {
+export function LocalAudioPlayer({ savedVideoId, trackId, title, subtitle, onEnded, onPrevious, onNext, onClose, onError }: LocalAudioPlayerProps) {
   const [errorMessage, setErrorMessage] = useState('');
   const [volume, setVolume] = useState(initialVolume);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -83,6 +84,7 @@ export function LocalAudioPlayer({ trackId, title, subtitle, onEnded, onPrevious
       {errorMessage ? (
         <div className="local-audio-player-error" role="alert">
           <span>{errorMessage}</span>
+          {savedVideoId && <a href={youtubeWatchUrl(savedVideoId)} target="_blank" rel="noopener noreferrer">Saved YouTube Playback</a>}
           <a href={youtubeSearchUrl(subtitle, title)} target="_blank" rel="noopener noreferrer">Search YouTube</a>
         </div>
       ) : null}

@@ -2,7 +2,7 @@ import { catalogContextApi } from '../api/catalog-context-api';
 import { useEffect, useState } from 'react';
 import type { CatalogDetailController, DiscogsMarketStats, DiscogsReleaseContext, EBayActiveListingStats, MusicBrainzCatalogContext } from './useCatalogDetailController';
 import type { DiscogsSearchController } from '../../search/controllers/useDiscogsSearchController';
-import type { PersonalTrackMatch, SavedYouTubeTrackMatch } from '../../../types';
+import type { SavedYouTubeTrackMatch } from '../../../types';
 import { catalogCoverUrl } from '../../../utils/catalog';
 
 type ContextDetail = Pick<CatalogDetailController,
@@ -234,16 +234,6 @@ export function useCatalogContextController(
       .then((response) => response.ok ? response.json() as Promise<{ matches?: SavedYouTubeTrackMatch[] }> : { matches: [] })
       .then((data) => { if (!cancelled) setSavedYouTubeMatches(data.matches ?? []); })
       .catch(() => { if (!cancelled) setSavedYouTubeMatches([]); });
-    return () => { cancelled = true; };
-  }, [viewedEntry]);
-
-  useEffect(() => {
-    if (!viewedEntry) return;
-    let cancelled = false;
-    void catalogContextApi.personalMatches(viewedEntry.id)
-      .then((response) => response.ok ? response.json() as Promise<{ matches?: PersonalTrackMatch[] }> : { matches: [] })
-      .then((data) => { if (!cancelled) setPersonalTrackMatches(data.matches ?? []); })
-      .catch(() => { if (!cancelled) setPersonalTrackMatches([]); });
     return () => { cancelled = true; };
   }, [viewedEntry]);
 

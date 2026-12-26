@@ -8,8 +8,8 @@ type MatchSync = { matches?: PersonalTrackMatch[]; matchedCount?: number; unmatc
 export const personalMusicApi = {
   findTrack: (params: URLSearchParams) => requestJson<MatchLookup>(`/api/music-library/matches/find?${params}`, undefined, 'Unable to search the personal music library.'),
   loadMatches: (entryId: number) => requestJson<{ matches?: PersonalTrackMatch[] }>(`/api/cds/${entryId}/personal-track-matches`, undefined, 'Unable to load personal track locations.'),
-  syncMatches: (entryId: number, tracks: { trackKey: string; title: string; sequenceNumber: number }[]) =>
-    requestJson<MatchSync>(`/api/cds/${entryId}/personal-track-matches/sync`, jsonRequest('POST', { tracks }), 'Unable to sync personal music locations.'),
+  syncMatches: (entryId: number, tracks: { trackKey: string; title: string; sequenceNumber: number }[], availableOnly = false) =>
+    requestJson<MatchSync>(`/api/cds/${entryId}/personal-track-matches/sync`, jsonRequest('POST', { tracks, availableOnly }), 'Unable to sync personal music locations.'),
   adjacentTrack: <D extends 'next' | 'previous'>(direction: D, params: URLSearchParams) =>
     requestJson<Record<D, LocalAudioPlayerState | null>>(`/api/music-library/playback/${direction}?${params}`, undefined, `Unable to find the ${direction} local track.`),
   saveAlbumFolder: (entryId: number, folderPath: string | null) =>

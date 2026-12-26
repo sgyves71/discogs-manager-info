@@ -1,3 +1,5 @@
+import { mkdir, unlink, writeFile } from 'node:fs/promises';
+import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 
 async function openTracklist(page: Page, title: string, position = '1') {
@@ -8,7 +10,9 @@ async function openTracklist(page: Page, title: string, position = '1') {
   await page.getByRole('button', { name: 'Catalog', exact: true }).click();
   await page.getByText('Stage Album', { exact: true }).click();
   await page.getByRole('button', { name: 'Show tracklist' }).click();
-  return page.getByRole('dialog', { name: 'Tracklist for Stage Album' });
+  const dialog = page.getByRole('dialog', { name: 'Tracklist for Stage Album' });
+  if (title) await expect(dialog.locator('.track-local-action')).toBeVisible();
+  return dialog;
 }
 
 test('offers a track search when the library has no match', async ({ page, context }) => {
@@ -96,9 +100,32 @@ test('offers an album search when there are no playable tracks', async ({ page }
   );
 });
 
+const fixtureFolder = path.resolve(__dirname, '../fixtures/music/Stage Artist/Stage Album');
+const fixtureFile = path.join(fixtureFolder, '01 - Stage Song One.mp3');
+
+async function connectLocalCopy() {
+  // Two seconds of silent PCM exercise Chromium's actual audio decoder.
+  const wav = Buffer.alloc(44 + 32000);
+  wav.write('RIFF', 0);
+  wav.writeUInt32LE(wav.length - 8, 4);
+  wav.write('WAVEfmt ', 8);
+  wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20);
+  wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(8000, 24);
+  wav.writeUInt32LE(16000, 28);
+  wav.writeUInt16LE(2, 32);
+  wav.writeUInt16LE(16, 34);
+  wav.write('data', 36);
+  wav.writeUInt32LE(wav.length - 44, 40);
+  await mkdir(fixtureFolder, { recursive: true });
+  await writeFile(fixtureFile, wav, { flag: 'wx' });
+  return wav;
+}
+
 test('recovers from a missing indexed file and replays the saved video without searching again', async ({ page, context }) => {
-  const tracklist = await openTracklist(page, 'Stage Song One', '2');
-  await tracklist.getByRole('button', { name: 'Sync Personal Locations' }).click();
+  await connectLocalCopy();
+  const tracklist = await openTracklist(page, 'Stage Song One', '2').finally(() => unlink(fixtureFile));
   const stream = page.waitForResponse(response => response.url().endsWith('/stream'));
   await tracklist.getByRole('button', { name: 'Play' }).click();
   expect((await stream).status()).toBe(404);
@@ -122,7 +149,7 @@ test('recovers from a missing indexed file and replays the saved video without s
     tracklist.getByRole('link', { name: 'Save & Open on YouTube' }).click(),
   ]);
   await first.waitForURL(video.watchUrl);
-  await expect(tracklist.getByRole('link', { name: 'Play on YouTube' })).toHaveAttribute('href', video.watchUrl);
+  await expect(tracklist.getByText('Saved match: Stage Song One')).toBeVisible();
   await first.close();
 
   const reopened = await openTracklist(page, 'Stage Song One', '2');
@@ -131,6 +158,24 @@ test('recovers from a missing indexed file and replays the saved video without s
     reopened.getByRole('link', { name: 'Play on YouTube' }).click(),
   ]);
   await replay.waitForURL(video.watchUrl);
+  await replay.close();
+  await connectLocalCopy();
+  try {
+    const restored = await openTracklist(page, 'Stage Song One', '2');
+    await expect(restored.getByRole('button', { name: 'Play' })).toBeVisible();
+    await restored.getByRole('button', { name: 'More options for Stage Song One' }).click();
+    const saved = restored.getByRole('link', { name: 'Saved YouTube Playback' });
+    await expect(saved).toHaveAttribute('href', video.watchUrl);
+    const [manual] = await Promise.all([context.waitForEvent('page'), saved.click()]);
+    await manual.waitForURL(video.watchUrl);
+    await manual.close();
+    await unlink(fixtureFile);
+    await restored.getByRole('button', { name: 'Play' }).click();
+    await expect(page.locator('.local-audio-player').getByRole('link', { name: 'Saved YouTube Playback' }))
+      .toHaveAttribute('href', video.watchUrl);
+  } finally {
+    await unlink(fixtureFile).catch(error => { if (error.code !== 'ENOENT') throw error; });
+  }
   expect(searches).toEqual(['Stage Song One']);
 });
 
@@ -138,25 +183,47 @@ test('plays an available stream without prompting for YouTube', async ({ page })
   await page.addInitScript(() => {
     Object.defineProperty(window, 'localStorage', { get: () => { throw new Error('Storage unavailable'); } });
   });
-  // Two seconds of silent PCM exercise Chromium's actual audio decoder.
-  const wav = Buffer.alloc(44 + 32000);
-  wav.write('RIFF', 0);
-  wav.writeUInt32LE(wav.length - 8, 4);
-  wav.write('WAVEfmt ', 8);
-  wav.writeUInt32LE(16, 16);
-  wav.writeUInt16LE(1, 20);
-  wav.writeUInt16LE(1, 22);
-  wav.writeUInt32LE(8000, 24);
-  wav.writeUInt32LE(16000, 28);
-  wav.writeUInt16LE(2, 32);
-  wav.writeUInt16LE(16, 34);
-  wav.write('data', 36);
-  wav.writeUInt32LE(wav.length - 44, 40);
+  const wav = await connectLocalCopy();
   await page.route('**/api/music-library/tracks/*/stream', route => route.fulfill({ contentType: 'audio/wav', body: wav }));
-  const tracklist = await openTracklist(page, 'Stage Song One');
-  await tracklist.getByRole('button', { name: 'Sync Personal Locations' }).click();
+  const tracklist = await openTracklist(page, 'Stage Song One').finally(() => unlink(fixtureFile));
   await tracklist.getByRole('button', { name: 'Play' }).click();
   const player = page.locator('.local-audio-player');
   await expect.poll(() => player.locator('audio').evaluate(audio => (audio as HTMLAudioElement).currentTime)).toBeGreaterThan(0);
   await expect(player.getByRole('link', { name: 'Search YouTube' })).toHaveCount(0);
+});
+
+test('checks the album once and chooses playback independently for each track', async ({ page }) => {
+  let releaseCheck!: () => void;
+  const pending = new Promise<void>(resolve => { releaseCheck = resolve; });
+  let checks = 0;
+  await page.route('**/personal-track-matches/sync', async route => {
+    checks++;
+    await pending;
+    await route.continue();
+  });
+  await page.route('**/api/discogs/releases/900001/tracklist', route => route.fulfill({
+    json: { tracks: [
+      { position: '1', title: 'Stage Song One' },
+      { position: '2', title: 'Stage Song Two' },
+      { position: '3', title: 'Unripped Song' },
+    ] },
+  }));
+  const saved = { trackKey: '2|Stage Song Two', videoId: 'fixture0005', videoTitle: 'Stage Song Two' };
+  await page.route('**/youtube-track-matches', route => route.fulfill({ json: { matches: [saved] } }));
+  await connectLocalCopy();
+  try {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Catalog', exact: true }).click();
+    await page.getByText('Stage Album', { exact: true }).click();
+    await page.getByRole('button', { name: 'Show tracklist' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Tracklist for Stage Album' });
+    await expect(dialog.getByRole('status')).toHaveText('Checking local copies...');
+    await expect(dialog.locator('.track-local-action')).toHaveCount(0);
+    releaseCheck();
+    await expect(dialog.locator('.track-local-action')).toHaveText([/Play$/, 'Play on YouTube', 'Find Local']);
+    expect(checks).toBe(1);
+  } finally {
+    releaseCheck();
+    await unlink(fixtureFile);
+  }
 });

@@ -6,7 +6,7 @@ export type DiscogsMarketStats = { lastSoldAt: string | null; low: number | null
 export type DiscogsReleaseContext = { description: string | null; descriptionSource: 'release' | 'album' | 'artist' | null; artistProfile: string | null; genre: string | null; style: string | null };
 export type MusicBrainzCatalogContext = { artist: { id: string; name: string; type: string | null; country: string | null; disambiguation: string | null; beginDate: string | null; endDate: string | null; ended: boolean | null; annotation: string | null; genres: string[] } | null; releaseGroup: { id: string; title: string; primaryType: string | null; firstReleaseDate: string | null; annotation: string | null; genres: string[] } | null };
 export type DiscogsReleaseImage = { url: string; thumbnailUrl: string };
-export type LocalAudioPlayerState = { trackId: number; catalogEntryId: number; title: string; subtitle: string };
+export type LocalAudioPlayerState = { savedVideoId?: string; trackId: number; catalogEntryId: number; title: string; subtitle: string };
 export type PersonalArtistFolder = { folderPath: string; name: string; trackCount: number };
 export type PersonalBrowsableAlbumFolder = { folderPath: string; name: string; album: string; trackCount: number };
 

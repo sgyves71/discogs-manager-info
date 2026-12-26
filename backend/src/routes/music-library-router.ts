@@ -135,7 +135,7 @@ export function createMusicLibraryRouter(prisma: PrismaClient, discogsToken?: st
       return;
     }
     try {
-      sendMatchResult(res, await trackMatches.findTrack(cdEntryId, { trackKey, title: trackTitle, sequenceNumber: validSequenceNumber ?? undefined }));
+      sendMatchResult(res, await trackMatches.findTrack(cdEntryId, { trackKey, title: trackTitle, sequenceNumber: validSequenceNumber ?? undefined }, req.query.availableOnly === "true"));
     } catch (error) {
       next(error);
     }
@@ -225,7 +225,7 @@ export function createMusicLibraryRouter(prisma: PrismaClient, discogsToken?: st
     }
 
     try {
-      sendMatchResult(res, await trackMatches.sync(cdEntryId, tracks));
+      sendMatchResult(res, await trackMatches.sync(cdEntryId, tracks, req.body.availableOnly === true));
     } catch (error) {
       next(error);
     }
