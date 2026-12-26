@@ -15,7 +15,7 @@ docker build -f Dockerfile.stage -t discogs-stage .
 docker run --rm --init --network none discogs-stage stage-playback-fallback.spec.ts
 ```
 
-**Playback recovery.** A track is still indexed, but the file is missing. Playwright checks the HTTP 404, selects a YouTube match, and reopens the album after a reload. The same watch URL opens twice with just one search. The test intercepts YouTube requests and uses the real Stage API to save the choice. A separate test checks that the browser advances its audio clock on a generated WAV stream. [Read the playback tests](e2e/tests/stage-playback-fallback.spec.ts)
+**Playback recovery.** I might have cataloged a CD before ripping it, or the drive holding my music might be offline. The recovery test covers a track that is still indexed but whose file is missing. Playwright checks the HTTP 404, selects a YouTube match, and reopens the album after a reload. The same watch URL opens twice with just one search. The test intercepts YouTube requests and uses the real Stage API to save the choice. A separate test checks that the browser advances its audio clock on a generated WAV stream. [Read the playback tests](e2e/tests/stage-playback-fallback.spec.ts)
 
 Run the regression suite and both demos with separate databases. The sync demo starts with two unsynced seed records, so it needs its own container.
 
