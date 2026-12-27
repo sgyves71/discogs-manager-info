@@ -14,6 +14,8 @@ type CatalogPageProps = {
   sort: 'artist' | 'discogs-median-desc' | 'estimated-value-desc';
   hasOpenDetail: boolean;
   showPlaybackLinkStatus: boolean;
+  localScan: { disabled: boolean; label: string; status: string };
+  onScanLocalStorage: () => void;
   onSearchChange: (value: string) => void;
   onStyleChange: (value: string) => void;
   onSortChange: (value: 'artist' | 'discogs-median-desc' | 'estimated-value-desc') => void;
@@ -27,6 +29,7 @@ type CatalogPageProps = {
 
 export function CatalogPage({
   items, search, style, styleOptions, total, isLoading, hasMoreItems, status, sort, hasOpenDetail, showPlaybackLinkStatus,
+  localScan, onScanLocalStorage,
   onSearchChange, onStyleChange, onSortChange, onOpenDetail, onChangeAssociation, onSearchEbay, onRemove, onLoadMore, children,
 }: CatalogPageProps) {
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
@@ -80,7 +83,13 @@ export function CatalogPage({
       <h1>Catalog</h1>
       <p>Browse, filter, inspect, and correct the Discogs association for your saved CDs.</p>
       <div className="card">
-        <h2>Your collection</h2>
+        <div className="catalog-heading">
+          <h2>Your collection</h2>
+          <button type="button" className="secondary-button" disabled={localScan.disabled} onClick={onScanLocalStorage}>
+            {localScan.label}
+          </button>
+        </div>
+        {localScan.status && <p className="hint" role="status">{localScan.status}</p>}
         <div className="collection-toolbar">
           <input value={search} onChange={(event) => onSearchChange(event.target.value)} placeholder="Search Artist, Album, Catalog #, or Barcode" aria-label="Search Collection" />
           <div className="collection-toolbar-meta">
@@ -118,7 +127,7 @@ export function CatalogPage({
             <article key={item.id} className="catalog-cover-grid-item" role="button" tabIndex={0} onClick={() => { if (!hasOpenDetail) onOpenDetail(item); }} onKeyDown={(event) => {
               if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); if (!hasOpenDetail) onOpenDetail(item); }
             }}>
-              {showPlaybackLinkStatus && !item.personalAlbumFolderPath ? <PlaybackUnavailableIcon /> : null}
+              {showPlaybackLinkStatus && !item.personalAlbumFolderPath && !item.hasLocalTrackMatches ? <PlaybackUnavailableIcon /> : null}
               <div className="catalog-cover-grid-image">{item.hasCover ? <img src={coverUrl(item)} alt={`Cover art for ${item.title}`} /> : <span aria-hidden="true">♫</span>}</div>
               <div className="catalog-cover-grid-caption"><strong>{item.artist}</strong><span>{item.title}</span></div>
               {renderActions(item)}

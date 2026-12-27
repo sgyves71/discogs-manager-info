@@ -31,6 +31,7 @@ export type CdEntry = {
   discogsNotesSource?: 'release' | 'album' | 'artist' | null;
   discogsContextUpdatedAt?: string | null;
   personalAlbumFolderPath?: string | null;
+  hasLocalTrackMatches?: boolean;
   personalAlbumFolderMappedAt?: string | null;
 };
 

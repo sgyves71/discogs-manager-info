@@ -1,4 +1,4 @@
-import { useEffect, type Dispatch, type SetStateAction } from 'react';
+import { useCallback, useEffect, type Dispatch, type SetStateAction } from 'react';
 import type { CatalogDetailController } from '../../catalog/controllers/useCatalogDetailController';
 import type { CdEntry, DiscogsReleaseTrack, PersonalTrackMatch } from '../../../types';
 import { trackKey } from '../../../utils/catalog';
@@ -29,6 +29,12 @@ export function usePlaybackController(detail: CatalogDetailController, dependenc
   const releaseMedia = useReleaseMediaController(detail, setCollectionStatus);
   const { loadReleaseTracks } = releaseMedia;
 
+  const markLocalTracksFound = useCallback((entryId: number) => {
+    setItems(current => current.map(item => item.id === entryId && !item.hasLocalTrackMatches
+      ? { ...item, hasLocalTrackMatches: true }
+      : item));
+  }, [setItems]);
+
   async function findPersonalCopy(track: DiscogsReleaseTrack) {
     if (!viewedEntry) return;
     setPersonalMusicStatus(`Looking for “${track.title}” in your personal music library...`);
@@ -39,6 +45,7 @@ export function usePlaybackController(detail: CatalogDetailController, dependenc
       if (sequenceNumber > 0) params.set('sequenceNumber', String(sequenceNumber));
       const data = await personalMusicApi.findTrack(params);
       if (data.status === 'matched' && data.match) {
+        markLocalTracksFound(viewedEntry.id);
         setShowPersonalFolderMapping(false);
         setPersonalTrackMatches((current) => [...current.filter((match) => match.trackKey !== data.match!.trackKey), data.match!]);
         playLocalCopy(data.match);
@@ -82,6 +89,7 @@ export function usePlaybackController(detail: CatalogDetailController, dependenc
         || (left.libraryTrack.trackNumber ?? Number.MAX_SAFE_INTEGER) - (right.libraryTrack.trackNumber ?? Number.MAX_SAFE_INTEGER)
         || left.libraryTrack.id - right.libraryTrack.id)[0];
       if (firstMatch) {
+        markLocalTracksFound(viewedEntry.id);
         playLocalCopy(firstMatch);
         setPersonalMusicStatus(`Playing “${firstMatch.libraryTrack.title}” from the beginning of the album.`);
         return;
@@ -137,7 +145,10 @@ export function usePlaybackController(detail: CatalogDetailController, dependenc
     setPersonalMusicStatus('');
     void requestPersonalLocationSync(entryId, detailTracks, true)
       .then(data => {
-        if (!cancelled) setPersonalTrackMatches(data.matches ?? []);
+        if (cancelled) return;
+        const matches = data.matches ?? [];
+        setPersonalTrackMatches(matches);
+        if (matches.length) markLocalTracksFound(entryId);
       })
       .catch(() => {
         if (!cancelled) setPersonalMusicStatus('Unable to check local copies. Saved YouTube links are still available.');
@@ -146,7 +157,7 @@ export function usePlaybackController(detail: CatalogDetailController, dependenc
         if (!cancelled) setPersonalLocationSyncing(false);
       });
     return () => { cancelled = true; };
-  }, [showTracklist, entryId, detailTracks, setPersonalLocationSyncing, setPersonalTrackMatches, setPersonalMusicStatus]);
+  }, [showTracklist, entryId, detailTracks, setPersonalLocationSyncing, setPersonalTrackMatches, setPersonalMusicStatus, markLocalTracksFound]);
 
   async function savePersonalAlbumFolder(folderPath: string | null) {
     if (!viewedEntry) return;

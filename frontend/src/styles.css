@@ -237,6 +237,19 @@ button:disabled {
   font-size: 0.8rem;
 }
 
+.catalog-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.catalog-heading h2 {
+  margin: 0;
+}
+
 .collection-toolbar {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

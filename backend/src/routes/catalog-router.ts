@@ -54,11 +54,16 @@ export function createCatalogRouter(
         orderBy,
         skip: (page - 1) * pageSize,
         take: pageSize,
+        include: { _count: { select: { personalTrackMatches: true } } },
       }),
       prisma.cdEntry.count({ where }),
     ]);
     res.json({
-      items: items.map(({ coverImageData, coverImageMimeType, ...item }) => ({ ...item, hasCover: Boolean(item.personalAlbumFolderPath || coverImageData && coverImageMimeType) })),
+      items: items.map(({ coverImageData, coverImageMimeType, _count, ...item }) => ({
+        ...item,
+        hasCover: Boolean(item.personalAlbumFolderPath || coverImageData && coverImageMimeType),
+        hasLocalTrackMatches: _count.personalTrackMatches > 0,
+      })),
       total, page, pageSize,
     });
   });
