@@ -1,6 +1,10 @@
 # Discogs Manager
 
-[See the mobile walkthrough and engineering examples](https://sgyves71.github.io/discogs-manager-info/)
+**[Visit the Discogs Manager showcase](https://sgyves71.github.io/discogs-manager-info/)**
+
+[<img src="assets/playback.webp" width="160" alt="Open the Discogs Manager showcase and watch the phone demo">](https://sgyves71.github.io/discogs-manager-info/)
+
+Watch the one-minute CD scan and playback demo, then explore the Playwright tests and Docker workflow.
 
 Discogs Manager is a local-first application for cataloging a CD collection. It associates physical CDs with specific Discogs releases, supports barcode lookup and catalog corrections, and keeps the collection database and music files on the owner's computer.
 
