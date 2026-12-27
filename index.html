@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Discogs Manager | Stephen Gyves</title>
+  <title>DiscKeeper | Stephen Gyves</title>
   <meta name="description" content="A CD catalog built by Stephen Gyves. Explore the mobile workflow, run the Playwright tests in Docker, and review the GitHub Actions results.">
   <style>
     * { box-sizing: border-box; }
@@ -22,6 +22,7 @@
     .story { max-width: 780px; padding: 42px 0; }
     .story .intro { max-width: 65ch; }
     .hero { display: grid; grid-template-columns: 1fr 1fr; gap: 5%; align-items: center; }
+    .tagline { color: #005d59; font-weight: 600; margin: 8px 0 24px; }
     .intro { font-size: 1.2rem; }
     .stack, figcaption, footer { font-size: .88rem; color: #46575a; }
     .actions { display: flex; flex-wrap: wrap; gap: 22px; align-items: center; margin-top: 28px; }
@@ -68,7 +69,8 @@
   <main>
     <div class="story">
       <div>
-        <h1>Discogs Manager</h1>
+        <h1>DiscKeeper</h1>
+        <p class="tagline">Powered by Discogs data</p>
         <p class="intro">I own over 1,500 CDs, and I finally wanted a real inventory&mdash;complete with disc conditions and historical market values. Typing 1,500 releases into a spreadsheet by hand just wasn't happening.</p>
         <p>Instead, I used AI coding tools to build a custom phone scanner that pulls candidate matches straight from Discogs. Once I verify the exact pressing details against my physical copy, the app lets me log its condition, check recent sales data, and even stream tracks directly from my local library.</p>
       </div>
@@ -198,7 +200,7 @@
     </section>
   </main>
   <footer>
-    <span>Discogs Manager by Stephen Gyves</span>
+    <span>DiscKeeper by Stephen Gyves<br>This application uses Discogs&rsquo; API but is not affiliated with, sponsored or endorsed by Discogs. &lsquo;Discogs&rsquo; is a trademark of Zink Media, LLC.</span>
     <a href="https://github.com/sgyves71/discogs-manager-info#readme">Project README</a>
   </footer>
 </body>

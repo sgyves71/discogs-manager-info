@@ -82,6 +82,14 @@ body {
   letter-spacing: 0.04em;
 }
 
+.app-brand small {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: normal;
+  color: #c8d1d8;
+}
+
 .app-nav button {
   width: 100%;
   border-color: transparent;
@@ -1569,7 +1577,8 @@ button:disabled {
     flex-direction: row;
     align-items: center;
     height: auto;
-    padding: 0.75rem;
+    gap: 0.15rem;
+    padding: 0.5rem;
     border-right: 0;
     border-bottom: 1px solid #48515a;
     box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
@@ -1583,8 +1592,8 @@ button:disabled {
 
   .app-nav button {
     width: auto;
-    padding: 0.55rem 0.65rem;
-    font-size: 0.82rem;
+    padding: 0.45rem 0.35rem;
+    font-size: 0.8rem;
   }
 
   /* Detail dialogs stay below the persistent mobile navigation instead of
