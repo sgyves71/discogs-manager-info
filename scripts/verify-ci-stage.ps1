@@ -61,9 +61,16 @@ try {
   try {
     foreach ($server in $servers) {
       if (!$server.HasExited) {
-        taskkill.exe /PID $server.Id /T /F
-        if (!$server.WaitForExit(5000)) { Write-Warning "Stage launcher $($server.Id) did not exit." }
+        # A child can exit while taskkill walks the tree. Keep its diagnostics out of
+        # PowerShell's terminating error stream and verify the actual shutdown below.
+        cmd.exe /d /c "taskkill.exe /PID $($server.Id) /T /F 2>&1"
+        if ($LASTEXITCODE -ne 0) {
+          Write-Warning "taskkill reported exit code $LASTEXITCODE for Stage launcher $($server.Id)."
+        }
       }
+    }
+    foreach ($server in $servers) {
+      if (!$server.WaitForExit(5000)) { throw "Stage launcher $($server.Id) did not exit." }
     }
     if ($servers.Count -gt 0 -and
         (Get-NetTCPConnection -State Listen -LocalPort $ports -ErrorAction SilentlyContinue)) {
