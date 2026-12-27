@@ -111,21 +111,21 @@ docker run --rm --init --network none discogs-stage stage-playback-fallback.spec
       </div>
     </section>
     <section aria-labelledby="evidence">
-      <h2 id="evidence">What the tests caught</h2>
+      <h2 id="evidence">What I learned from testing</h2>
       <div class="cases">
         <article>
-          <h3>A missing barcode</h3>
-          <p>A live Discogs response put the barcode description in a separate field. Our parser skipped it. I used that response to add a regression test and verified the fix against Discogs.</p>
+          <h3>A barcode lost in the details</h3>
+          <p>I scanned my copy of <em>Operation: Mindcrime</em> and found the right pressing. A live Discogs test showed that the app left the barcode blank in the release details. Our parser missed a format where Discogs sent the type and description separately. I added that example to the tests and verified the fix against the live API.</p>
           <a href="https://github.com/sgyves71/discogs-manager-info/pull/8">Read the barcode fix</a>
         </article>
         <article>
-          <h3>A duplicate save</h3>
-          <p>Temporarily bypassing the duplicate guard made the second save return HTTP 201. The Playwright trace showed both create requests. Restoring the guard brought back HTTP 409 and the test confirmed one saved row.</p>
+          <h3>Would CI catch a duplicate?</h3>
+          <p>I deliberately disabled the duplicate check to see if the existing test would fail. The Playwright trace showed two successful creates (HTTP 201). After I restored the check, the second save returned HTTP 409 and the test confirmed that only one catalog row remained.</p>
           <a href="https://github.com/sgyves71/discogs-manager-info/blob/main/docs/demo-three.md">Follow the failed and passing runs</a>
         </article>
         <article>
-          <h3>A shared test database</h3>
-          <p>The sync demo expected two pending releases. An earlier test had already synced them. Running each demo in a fresh container gave it a predictable starting point.</p>
+          <h3>Why the sync demo failed</h3>
+          <p>The demo needed two unsynced releases. The regression suite had already synced both in the shared test database. I gave each demo its own Docker container and fresh database so it could run independently.</p>
           <a href="https://github.com/sgyves71/discogs-manager-info/pull/10">Review the Docker workflow</a>
         </article>
       </div>
