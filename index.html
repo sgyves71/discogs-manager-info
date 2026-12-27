@@ -40,7 +40,7 @@
     .coverage { margin-top: 28px; }
     .coverage li { margin: 10px 0; }
     .coverage ul { padding-left: 1.4em; max-width: 80ch; }
-    #automation + p, #automation + p + p { max-width: 76ch; }
+    #api + p, #automation + p, #automation + p + p { max-width: 76ch; }
     .test-cases img { border-radius: 8px; }
     @media (min-width: 801px) {
       .test-cases article { display: grid; grid-template-rows: subgrid; grid-row: span 4; row-gap: 14px; }
@@ -146,16 +146,45 @@
         </ul>
       </details>
     </section>
+    <section aria-labelledby="api">
+      <h2 id="api">What does the API save?</h2>
+      <p>When I scan the same CD twice, I want one catalog entry. When I sync a track twice, I want the same match. I use Playwright&rsquo;s request fixture to call the Express API directly and check the responses.</p>
+      <div class="cases">
+        <article>
+          <h3>One release, one entry</h3>
+          <p>I send two catalog requests with the same Discogs release ID but different titles. The first returns <strong>201 Created</strong>. Even after I edit the entry, a second save with that release ID must return <strong>409 Conflict</strong> and explain that the release is already in my catalog.</p>
+          <a href="https://github.com/sgyves71/discogs-manager-info/blob/4065efd3821cfd36a0decfaaad7900fe68d5c893/e2e/tests/stage-catalog-mutations.spec.ts#L69-L81">Check duplicate and incomplete entries</a>
+        </article>
+        <article>
+          <h3>One track, one match</h3>
+          <p>I sync the same song twice, then fetch the album&rsquo;s matches. The test checks that the original track ID survives both requests and that the API returns exactly one match.</p>
+          <a href="https://github.com/sgyves71/discogs-manager-info/blob/4065efd3821cfd36a0decfaaad7900fe68d5c893/e2e/tests/stage-personal-playback.spec.ts#L51-L79">Read the track sync test</a>
+        </article>
+        <article>
+          <h3>Did I save the right pressing?</h3>
+          <p>Two editions share a barcode. I choose one in the browser, then query the catalog API independently. The test checks the release ID, barcode, condition, notes and estimate.</p>
+          <a href="https://github.com/sgyves71/discogs-manager-info/blob/4065efd3821cfd36a0decfaaad7900fe68d5c893/e2e/tests/stage-reviewer-pressings.spec.ts#L56-L66">See the API read after a browser save</a>
+        </article>
+      </div>
+      <div class="actions">
+        <a href="https://github.com/sgyves71/discogs-manager-info/blob/4065efd3821cfd36a0decfaaad7900fe68d5c893/e2e/tests/catalog-api.spec.ts">Check pagination</a>
+        <a href="https://github.com/sgyves71/discogs-manager-info/blob/4065efd3821cfd36a0decfaaad7900fe68d5c893/e2e/tests/stage-catalog-mutations.spec.ts">Follow a catalog entry from creation to deletion</a>
+        <a href="https://github.com/sgyves71/discogs-manager-info/blob/4065efd3821cfd36a0decfaaad7900fe68d5c893/e2e/tests/stage-personal-playback.spec.ts#L81-L106">Check the playback queue</a>
+      </div>
+    </section>
     <section aria-labelledby="automation">
       <h2 id="automation">What runs on every pull request?</h2>
       <p>GitHub Actions builds the app, checks the backend and database safeguards, then runs Playwright in Docker. Each run starts with a fresh SQLite database and no external network access. I use the real API to save a choice and intercept YouTube so the same test works offline.</p>
       <p>When a test fails, the workflow collects the report and server logs. I can use the Playwright trace to compare the click in the browser with the API response and see where they part ways.</p>
         <div class="actions">
           <details id="run">
-          <summary class="primary">Run the playback tests in Docker</summary>
+          <summary class="primary">Run the tests in Docker</summary>
       <p>Clone the repository, switch Docker to Linux containers and run these commands from the project root. Building the image downloads the dependencies. The tests run offline with a fresh SQLite database and sample records.</p>
-      <pre><code>docker build -f Dockerfile.stage -t discogs-stage .
-docker run --rm --init --network none discogs-stage stage-playback-fallback.spec.ts</code></pre>
+      <pre><code>docker build -f Dockerfile.stage -t discogs-stage .</code></pre>
+      <h3>Playback in the browser</h3>
+      <pre><code>docker run --rm --init --network none discogs-stage stage-playback-fallback.spec.ts</code></pre>
+      <h3>Catalog and playback API checks</h3>
+      <pre><code>docker run --rm --init --network none discogs-stage catalog-api.spec.ts stage-catalog-mutations.spec.ts stage-personal-playback.spec.ts</code></pre>
 
           </details>
           <a href="https://github.com/sgyves71/discogs-manager-info/actions/runs/52016701413">View the run with 55 passing browser tests</a>
