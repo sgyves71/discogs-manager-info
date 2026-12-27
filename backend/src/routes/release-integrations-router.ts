@@ -4,7 +4,6 @@ import type { PrismaClient } from '@prisma/client';
 import { getDiscogsPriceSuggestions, getDiscogsReleaseCatalogInfo, getDiscogsReleaseContext, getDiscogsReleaseImages, getDiscogsReleaseTracklist, searchDiscogsReleases } from '../discogs.js';
 import { getMusicBrainzCatalogContext, searchMusicBrainz } from '../musicbrainz.js';
 import { getEbayActiveListingStats, getEbaySoldListingStats } from '../ebay.js';
-import { findYouTubeMatches, isYouTubeEmbeddable } from '../youtube.js';
 import type { CatalogEnrichmentService } from '../services/catalog-enrichment-service.js';
 import type { DiscogsCoverLookupService } from '../services/discogs-cover-lookup-service.js';
 import { fetchDiscogsMarketStats } from '../discogs-market-stats.js';
@@ -13,9 +12,9 @@ import { getStageMusicBrainzCatalogContext, searchStageMusicBrainz } from '../st
 
 export function createReleaseIntegrationsRouter({
   prisma, catalogEnrichment, discogsCoverLookup, isStageEnvironment, discogsToken,
-  stageDiscogsReader, ebayClientId, ebayClientSecret, ebayMarketplaceId, youtubeApiKey,
+  stageDiscogsReader, ebayClientId, ebayClientSecret, ebayMarketplaceId,
 }: {
-  prisma: PrismaClient;
+  prisma: Pick<PrismaClient, 'cdEntry'>;
   catalogEnrichment: CatalogEnrichmentService;
   discogsCoverLookup: DiscogsCoverLookupService;
   isStageEnvironment: boolean;
@@ -24,7 +23,6 @@ export function createReleaseIntegrationsRouter({
   ebayClientId?: string;
   ebayClientSecret?: string;
   ebayMarketplaceId: string;
-  youtubeApiKey?: string;
 }) {
   const router = Router();
 
@@ -413,79 +411,6 @@ export function createReleaseIntegrationsRouter({
     } catch (error) {
       console.error('eBay sold-listing lookup failed:', error);
       res.status(502).json({ error: 'eBay could not provide sold-price history right now.' });
-    }
-  });
-
-  router.get('/api/youtube/embeddability/:videoId', async (req, res) => {
-    const videoId = req.params.videoId;
-    if (!/^[A-Za-z0-9_-]{11}$/.test(videoId)) {
-      res.status(400).json({ error: 'Invalid YouTube video ID.' });
-      return;
-    }
-    if (!youtubeApiKey) {
-      res.status(503).json({ error: 'YouTube playback status is unavailable.' });
-      return;
-    }
-    try {
-      res.json({ embeddable: await isYouTubeEmbeddable(videoId, youtubeApiKey) });
-    } catch {
-      res.status(502).json({ error: 'Unable to check YouTube playback status.' });
-    }
-  });
-
-  router.get('/api/youtube/best-match', async (req, res) => {
-    const artist = String(req.query.artist || '').trim();
-    const album = String(req.query.album || '').trim();
-    const track = String(req.query.track || '').trim();
-    const trackDurationSeconds = Number(req.query.durationSeconds);
-    if (!artist || !album || !track) {
-      res.status(400).json({ error: 'Artist, album, and track are required for a YouTube match.' });
-      return;
-    }
-    if (!youtubeApiKey) {
-      res.status(503).json({ error: 'YouTube matching is unavailable. Choose Search YouTube in the track menu instead.' });
-      return;
-    }
-    try {
-      res.json({ videos: await findYouTubeMatches(
-        artist,
-        album,
-        track,
-        Number.isFinite(trackDurationSeconds) && trackDurationSeconds > 0 ? trackDurationSeconds : null,
-        youtubeApiKey,
-      ) });
-    } catch (error) {
-      console.error('YouTube best-match lookup failed:', error instanceof Error ? error.message : 'Unknown error');
-      res.status(502).json({ error: 'YouTube could not find a playable match right now.' });
-    }
-  });
-
-  router.get('/api/cds/:id/youtube-track-matches', async (req, res) => {
-    const entryId = Number(req.params.id);
-    if (!Number.isInteger(entryId) || entryId <= 0) {
-      res.status(400).json({ error: 'A valid catalog entry ID is required.' });
-      return;
-    }
-    res.json({ matches: await prisma.youTubeTrackMatch.findMany({ where: { cdEntryId: entryId } }) });
-  });
-
-  router.put('/api/cds/:id/youtube-track-matches', async (req, res) => {
-    const entryId = Number(req.params.id);
-    const { trackKey, videoId, videoTitle, videoUrl } = req.body as { trackKey?: string; videoId?: string; videoTitle?: string; videoUrl?: string };
-    if (!Number.isInteger(entryId) || entryId <= 0 || !trackKey?.trim() || !videoId?.trim() || !videoTitle?.trim() || !videoUrl?.trim()) {
-      res.status(400).json({ error: 'A catalog entry, track, and video details are required.' });
-      return;
-    }
-    try {
-      const match = await prisma.youTubeTrackMatch.upsert({
-        where: { cdEntryId_trackKey: { cdEntryId: entryId, trackKey: trackKey.trim() } },
-        create: { cdEntryId: entryId, trackKey: trackKey.trim(), videoId: videoId.trim(), videoTitle: videoTitle.trim(), videoUrl: videoUrl.trim() },
-        update: { videoId: videoId.trim(), videoTitle: videoTitle.trim(), videoUrl: videoUrl.trim(), selectedAt: new Date() },
-      });
-      res.json(match);
-    } catch (error) {
-      console.error('YouTube track-match save failed:', error);
-      res.status(404).json({ error: 'Catalog entry not found.' });
     }
   });
 
