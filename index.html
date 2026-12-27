@@ -120,11 +120,11 @@ docker run --rm --init --network none discogs-stage stage-playback-fallback.spec
       <p>A <strong>Play</strong> button can look right even when the file is gone. I use Playwright to follow the click all the way to the audio stream or the exact YouTube link.</p>
       <div class="cases test-cases">
         <article>
-          <h3>Local first, YouTube when I need it</h3>
-          <p>Even with a YouTube link saved, I want <strong>Play</strong> to use my local copy whenever it&rsquo;s available. Playwright checks that priority when a file returns. If the file is missing, I can use <strong>Play on YouTube</strong>. If I haven&rsquo;t saved a link yet, <strong>Find Local</strong> helps me look for a match.</p>
+          <h3>My own copy comes first</h3>
+          <p>I can save a YouTube link today and rip the CD months later. Once I scan my library, <strong>Play</strong> uses my local copy. To test that switch, I restore a missing file and check that <strong>Play</strong> returns while the same video stays under <strong>More options</strong>.</p>
           <img src="assets/playback-mixed.webp" alt="The same tracklist offers Play, Play on YouTube and Find Local on three different songs." loading="lazy">
-          <a href="https://github.com/sgyves71/discogs-manager-info/blob/4065efd3821cfd36a0decfaaad7900fe68d5c893/e2e/tests/stage-playback-fallback.spec.ts#L195-L228">Check the tracklist actions</a> &middot;
-          <a href="https://github.com/sgyves71/discogs-manager-info/blob/4065efd3821cfd36a0decfaaad7900fe68d5c893/e2e/tests/stage-playback-fallback.spec.ts#L162-L170">See how local playback takes priority</a>
+          <div><a href="https://github.com/sgyves71/discogs-manager-info/blob/4065efd3821cfd36a0decfaaad7900fe68d5c893/e2e/tests/stage-playback-fallback.spec.ts#L195-L228">How each track gets its button</a><br>
+          <a href="https://github.com/sgyves71/discogs-manager-info/blob/4065efd3821cfd36a0decfaaad7900fe68d5c893/e2e/tests/stage-playback-fallback.spec.ts#L162-L170">What happens when the file returns</a></div>
         </article>
         <article>
           <h3>The version I remember</h3>
