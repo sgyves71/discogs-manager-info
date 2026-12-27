@@ -1322,34 +1322,68 @@ button:disabled {
 }
 
 .result-card {
-  display: grid;
-  grid-template-columns: 96px minmax(0, 1fr);
-  gap: 1rem;
-  text-align: left;
+  min-width: 0;
+  border-radius: 10px;
   background: linear-gradient(135deg, #2b3036, #20252b);
   border: 1px solid #505963;
-  box-shadow: inset 0 1px rgba(255, 255, 255, 0.035), 0 5px 14px rgba(0, 0, 0, 0.16);
+  box-shadow: 0 3px 8px rgb(0 0 0 / 12%);
   color: #e8edf2;
-  cursor: pointer;
-  padding: 0.75rem;
 }
 
-.result-card:focus-visible {
+.result-summary {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) 24px;
+  gap: 0.8rem;
+  align-items: center;
+  width: 100%;
+  padding: 0.7rem;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+}
+
+.result-summary:hover:not(:disabled) {
+  background: rgb(255 255 255 / 5%);
+}
+
+.result-summary:focus-visible {
   outline: 2px solid #8fd0ef;
   outline-offset: 2px;
 }
 
-.result-cover-column {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 0.45rem;
+.result-chevron {
+  width: 11px;
+  height: 11px;
+  justify-self: center;
+  border-right: 2px solid #8fd0ef;
+  border-bottom: 2px solid #8fd0ef;
+  transform: translateY(-3px) rotate(45deg);
+}
+
+.result-summary[aria-expanded="true"] .result-chevron {
+  transform: translateY(3px) rotate(225deg);
+}
+
+.result-expanded {
+  margin: 0 0.75rem;
+  padding: 0.8rem 0 0.75rem;
+  border-top: 1px solid #505963;
+  overflow-wrap: anywhere;
 }
 
 .edit-add-button {
-  padding: 0.4rem 0.3rem;
+  width: 100%;
+  margin-top: 0.8rem;
+}
+
+.result-summary .cover-thumbnail,
+.result-summary .cover-placeholder {
+  width: 56px;
+  height: 56px;
+  padding: 0;
   font-size: 0.72rem;
-  line-height: 1.15;
 }
 
 .cover-thumbnail,
@@ -1378,16 +1412,20 @@ button:disabled {
 }
 
 .result-content {
-  min-width: 0;
+  display: grid;
+  gap: 0.15rem;
+  overflow-wrap: anywhere;
 }
 
-.result-artist {
-  display: block;
+.result-artist,
+.result-meta {
+  color: #c2cdd5;
+  font-size: 0.85rem;
 }
 
 .result-title {
-  margin: 0.2rem 0 0.55rem;
   font-size: 1.05rem;
+  line-height: 1.25;
 }
 
 .add-to-catalog-button {
@@ -1785,8 +1823,9 @@ button:disabled {
     display: inline-block;
   }
 
-  .result-card {
-    grid-template-columns: 72px minmax(0, 1fr);
+  .result-summary {
+    gap: 0.55rem;
+    padding: 0.55rem;
   }
 
   .cover-thumbnail,

@@ -17,10 +17,20 @@ test('Distinguishes two CD pressings with one barcode and saves the selected rel
     const original = results.filter({ hasText: 'BWCD-014' });
     const selected = results.filter({ hasText: 'BWA-CD-014' });
     await expect(original).toContainText('1994');
+    await expect(original).toContainText('US');
+    await expect(selected).toContainText('UK');
+    await expect(results.getByRole('button', { name: 'Edit & Add' })).toHaveCount(0);
+    await expect(original).not.toContainText('Breakwater Records');
+    await original.click();
     await expect(original).toContainText('Breakwater Records');
     await expect(selected).toContainText('2004');
-    await expect(selected).toContainText('Breakwater Archive');
+    await original.getByRole('button', { expanded: true }).press('Space');
+    await expect(original.getByRole('button')).toHaveAttribute('aria-expanded', 'false');
+    await original.getByRole('button').press('Enter');
+    await expect(original.getByRole('button', { expanded: true })).toBeVisible();
     await selected.click();
+    await expect(original.getByRole('button')).toHaveAttribute('aria-expanded', 'false');
+    await expect(selected).toContainText('Breakwater Archive');
     await expect(selected).toHaveClass(/selected/);
     await selected.getByRole('button', { name: 'Edit & Add', exact: true }).click();
 
@@ -78,10 +88,10 @@ test('Finds and saves a CD without a barcode using its catalog number', async ({
     const result = page.locator('.result-card');
     await expect(result).toHaveCount(1);
     await expect(result).toContainText('Low Tide Sessions');
+    await result.click();
     await expect(result).toContainText('Breakwater Records');
     await expect(result).toContainText('BWCD-021');
     await expect(result).not.toContainText('Barcode:');
-    await result.click();
     await result.getByRole('button', { name: 'Edit & Add', exact: true }).click();
 
     const [response] = await Promise.all([
