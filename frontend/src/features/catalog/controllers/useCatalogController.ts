@@ -6,7 +6,7 @@ export type CatalogSort = 'artist' | 'discogs-median-desc' | 'estimated-value-de
 type ActivePage = 'search' | 'catalog' | 'library' | 'statistics';
 const COLLECTION_BATCH_SIZE = 50;
 
-export function useCatalogController(activePage: ActivePage) {
+export function useCatalogController(activePage: ActivePage, scanning: boolean, lastScannedAt?: string | null) {
   const [items, setItems] = useState<CdEntry[]>([]);
   const [search, setSearch] = useState('');
   const [style, setStyle] = useState('');
@@ -20,6 +20,16 @@ export function useCatalogController(activePage: ActivePage) {
   const [statistics, setStatistics] = useState<CatalogStatistics | null>(null);
   const [statisticsStatus, setStatisticsStatus] = useState('');
   const loadInFlightRef = useRef(false);
+  const previousScan = useRef({ scanning, lastScannedAt });
+
+  useEffect(() => {
+    const previous = previousScan.current;
+    previousScan.current = { scanning, lastScannedAt };
+    if (scanning || !lastScannedAt || (!previous.scanning && previous.lastScannedAt === lastScannedAt)) return;
+    // A scan may change mappings on any loaded page, including albums outside the current batch.
+    setPage(1);
+    setRefreshToken(value => value + 1);
+  }, [scanning, lastScannedAt]);
 
   useEffect(() => {
     let cancelled = false;

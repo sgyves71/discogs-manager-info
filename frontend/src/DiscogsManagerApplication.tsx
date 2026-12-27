@@ -23,7 +23,8 @@ import type { DiscogsResult } from './types';
 
 export function DiscogsManagerApplication() {
   const [activePage, setActivePage] = useState<'search' | 'catalog' | 'library' | 'statistics'>('search');
-  const catalog = useCatalogController(activePage);
+  const libraryController = useMusicLibraryController(activePage);
+  const catalog = useCatalogController(activePage, libraryController.scanning, libraryController.library?.lastScannedAt);
   const {
     items, setItems, search: collectionSearch, setSearch: setCollectionSearch,
     style: collectionStyle, setStyle: setCollectionStyle, styleOptions: collectionStyleOptions,
@@ -57,7 +58,6 @@ export function DiscogsManagerApplication() {
     selectedPersonalArtistFolderPath, selectedPersonalAlbumFolderPath,
     personalAlbumValidation, personalAlbumMappingStatus,
   } = detail;
-  const libraryController = useMusicLibraryController(activePage);
   const {
     library: musicLibrary, libraryPath: musicLibraryPath,
     setLibraryPath: setMusicLibraryPath, libraryStatus: musicLibraryStatus,
@@ -191,10 +191,11 @@ export function DiscogsManagerApplication() {
         status={collectionStatus}
         sort={collectionSort}
         hasOpenDetail={Boolean(viewedEntry)}
+        localScan={libraryController.localScan}
+        onScanLocalStorage={scanMusicLibrary}
         showPlaybackLinkStatus={Boolean(
           libraryController.library?.lastScannedAt
-          && libraryController.library.scan.status !== 'scanning'
-          && libraryController.library.catalogLocationScan.status !== 'scanning',
+          && !libraryController.scanning,
         )}
         onSearchChange={(value) => { collectionLoadInFlightRef.current = false; setCollectionSearch(value); setCollectionPage(1); setItems([]); setCollectionTotal(0); }}
         onStyleChange={(value) => { collectionLoadInFlightRef.current = false; setCollectionStyle(value); setCollectionPage(1); setItems([]); setCollectionTotal(0); }}

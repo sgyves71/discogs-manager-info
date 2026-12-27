@@ -1,5 +1,5 @@
 import { musicLibraryApi } from '../api/music-library-api';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { DiscogsCollectionSync, DiscogsCollectionSyncInfo, MarketStatsBackfill, MusicLibraryInfo } from '../../../types';
 
 type ActivePage = 'search' | 'catalog' | 'library' | 'statistics';
@@ -9,6 +9,9 @@ export function useMusicLibraryController(activePage: ActivePage) {
   const [library, setLibrary] = useState<MusicLibraryInfo | null>(null);
   const [libraryPath, setLibraryPath] = useState(DEFAULT_LIBRARY_PATH);
   const [libraryStatus, setLibraryStatus] = useState('');
+  const [startingScan, setStartingScan] = useState(false);
+  const [scanError, setScanError] = useState('');
+  const libraryRequest = useRef(0);
   const [savingLibrary, setSavingLibrary] = useState(false);
   const [marketStatsBackfill, setMarketStatsBackfill] = useState<MarketStatsBackfill | null>(null);
   const [marketStatsBackfillStatus, setMarketStatsBackfillStatus] = useState('');
@@ -19,10 +22,11 @@ export function useMusicLibraryController(activePage: ActivePage) {
     if (activePage !== 'library' && activePage !== 'catalog') return;
     let cancelled = false;
     const loadLibrary = async () => {
+      const requestId = ++libraryRequest.current;
       try {
         const response = await musicLibraryApi.get();
         const data = await response.json() as MusicLibraryInfo;
-        if (!cancelled) {
+        if (!cancelled && requestId === libraryRequest.current) {
           setLibrary(data);
           setLibraryPath((current) => current === DEFAULT_LIBRARY_PATH && data.rootPath ? data.rootPath : current);
         }
@@ -69,14 +73,48 @@ export function useMusicLibraryController(activePage: ActivePage) {
     finally { setSavingLibrary(false); }
   };
 
+  const matching = library?.catalogLocationScan.status === 'scanning';
+  const scanning = startingScan || library?.scan.status === 'scanning' || matching;
+  let scanStatus = scanError || library?.scan.error || library?.catalogLocationScan.error || '';
+  if (library && !library.rootPath) {
+    scanStatus = 'Choose a folder in Music Library to scan local storage.';
+  } else if (matching && library) {
+    const { processed, total } = library.catalogLocationScan;
+    scanStatus = `Matching albums: ${processed} of ${total}`;
+  } else if (scanning) {
+    scanStatus = `Checking local files: ${library?.scan.scannedFiles ?? 0}`;
+  } else if (!scanStatus && library?.catalogLocationScan.status === 'complete') {
+    const { matched, alreadyMapped, unmatched } = library.catalogLocationScan;
+    scanStatus = `Scan complete. ${matched} new album links, ${alreadyMapped} already linked, ${unmatched} unmatched.`;
+  }
+
+  const localScan = {
+    disabled: !library?.rootPath || scanning,
+    label: matching ? 'Matching Catalog...' : scanning ? 'Scanning...' : 'Scan Local Storage',
+    status: scanStatus,
+  };
+
   const scanLibrary = async () => {
+    if (localScan.disabled) return;
+    setStartingScan(true);
+    setScanError('');
     setLibraryStatus('Starting music-library scan...');
     try {
       const response = await musicLibraryApi.startScan();
-      const data = await response.json() as { error?: string };
-      if (!response.ok) throw new Error(data.error || 'Unable to start the music-library scan.');
+      const data = await response.json() as { scan?: MusicLibraryInfo['scan']; error?: string };
+      if (!response.ok || !data.scan) throw new Error(data.error || 'Unable to start the music-library scan.');
+      // Ignore any poll that started before the server accepted the scan.
+      libraryRequest.current++;
+      const scan = data.scan;
+      setLibrary(current => current ? { ...current, scan } : current);
       setLibraryStatus('Scanning tagged music files, then matching the complete catalog to your playback collection. You can leave this page while it runs.');
-    } catch (error) { setLibraryStatus(error instanceof Error ? error.message : 'Unable to start the music-library scan.'); }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Unable to start the music-library scan.';
+      setScanError(message);
+      setLibraryStatus(message);
+    } finally {
+      setStartingScan(false);
+    }
   };
 
   const startMarketStatsBackfill = async () => {
@@ -108,6 +146,6 @@ export function useMusicLibraryController(activePage: ActivePage) {
     savingLibrary, setSavingLibrary, marketStatsBackfill, setMarketStatsBackfill,
     marketStatsBackfillStatus, setMarketStatsBackfillStatus, discogsCollectionSync,
     setDiscogsCollectionSync, discogsCollectionSyncStatus, setDiscogsCollectionSyncStatus,
-    saveLibrary, scanLibrary, startMarketStatsBackfill, startDiscogsCollectionSync,
+    saveLibrary, scanLibrary, localScan, scanning, startMarketStatsBackfill, startDiscogsCollectionSync,
   };
 }
