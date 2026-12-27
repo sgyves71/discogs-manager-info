@@ -15,17 +15,17 @@ The frontend uses feature-oriented React components and controller hooks.
 - Each feature keeps its views in `components/`, workflow hooks in `controllers/`, and HTTP calls in `api/`.
 - `components/shared` contains presentation primitives used by more than one feature.
 
-Views receive typed state and actions. They do not perform API requests.
+Views receive typed state and actions. Controllers coordinate API requests. Browser media elements load their own streams, and the tracklist opens YouTube links directly.
 
 ## Controllers
 
 - `useDiscogsSearchController` owns Discogs query state, result pagination, cover loading, search commands, release enrichment, and search caches.
 - `useCatalogController` owns catalog pagination, filters, style options, and statistics loading.
 - `useCatalogDetailController` owns catalog-detail and playback view state.
-- `useCatalogContextController` loads Discogs, MusicBrainz, eBay, market, YouTube-match, and personal-match context.
+- `useCatalogContextController` loads release context from Discogs and MusicBrainz, market data, eBay listings, and saved YouTube matches.
 - `useCatalogEditorController` owns catalog add, correction, removal, and edit commands.
 - `useReleaseMediaController` owns Discogs images and tracklists plus YouTube discovery and selection.
-- `usePlaybackController` composes release media with local playback and personal-folder workflows.
+- `usePlaybackController` composes release media with local playback and personal-folder workflows. It checks available local matches when the tracklist opens.
 - `useMusicLibraryController` owns library configuration, scanning, polling, valuation updates, and Discogs collection synchronization.
 - `useBarcodeScanner` and `useCatalogNumberVoice` isolate browser-device lifecycles.
 

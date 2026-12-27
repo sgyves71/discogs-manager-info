@@ -17,6 +17,12 @@ docker run --rm --init --network none discogs-stage stage-playback-fallback.spec
 
 **Playback recovery.** When I rediscover a song on a CD I haven't ripped yet, I can save a YouTube match as the default until I rip the disc and scan my library. The tracklist checks for a local copy each time it opens. Playwright removes a file after that check, verifies HTTP 404, saves a YouTube match and reopens the album. The same watch URL opens twice with one search. Restoring the file brings back local Play and keeps the video in More options. The test intercepts YouTube requests and uses the Stage API for persistence. A separate test checks that the browser advances its audio clock on a generated WAV stream. [Read the playback tests](e2e/tests/stage-playback-fallback.spec.ts)
 
+To run the direct API checks separately, use the same image. These tests cover pagination, catalog changes, duplicate rejection, track matching and playback queue boundaries.
+
+```sh
+docker run --rm --init --network none discogs-stage catalog-api.spec.ts stage-catalog-mutations.spec.ts stage-personal-playback.spec.ts
+```
+
 Run the regression suite and both demos with separate databases. The sync demo starts with two unsynced seed records, so it needs its own container.
 
 ```sh
@@ -25,14 +31,14 @@ docker run --rm --init --network none discogs-stage stage-demo-one.spec.ts
 docker run --rm --init --network none discogs-stage stage-demo-two.spec.ts
 ```
 
-For the CI results, open the [Docker Stage workflow](https://github.com/sgyves71/discogs-manager-info/actions/workflows/docker-stage.yml) and download the `docker-stage-diagnostics` artifact for the HTML report and logs.
+For the CI results, open the [Docker Stage workflow](https://github.com/sgyves71/discogs-manager-info/actions/workflows/docker-stage.yml) and download the `docker-stage-diagnostics` artifact from a recent run for the HTML report and logs. GitHub retains these artifacts for seven days.
 
 ## What you can do
 
 - **Find the right release.** Search Discogs by artist, title, catalog number, or barcode. Scan a CD barcode with a phone camera when the app is served over HTTPS.
 - **Manage your collection.** Browse a searchable list or cover grid, record condition and notes, and correct a record linked to the wrong pressing.
 - **Research collection value.** Review available Discogs market data and record your own estimated values.
-- **Match and play local music.** Index a folder of tagged audio, match it to catalog releases, and play tracks from the local library.
+- **Match and play local music.** Index a folder of tagged audio, match it to catalog releases, and play tracks from the local library. Save a YouTube match for a missing track and keep it as an alternative when the local file becomes available.
 - **Sync to Discogs.** When a Discogs account is configured, check its collection and add missing releases. Sync does not remove remote entries.
 
 ## Engineering evidence
