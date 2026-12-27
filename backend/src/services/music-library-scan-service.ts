@@ -41,6 +41,7 @@ export class MusicLibraryScanService {
       if (!await this.directoryExists(rootPath)) {
         return { kind: 'invalid' as const, error: 'That music library folder is not available on this PC.' };
       }
+      // A new root must never appear alongside the previous folder's index.
       const library = await this.prisma.$transaction(async (db) => {
         const existing = await db.musicLibrary.findFirst({ orderBy: { id: 'asc' } });
         if (!existing) return db.musicLibrary.create({ data: { rootPath } });
@@ -112,6 +113,7 @@ export class MusicLibraryScanService {
       return { kind: 'conflict', error: messages[kind][activeScan] };
     }
 
+    // Reserve the scan slot before validation yields to another request.
     this.activeOperation = kind;
     let releaseAfterPreparation = true;
     try {

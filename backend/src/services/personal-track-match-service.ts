@@ -99,6 +99,7 @@ export class PersonalTrackMatchService {
     let matchedCount = 0;
     for (const track of tracks) {
       const physicalKey = physicalKeyByTrackKey.get(track.trackKey) ?? `track:${track.trackKey}`;
+      // Movements of a single physical track can share one audio file.
       const sharedLibraryTrackId = libraryTrackByPhysicalKey.get(physicalKey);
       const rankedCandidates = rankTrackCandidates(candidates, entry.title, track, fromMappedFolder)
         .filter(({ candidate }) => !usedLibraryTrackIds.has(candidate.id)
@@ -131,6 +132,7 @@ export class PersonalTrackMatchService {
       status: matchedCount ? 'matched' : 'notFound',
       matchedCount,
       unmatchedCount: tracks.length - matchedCount,
+      // Filter the response, keeping offline mappings for the next reconnect.
       matches: availableOnly ? matches.filter(match => availableKeys.has(match.trackKey)) : matches,
     } };
   }
