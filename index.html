@@ -72,14 +72,14 @@
     <section class="hero" aria-labelledby="walkthrough">
       <div>
         <h2 id="walkthrough">From barcode to playback</h2>
-        <p>Watch a one-minute demo of the phone scanner. A single barcode can return several pressings of the same album. Filter by country, compare catalog numbers, and choose the edition that matches your CD.</p>
-        <p>Set the condition and estimated value, save the entry, then reopen it in Catalog. The demo ends with playback from the local music library.</p>
+        <p>I scan the barcode on my copy of <em>American Standard</em> by Seven Mary Three. Seven matches come back. Which one is mine?</p>
+        <p>In this one-minute demo, I narrow the list by country and check the catalog number against the CD case. Then I record the disc&rsquo;s condition, enter an estimate and save the album. I finish by opening it in my catalog and playing a track from my library.</p>
         <figure>
           <img src="assets/pressings.webp" width="720" height="1244" alt="The US filter narrows the results for Seven Mary Three&rsquo;s American Standard">
-          <figcaption>Choosing a pressing from seven barcode matches.</figcaption>
+          <figcaption>The US filter narrows the search for my pressing.</figcaption>
         </figure>
       </div>
-      <video controls playsinline preload="metadata" poster="assets/playback.webp" aria-label="One-minute Discogs Manager demo from CD scan to local playback">
+      <video controls playsinline preload="metadata" poster="assets/playback.webp" aria-label="One-minute silent demo of scanning American Standard and playing a local track">
         <source src="assets/collection-demo.mp4" type="video/mp4">
         <a href="assets/collection-demo.mp4">Download the demo</a>
       </video>
@@ -87,30 +87,30 @@
     <section aria-labelledby="verify">
       <div>
         <h2 id="verify">What if I haven&rsquo;t ripped the CD yet?</h2>
-        <p>Sometimes I&rsquo;m browsing my catalog and come across a CD I scanned months ago. I see a song I haven&rsquo;t heard in years and want to hear it again. If I haven&rsquo;t ripped the CD yet, I can find the song on YouTube right from the tracklist.</p>
+        <p>Sometimes a song title catches my eye while I&rsquo;m browsing the catalog. I haven&rsquo;t heard it in years, and I want to hear it right then.</p>
         <div class="cases">
           <article>
             <h3>Find the song</h3>
-            <p>The app checks for a local copy as soon as I open the tracklist. If there isn&rsquo;t one, I tap <strong>Find Local</strong> and choose <strong>Find YouTube Matches</strong>.</p>
+            <p>When I open the tracklist, the app checks my library for local copies. If I have neither a file nor a saved link, I tap <strong>Find Local</strong>, then <strong>Find YouTube Matches</strong>.</p>
           </article>
           <article>
-            <h3>Save my pick</h3>
-            <p>I compare the titles, channels and track lengths to find the version I remember. <strong>Save &amp; Open on YouTube</strong> opens my pick and saves it as the default for that song.</p>
+            <h3>Pick a recording</h3>
+            <p>Is it the studio version or a live cut? I compare the titles, channels and running times. <strong>Save &amp; Open on YouTube</strong> opens my choice and remembers it for that track.</p>
           </article>
           <article>
-            <h3>Come back anytime</h3>
-            <p>Next time, <strong>Play on YouTube</strong> opens the same video. Once I rip the CD and scan my library, <strong>Play</strong> uses my local copy. The link stays under <strong>More options &rarr; Saved YouTube Playback</strong>.</p>
+            <h3>Listen again</h3>
+            <p>The next time I open the album, <strong>Play on YouTube</strong> takes me straight to that video. One search is enough.</p>
           </article>
         </div>
         <div class="actions">
           <details id="run">
           <summary class="primary">Run the playback tests in Docker</summary>
-      <p>Clone the repository and run these commands from its root with Docker in Linux-container mode. The image build downloads dependencies. The test runs offline with synthetic records and a disposable database.</p>
+      <p>Clone the repository, switch Docker to Linux containers and run these commands from the project root. Building the image downloads the dependencies. The tests run offline with a fresh SQLite database and sample records.</p>
       <pre><code>docker build -f Dockerfile.stage -t discogs-stage .
 docker run --rm --init --network none discogs-stage stage-playback-fallback.spec.ts</code></pre>
 
           </details>
-          <a href="https://github.com/sgyves71/discogs-manager-info/actions/runs/52016701413">View the local-first Docker run</a>
+          <a href="https://github.com/sgyves71/discogs-manager-info/actions/runs/52016701413">View the GitHub Actions run</a>
         </div>
         <p class="stack">TypeScript · React · Express · SQLite · Playwright · Docker · GitHub Actions</p>
       </div>
@@ -127,20 +127,20 @@ docker run --rm --init --network none discogs-stage stage-playback-fallback.spec
           <a href="https://github.com/sgyves71/discogs-manager-info/blob/4065efd3821cfd36a0decfaaad7900fe68d5c893/e2e/tests/stage-playback-fallback.spec.ts#L162-L170">What happens when the file returns</a></div>
         </article>
         <article>
-          <h3>The version I remember</h3>
-          <p>I want to hear the same recording next time. Playwright checks that the search includes the artist, album and song. It saves a match, reloads the catalog and follows <strong>Play on YouTube</strong> to the exact video I chose.</p>
+          <h3>Does the app remember the right video?</h3>
+          <p>Playwright checks that the search includes the artist, album and song. Then it saves a match, reloads the catalog and compares the URL that opens with the one I chose.</p>
           <img src="assets/playback-choice.webp" alt="The YouTube match for Missing Track offers Save &amp; Open on YouTube." loading="lazy">
           <a href="https://github.com/sgyves71/discogs-manager-info/blob/4065efd3821cfd36a0decfaaad7900fe68d5c893/e2e/tests/stage-playback-fallback.spec.ts#L32-L62">Read the saved-match test</a>
         </article>
         <article>
           <h3>What if the drive disconnects?</h3>
-          <p>The file is there when I open the album. By the time I press <strong>Play</strong>, it&rsquo;s gone. The test removes the file, checks for HTTP 404 and saves a YouTube match. When the file returns, local <strong>Play</strong> takes priority and the saved video stays in <strong>More options</strong>.</p>
+          <p>The file is there when I open the album. By the time I tap <strong>Play</strong>, it&rsquo;s gone. I reproduce that timing by removing the file after the library check. Playwright verifies that the stream returns HTTP 404 and that the player offers my saved video.</p>
           <img src="assets/playback-restored.webp" alt="Local Play is available again and the track menu offers Saved YouTube Playback." loading="lazy">
           <a href="https://github.com/sgyves71/discogs-manager-info/blob/4065efd3821cfd36a0decfaaad7900fe68d5c893/e2e/tests/stage-playback-fallback.spec.ts#L126-L180">Read the recovery test</a>
         </article>
       </div>
-      <p>For local audio, Playwright waits for the browser&rsquo;s playback clock to advance on a generated WAV stream. <a href="https://github.com/sgyves71/discogs-manager-info/blob/4065efd3821cfd36a0decfaaad7900fe68d5c893/e2e/tests/stage-playback-fallback.spec.ts#L182-L193">Read the local audio test</a></p>
-      <p class="stack">Docker gives each run a fresh SQLite database. Playwright intercepts YouTube requests so the tests can check the links offline.</p>
+      <p>For local playback, I give the browser two seconds of silent audio and check that its playback clock advances. <a href="https://github.com/sgyves71/discogs-manager-info/blob/4065efd3821cfd36a0decfaaad7900fe68d5c893/e2e/tests/stage-playback-fallback.spec.ts#L182-L193">Read the local audio test</a></p>
+      <p class="stack">Playwright intercepts YouTube requests so I can check the exact links offline. The app saves each choice through its own API.</p>
       <div class="actions">
         <a href="https://github.com/sgyves71/discogs-manager-info/blob/main/docs/architecture.md">Explore the architecture</a>
         <a href="https://github.com/sgyves71/discogs-manager-info#how-i-use-ai-in-this-project">How I use Codex</a>
@@ -148,7 +148,7 @@ docker run --rm --init --network none discogs-stage stage-playback-fallback.spec
     </section>
   </main>
   <footer>
-    <span>Personal, non-commercial CD catalog</span>
+    <span>Discogs Manager by Stephen Gyves</span>
     <a href="https://github.com/sgyves71/discogs-manager-info#readme">Project README</a>
   </footer>
 </body>
