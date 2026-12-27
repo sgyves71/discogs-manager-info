@@ -47,7 +47,16 @@ export function DiscogsManagerApplication() {
     setSearchBarcode(barcode); setHasSearched(false); setCurrentPage(1); void searchDiscogs(barcode);
   });
   const detail = useCatalogDetailController();
-  const { viewedEntry,setViewedEntry,setPersonalMusicStatus,localAudioPlayer,setLocalAudioPlayer,albumPlaybackNotFound,setAlbumPlaybackNotFound,personalArtistFolders,personalBrowsableAlbumFolders,showPersonalFolderMapping,setShowPersonalFolderMapping,selectedPersonalArtistFolderPath,selectedPersonalAlbumFolderPath,personalAlbumValidation,personalTrackNotFoundPrompt,setPersonalTrackNotFoundPrompt,personalAlbumMappingStatus } = detail;
+  const {
+    viewedEntry, setViewedEntry,
+    localAudioPlayer, setLocalAudioPlayer, setPersonalMusicStatus,
+    albumPlaybackNotFound, setAlbumPlaybackNotFound,
+    personalTrackNotFoundPrompt, setPersonalTrackNotFoundPrompt,
+    personalArtistFolders, personalBrowsableAlbumFolders,
+    showPersonalFolderMapping, setShowPersonalFolderMapping,
+    selectedPersonalArtistFolderPath, selectedPersonalAlbumFolderPath,
+    personalAlbumValidation, personalAlbumMappingStatus,
+  } = detail;
   const libraryController = useMusicLibraryController(activePage);
   const {
     library: musicLibrary, libraryPath: musicLibraryPath,

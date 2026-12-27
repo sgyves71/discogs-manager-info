@@ -12,6 +12,8 @@ import { createDiscogsCollectionClient, createStageDiscogsCollectionClient } fro
 import { normalizeStoredCatalogText } from './services/catalog-text.js';
 import { createCatalogRouter } from './routes/catalog-router.js';
 import { createMusicLibraryRouter } from './routes/music-library-router.js';
+import { createYouTubeRouter } from './routes/youtube-router.js';
+import { createYouTubeTrackMatchesRouter } from './routes/youtube-track-matches-router.js';
 import { createReleaseIntegrationsRouter } from './routes/release-integrations-router.js';
 import { createDiscogsSyncRouter } from './routes/discogs-sync-router.js';
 import { CatalogEnrichmentService } from './services/catalog-enrichment-service.js';
@@ -123,8 +125,10 @@ app.use(createCatalogRouter(prisma, catalogEnrichment, localAlbumArtService, dis
 app.use(createReleaseIntegrationsRouter({
   prisma, catalogEnrichment, discogsCoverLookup, isStageEnvironment, discogsToken,
   stageDiscogsReader: stageConfig?.discogsReader,
-  ebayClientId, ebayClientSecret, ebayMarketplaceId, youtubeApiKey,
+  ebayClientId, ebayClientSecret, ebayMarketplaceId,
 }));
+app.use('/api/youtube', createYouTubeRouter(youtubeApiKey));
+app.use('/api/cds', createYouTubeTrackMatchesRouter(prisma));
 
 const prepareCatalog = stageConfig ? Promise.resolve() : normalizeStoredCatalogText(prisma);
 void prepareCatalog

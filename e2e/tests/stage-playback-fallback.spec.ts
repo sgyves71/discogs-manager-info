@@ -11,7 +11,7 @@ async function openTracklist(page: Page, title: string, position = '1') {
   await page.getByText('Stage Album', { exact: true }).click();
   await page.getByRole('button', { name: 'Show tracklist' }).click();
   const dialog = page.getByRole('dialog', { name: 'Tracklist for Stage Album' });
-  if (title) await expect(dialog.locator('.track-local-action')).toBeVisible();
+  await expect(dialog.locator('.track-local-action')).toBeVisible();
   return dialog;
 }
 
@@ -125,58 +125,70 @@ async function connectLocalCopy() {
 
 test('recovers from a missing indexed file and replays the saved video without searching again', async ({ page, context }) => {
   await connectLocalCopy();
+  // Remove the file after the tracklist check to simulate a disconnect before Play.
   const tracklist = await openTracklist(page, 'Stage Song One', '2').finally(() => unlink(fixtureFile));
-  const stream = page.waitForResponse(response => response.url().endsWith('/stream'));
-  await tracklist.getByRole('button', { name: 'Play' }).click();
-  expect((await stream).status()).toBe(404);
   const player = page.locator('.local-audio-player');
-  await expect(player.getByRole('link', { name: 'Search YouTube' })).toHaveAttribute(
-    'href', 'https://www.youtube.com/results?search_query=Stage%20Artist%20Stage%20Album%20Stage%20Song%20One',
-  );
+  await test.step('Confirm the missing file returns 404 and offers a search', async () => {
+    const stream = page.waitForResponse(response => response.url().endsWith('/stream'));
+    await tracklist.getByRole('button', { name: 'Play' }).click();
+    expect((await stream).status()).toBe(404);
+    await expect(player.getByRole('link', { name: 'Search YouTube' })).toHaveAttribute(
+      'href', 'https://www.youtube.com/results?search_query=Stage%20Artist%20Stage%20Album%20Stage%20Song%20One',
+    );
+  });
+
   const video = { videoId: 'fixture0004', title: 'Stage Song One', embeddable: false,
     watchUrl: 'https://www.youtube.com/watch?v=fixture0004' };
   const searches: string[] = [];
+  // Only the search and external page are simulated. Stage handles the save and reload.
   await page.route('**/api/youtube/best-match?*', route => {
     searches.push(new URL(route.request().url()).searchParams.get('track') ?? '');
     return route.fulfill({ json: { videos: [video] } });
   });
   await context.route('https://www.youtube.com/**', route => route.fulfill({ body: 'YouTube intercepted' }));
-  await player.getByRole('button', { name: 'Close audio player' }).click();
-  await tracklist.getByRole('button', { name: 'More options for Stage Song One' }).click();
-  await tracklist.getByRole('button', { name: 'Find YouTube Matches' }).click();
-  const [first] = await Promise.all([
-    context.waitForEvent('page'),
-    tracklist.getByRole('link', { name: 'Save & Open on YouTube' }).click(),
-  ]);
-  await first.waitForURL(video.watchUrl);
-  await expect(tracklist.getByText('Saved match: Stage Song One')).toBeVisible();
-  await first.close();
+  await test.step('Choose a video and wait for Stage to save it', async () => {
+    await player.getByRole('button', { name: 'Close audio player' }).click();
+    await tracklist.getByRole('button', { name: 'More options for Stage Song One' }).click();
+    await tracklist.getByRole('button', { name: 'Find YouTube Matches' }).click();
+    const [first] = await Promise.all([
+      context.waitForEvent('page'),
+      tracklist.getByRole('link', { name: 'Save & Open on YouTube' }).click(),
+    ]);
+    await first.waitForURL(video.watchUrl);
+    await expect(tracklist.getByText('Saved match: Stage Song One')).toBeVisible();
+    await first.close();
+  });
 
-  const reopened = await openTracklist(page, 'Stage Song One', '2');
-  const [replay] = await Promise.all([
-    context.waitForEvent('page'),
-    reopened.getByRole('link', { name: 'Play on YouTube' }).click(),
-  ]);
-  await replay.waitForURL(video.watchUrl);
-  await replay.close();
-  await connectLocalCopy();
-  try {
-    const restored = await openTracklist(page, 'Stage Song One', '2');
-    await expect(restored.getByRole('button', { name: 'Play' })).toBeVisible();
-    await restored.getByRole('button', { name: 'More options for Stage Song One' }).click();
-    const saved = restored.getByRole('link', { name: 'Saved YouTube Playback' });
-    await expect(saved).toHaveAttribute('href', video.watchUrl);
-    const [manual] = await Promise.all([context.waitForEvent('page'), saved.click()]);
-    await manual.waitForURL(video.watchUrl);
-    await manual.close();
-    await unlink(fixtureFile);
-    await restored.getByRole('button', { name: 'Play' }).click();
-    await expect(page.locator('.local-audio-player').getByRole('link', { name: 'Saved YouTube Playback' }))
-      .toHaveAttribute('href', video.watchUrl);
-  } finally {
-    await unlink(fixtureFile).catch(error => { if (error.code !== 'ENOENT') throw error; });
-  }
-  expect(searches).toEqual(['Stage Song One']);
+  await test.step('Reopen the album and play the saved video without a second search', async () => {
+    const reopened = await openTracklist(page, 'Stage Song One', '2');
+    const [replay] = await Promise.all([
+      context.waitForEvent('page'),
+      reopened.getByRole('link', { name: 'Play on YouTube' }).click(),
+    ]);
+    await replay.waitForURL(video.watchUrl);
+    await replay.close();
+    expect(searches).toEqual(['Stage Song One']);
+  });
+
+  await test.step('Restore local playback and keep the saved video as a fallback', async () => {
+    await connectLocalCopy();
+    try {
+      const restored = await openTracklist(page, 'Stage Song One', '2');
+      await expect(restored.getByRole('button', { name: 'Play' })).toBeVisible();
+      await restored.getByRole('button', { name: 'More options for Stage Song One' }).click();
+      const saved = restored.getByRole('link', { name: 'Saved YouTube Playback' });
+      await expect(saved).toHaveAttribute('href', video.watchUrl);
+      const [manual] = await Promise.all([context.waitForEvent('page'), saved.click()]);
+      await manual.waitForURL(video.watchUrl);
+      await manual.close();
+      await unlink(fixtureFile);
+      await restored.getByRole('button', { name: 'Play' }).click();
+      await expect(page.locator('.local-audio-player').getByRole('link', { name: 'Saved YouTube Playback' }))
+        .toHaveAttribute('href', video.watchUrl);
+    } finally {
+      await unlink(fixtureFile).catch(error => { if (error.code !== 'ENOENT') throw error; });
+    }
+  });
 });
 
 test('plays an available stream without prompting for YouTube', async ({ page }) => {
@@ -196,6 +208,7 @@ test('checks the album once and chooses playback independently for each track', 
   let releaseCheck!: () => void;
   const pending = new Promise<void>(resolve => { releaseCheck = resolve; });
   let checks = 0;
+  // Pause the real request so the loading state is observable without a timed delay.
   await page.route('**/personal-track-matches/sync', async route => {
     checks++;
     await pending;

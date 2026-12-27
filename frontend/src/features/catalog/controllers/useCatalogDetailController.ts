@@ -10,29 +10,69 @@ export type LocalAudioPlayerState = { savedVideoId?: string; trackId: number; ca
 export type PersonalArtistFolder = { folderPath: string; name: string; trackCount: number };
 export type PersonalBrowsableAlbumFolder = { folderPath: string; name: string; album: string; trackCount: number };
 
-export function useCatalogDetailController() {
+function useReleaseDetails() {
   const [viewedEntry, setViewedEntry] = useState<CdEntry | null>(null);
   const [detailCoverImage, setDetailCoverImage] = useState<string | null>(null);
   const [detailContext, setDetailContext] = useState<DiscogsReleaseContext | null>(null);
   const [detailMusicBrainzContext, setDetailMusicBrainzContext] = useState<MusicBrainzCatalogContext | null>(null);
   const [detailEbayStats, setDetailEbayStats] = useState<EBayActiveListingStats | null>(null);
   const [detailStatus, setDetailStatus] = useState('');
+  const [detailActionMenuOpen, setDetailActionMenuOpen] = useState(false);
+
+  return {
+    viewedEntry, setViewedEntry,
+    detailCoverImage, setDetailCoverImage,
+    detailContext, setDetailContext,
+    detailMusicBrainzContext, setDetailMusicBrainzContext,
+    detailEbayStats, setDetailEbayStats,
+    detailStatus, setDetailStatus,
+    detailActionMenuOpen, setDetailActionMenuOpen,
+  };
+}
+
+function useCatalogEditing() {
   const [editingEstimatedValue, setEditingEstimatedValue] = useState(false);
   const [editingCatalogDetails, setEditingCatalogDetails] = useState(false);
   const [catalogDetailsForm, setCatalogDetailsForm] = useState<CatalogDetailsForm | null>(null);
   const [catalogDetailsStatus, setCatalogDetailsStatus] = useState('');
   const [estimatedValueInput, setEstimatedValueInput] = useState('');
   const [estimatedValueStatus, setEstimatedValueStatus] = useState('');
+
+  return {
+    editingEstimatedValue, setEditingEstimatedValue,
+    editingCatalogDetails, setEditingCatalogDetails,
+    catalogDetailsForm, setCatalogDetailsForm,
+    catalogDetailsStatus, setCatalogDetailsStatus,
+    estimatedValueInput, setEstimatedValueInput,
+    estimatedValueStatus, setEstimatedValueStatus,
+  };
+}
+
+function useReleaseMedia() {
   const [detailImages, setDetailImages] = useState<DiscogsReleaseImage[]>([]);
   const [detailImagesStatus, setDetailImagesStatus] = useState('');
   const [showDetailImages, setShowDetailImages] = useState(false);
   const [detailTracks, setDetailTracks] = useState<DiscogsReleaseTrack[]>([]);
   const [detailTracksStatus, setDetailTracksStatus] = useState('');
   const [showTracklist, setShowTracklist] = useState(false);
-  const [detailActionMenuOpen, setDetailActionMenuOpen] = useState(false);
   const [youTubeStatus, setYouTubeStatus] = useState('');
   const [youTubeCandidates, setYouTubeCandidates] = useState<{ track: DiscogsReleaseTrack; videos: YouTubeVideoMatch[] } | null>(null);
   const [savedYouTubeMatches, setSavedYouTubeMatches] = useState<SavedYouTubeTrackMatch[]>([]);
+
+  return {
+    detailImages, setDetailImages,
+    detailImagesStatus, setDetailImagesStatus,
+    showDetailImages, setShowDetailImages,
+    detailTracks, setDetailTracks,
+    detailTracksStatus, setDetailTracksStatus,
+    showTracklist, setShowTracklist,
+    youTubeStatus, setYouTubeStatus,
+    youTubeCandidates, setYouTubeCandidates,
+    savedYouTubeMatches, setSavedYouTubeMatches,
+  };
+}
+
+function usePersonalPlayback() {
   const [personalTrackMatches, setPersonalTrackMatches] = useState<PersonalTrackMatch[]>([]);
   const [personalMusicStatus, setPersonalMusicStatus] = useState('');
   const [personalLocationSyncing, setPersonalLocationSyncing] = useState(false);
@@ -46,7 +86,31 @@ export function useCatalogDetailController() {
   const [personalAlbumValidation, setPersonalAlbumValidation] = useState<'idle' | 'checking' | 'valid' | 'invalid'>('idle');
   const [personalTrackNotFoundPrompt, setPersonalTrackNotFoundPrompt] = useState<DiscogsReleaseTrack | null>(null);
   const [personalAlbumMappingStatus, setPersonalAlbumMappingStatus] = useState('');
-  return { viewedEntry,setViewedEntry,detailCoverImage,setDetailCoverImage,detailContext,setDetailContext,detailMusicBrainzContext,setDetailMusicBrainzContext,detailEbayStats,setDetailEbayStats,detailStatus,setDetailStatus,editingEstimatedValue,setEditingEstimatedValue,editingCatalogDetails,setEditingCatalogDetails,catalogDetailsForm,setCatalogDetailsForm,catalogDetailsStatus,setCatalogDetailsStatus,estimatedValueInput,setEstimatedValueInput,estimatedValueStatus,setEstimatedValueStatus,detailImages,setDetailImages,detailImagesStatus,setDetailImagesStatus,showDetailImages,setShowDetailImages,detailTracks,setDetailTracks,detailTracksStatus,setDetailTracksStatus,showTracklist,setShowTracklist,detailActionMenuOpen,setDetailActionMenuOpen,youTubeStatus,setYouTubeStatus,youTubeCandidates,setYouTubeCandidates,savedYouTubeMatches,setSavedYouTubeMatches,personalTrackMatches,setPersonalTrackMatches,personalMusicStatus,setPersonalMusicStatus,personalLocationSyncing,setPersonalLocationSyncing,localAudioPlayer,setLocalAudioPlayer,albumPlaybackNotFound,setAlbumPlaybackNotFound,personalArtistFolders,setPersonalArtistFolders,personalBrowsableAlbumFolders,setPersonalBrowsableAlbumFolders,showPersonalFolderMapping,setShowPersonalFolderMapping,selectedPersonalArtistFolderPath,setSelectedPersonalArtistFolderPath,selectedPersonalAlbumFolderPath,setSelectedPersonalAlbumFolderPath,personalAlbumValidation,setPersonalAlbumValidation,personalTrackNotFoundPrompt,setPersonalTrackNotFoundPrompt,personalAlbumMappingStatus,setPersonalAlbumMappingStatus };
+
+  return {
+    personalTrackMatches, setPersonalTrackMatches,
+    personalMusicStatus, setPersonalMusicStatus,
+    personalLocationSyncing, setPersonalLocationSyncing,
+    localAudioPlayer, setLocalAudioPlayer,
+    albumPlaybackNotFound, setAlbumPlaybackNotFound,
+    personalArtistFolders, setPersonalArtistFolders,
+    personalBrowsableAlbumFolders, setPersonalBrowsableAlbumFolders,
+    showPersonalFolderMapping, setShowPersonalFolderMapping,
+    selectedPersonalArtistFolderPath, setSelectedPersonalArtistFolderPath,
+    selectedPersonalAlbumFolderPath, setSelectedPersonalAlbumFolderPath,
+    personalAlbumValidation, setPersonalAlbumValidation,
+    personalTrackNotFoundPrompt, setPersonalTrackNotFoundPrompt,
+    personalAlbumMappingStatus, setPersonalAlbumMappingStatus,
+  };
+}
+
+export function useCatalogDetailController() {
+  return {
+    ...useReleaseDetails(),
+    ...useCatalogEditing(),
+    ...useReleaseMedia(),
+    ...usePersonalPlayback(),
+  };
 }
 
 export type CatalogDetailController = ReturnType<typeof useCatalogDetailController>;
