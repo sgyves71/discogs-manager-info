@@ -94,8 +94,6 @@
             <p>Next time, <strong>Play on YouTube</strong> opens the same video. Once I rip the CD and scan my library, <strong>Play</strong> uses my local copy. The link stays under <strong>More options &rarr; Saved YouTube Playback</strong>.</p>
           </article>
         </div>
-        <h3>How I tested it</h3>
-        <p>Playwright removes a test file after the tracklist opens and checks that the stream returns HTTP 404. It saves a video through the Stage API, reloads the album and verifies the same URL opens without a second search. Restoring the file brings back local playback. A separate test checks all three actions on one album.</p>
         <div class="actions">
           <details id="run">
           <summary class="primary">Run the playback tests in Docker</summary>
@@ -104,31 +102,32 @@
 docker run --rm --init --network none discogs-stage stage-playback-fallback.spec.ts</code></pre>
 
           </details>
-          <a href="https://github.com/sgyves71/discogs-manager-info/blob/main/e2e/tests/stage-playback-fallback.spec.ts#L126">Read the recovery test</a>
           <a href="https://github.com/sgyves71/discogs-manager-info/actions/runs/52016701413">View the local-first Docker run</a>
         </div>
         <p class="stack">TypeScript · React · Express · SQLite · Playwright · Docker · GitHub Actions</p>
       </div>
     </section>
     <section aria-labelledby="evidence">
-      <h2 id="evidence">What I learned from testing</h2>
+      <h2 id="evidence">How I tested playback</h2>
+      <p>Playwright runs the app in Docker with a fresh SQLite database. It intercepts YouTube requests so I can verify which video opens without relying on a live search.</p>
       <div class="cases">
         <article>
-          <h3>A barcode lost in the details</h3>
-          <p>I scanned my copy of <em>Operation: Mindcrime</em> and found the right pressing. A live Discogs test showed that the app left the barcode blank in the release details. Our parser missed a format where Discogs sent the type and description separately. I added that example to the tests and verified the fix against the live API.</p>
-          <a href="https://github.com/sgyves71/discogs-manager-info/pull/8">Read the barcode fix</a>
+          <h3>One album, three choices</h3>
+          <p>I pause the library check to verify that the tracklist shows <strong>Checking local copies&hellip;</strong>. When it finishes, Playwright checks that one lookup produced three different actions. The local track gets <strong>Play</strong>, the saved video gets <strong>Play on YouTube</strong>, and the unripped song gets <strong>Find Local</strong>.</p>
+          <a href="https://github.com/sgyves71/discogs-manager-info/blob/4065efd3821cfd36a0decfaaad7900fe68d5c893/e2e/tests/stage-playback-fallback.spec.ts#L195-L228">Read the mixed-album test</a>
         </article>
         <article>
-          <h3>Would CI catch a duplicate?</h3>
-          <p>I deliberately disabled the duplicate check to see if the existing test would fail. The Playwright trace showed two successful creates (HTTP 201). After I restored the check, the second save returned HTTP 409 and the test confirmed that only one catalog row remained.</p>
-          <a href="https://github.com/sgyves71/discogs-manager-info/blob/main/docs/demo-three.md">Follow the failed and passing runs</a>
+          <h3>Remembering my choice</h3>
+          <p>Playwright starts with <strong>Find Local</strong>, checks that the search includes the artist, album and song, then selects a video. It verifies the save through the API, reloads the catalog and checks that <strong>Play on YouTube</strong> opens the exact same URL.</p>
+          <a href="https://github.com/sgyves71/discogs-manager-info/blob/4065efd3821cfd36a0decfaaad7900fe68d5c893/e2e/tests/stage-playback-fallback.spec.ts#L32-L62">Read the saved-match test</a>
         </article>
         <article>
-          <h3>Why the sync demo failed</h3>
-          <p>The demo needed two unsynced releases. The regression suite had already synced both in the shared test database. I gave each demo its own Docker container and fresh database so it could run independently.</p>
-          <a href="https://github.com/sgyves71/discogs-manager-info/pull/10">Review the Docker workflow</a>
+          <h3>When the drive comes back</h3>
+          <p>I remove a file after the tracklist opens. The stream returns HTTP 404. Playwright saves a video and verifies that replay opens it without a second search. After I restore the file, <strong>Play</strong> returns and the original video still opens from <strong>More options</strong>.</p>
+          <a href="https://github.com/sgyves71/discogs-manager-info/blob/4065efd3821cfd36a0decfaaad7900fe68d5c893/e2e/tests/stage-playback-fallback.spec.ts#L126-L180">Read the recovery test</a>
         </article>
       </div>
+      <p>For local playback, I also check that the browser&rsquo;s audio clock advances on a generated WAV stream. <a href="https://github.com/sgyves71/discogs-manager-info/blob/4065efd3821cfd36a0decfaaad7900fe68d5c893/e2e/tests/stage-playback-fallback.spec.ts#L182-L193">Read the local audio test</a></p>
       <div class="actions">
         <a href="https://github.com/sgyves71/discogs-manager-info/blob/main/docs/architecture.md">Explore the architecture</a>
         <a href="https://github.com/sgyves71/discogs-manager-info#how-i-use-ai-in-this-project">How I use Codex</a>
