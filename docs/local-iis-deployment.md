@@ -79,17 +79,20 @@ The deployment script copies built files and the supplied `web.config` to the II
 
 ## Repeatable Release Flow
 
-Run these from the project root after a change has been merged to `main`:
+Build in the checkout used by the Windows service. The deployment script restarts the service from its configured backend directory, so building in a separate worktree alone will leave the service on its previous build. Run these commands from the project root after merging to `main`:
 
 ```powershell
 git switch main
 git pull
 npm run build
-# Start the isolated Stage services, then run:
+# Reset Stage while its servers are stopped, then start them.
+npm run stage:reset
+npm run stage:dev
+# In a second terminal at the project root:
 npm run test:e2e:stage
 ```
 
-Once the build and Stage tests pass, deploy with an elevated PowerShell:
+For a first run, install dependencies and Chromium as described in the [Stage runbook](../e2e/README.md). Once the build and Stage tests pass, stop Stage and deploy with an elevated PowerShell:
 
 ```powershell
 powershell.exe -ExecutionPolicy Bypass -File .\scripts\deploy\deploy-iis-site.ps1 `

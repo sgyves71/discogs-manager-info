@@ -30,6 +30,8 @@ Prefer classes for workflows that own state and coordinate dependencies. Prefer 
 
 ## Production and Stage topology
 
+This diagram describes the application on `main`. The [public showcase](https://sgyves71.github.io/discogs-manager-info/) is a static GitHub Pages site. The home installation has its own release schedule.
+
 ```mermaid
 flowchart LR
     subgraph Production
@@ -39,10 +41,11 @@ flowchart LR
         PPrisma --> PDB[("Personal SQLite · dev.db")]
         PAPI --> External["Discogs, MusicBrainz, eBay, YouTube"]
         PAPI --> Media["Personal music library"]
+        PBrowser -->|Watch link| YouTube["YouTube in a new tab"]
         PDB -->|SQLite online backup| Snapshot[("Verified local snapshot")]
     end
 
-    subgraph Stage["Stage and local development"]
+    subgraph Stage["Mock Stage in Docker or local development"]
         Tester["Reviewer or Playwright"] -->|Loopback 5174| Vite["Vite serves the React app"]
         Vite -->|"/api proxy · loopback 3101"| SAPI["Express · Stage mode"]
         Tester -.->|Direct API checks| SAPI
@@ -50,10 +53,20 @@ flowchart LR
         SPrisma --> SDB[("Synthetic SQLite · stage.db")]
         SAPI --> Fixtures["Discogs and MusicBrainz fixtures"]
         SAPI --> Library["Synthetic library index"]
+        Tester -.->|Playback tests| MockYT["Playwright intercepts YouTube requests"]
     end
 ```
 
-The same React and Express code serves both environments. Stage skips live Discogs account writes and clears Discogs, eBay, and YouTube credentials. The verified production snapshot is local to the same drive. The explicit production startup guard went live in the November 18, 2026 release. See the [IIS runbook](local-iis-deployment.md) and [Stage runbook](../e2e/README.md).
+In production, IIS serves the built React app and proxies API traffic to Express. The backend requires explicit production mode and uses the personal SQLite database. The [IIS runbook](local-iis-deployment.md) covers deployment and verified local backups.
+
+Mock Stage uses Discogs and MusicBrainz fixtures and a simulated Discogs collection. Both Stage modes clear production credentials. The optional live-read launcher uses a separate token for Discogs search and release details. The [Stage runbook](../e2e/README.md) explains how to run the offline suite.
+
+## How a track gets its Play button
+
+1. **Index the files.** A full [library scan](../backend/src/services/music-library-scan-service.ts) reads audio tags and updates the index. A newly ripped CD needs this step once.
+2. **Open the album.** The [playback controller](../frontend/src/features/library/controllers/usePlaybackController.ts) sends one local-match request for the album's playable tracks. The [match service](../backend/src/services/personal-track-match-service.ts) ranks indexed candidates and checks file availability. An unavailable file is omitted from the result without deleting its mapping.
+3. **Choose a source.** The [tracklist](../frontend/src/features/catalog/components/TracklistDialog.tsx) gives local audio priority. Without a local file, a saved video gets **Play on YouTube**. With neither, **Find Local** leads to a search. If the file disappears after the check, the player offers the saved link or a search.
+4. **Remember the choice.** The [release router](../backend/src/routes/release-integrations-router.ts) saves one video per catalog entry and track key. In the [playback tests](../e2e/tests/stage-playback-fallback.spec.ts), Playwright supplies search results and intercepts the watch URL. Express and SQLite handle the save and reload.
 
 ## Stage checks before tests run
 
@@ -61,11 +74,10 @@ The same React and Express code serves both environments. Stage skips live Disco
 flowchart TD
     Reset["Reset and seed while Stage is stopped"] --> Path["Check canonical Stage DB path and sidecars"]
     Path --> Seed["Apply schema and seed synthetic records"]
-    Launch["Launch Stage backend"] --> Env["Load dotenv and validate effective mode, DB, host and port"]
+    Seed --> Launch["Launch Stage backend"] --> Env["Load dotenv and validate effective mode, DB, host and port"]
     Env --> Alias["Validate Stage database path and sidecars"]
     Alias --> Prisma["Construct Prisma with the resolved Stage path"]
-    Seed --> Identity["Stage identity reports seeded fixture and runtime instance"]
-    Prisma --> Identity
+    Prisma --> Identity["Stage identity reports seeded fixture and runtime instance"]
     Identity --> Direct["Probe direct API"]
     Identity --> Proxy["Probe through the Vite proxy"]
     Direct --> Compare{"Expected fixture and same runtime instance?"}
@@ -100,7 +112,7 @@ sequenceDiagram
     API-->>UI: 201 Created
 
     Reviewer->>UI: Edit title and notes in Catalog Details
-    UI->>API: PATCH /api/cds/id/details
+    UI->>API: PATCH /api/cds/:id/details
     API->>DB: Update the same local entry
     API-->>UI: 200 with edited details
 
