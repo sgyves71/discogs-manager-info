@@ -3,58 +3,141 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Discogs Manager</title>
+  <title>Discogs Manager | Stephen Gyves</title>
+  <meta name="description" content="A CD catalog built by Stephen Gyves. Explore the mobile workflow, run the Playwright tests in Docker, and review the GitHub Actions results.">
   <style>
-    body {
-      margin: 0; padding: 48px 24px; min-height: 100vh; box-sizing: border-box;
-      background: #111318; color: #eef1f5;
-      font: 17px/1.65 system-ui, -apple-system, "Segoe UI", sans-serif;
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f7f5ef; color: #172529; font: 17px/1.55 system-ui, sans-serif; }
+    main, header, footer { width: min(1120px, 90%); margin: auto; }
+    header, footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 24px 0; }
+    header { border-bottom: 1px solid #cacdc7; }
+    a { color: #005d59; text-underline-offset: 4px; font-weight: 600; }
+    a:hover { color: #933c16; }
+    a:focus-visible { outline: 3px solid #b95018; outline-offset: 5px; }
+    h1, h2, h3, p, figure { margin: 0; }
+    h1 { font: 600 clamp(3rem, 6vw, 5.3rem)/1.02 Georgia, serif; letter-spacing: -.055em; }
+    h2 { font: 600 clamp(2rem, 4vw, 3rem)/1.1 Georgia, serif; letter-spacing: -.035em; }
+    h3 { font-size: 1.15rem; line-height: 1.3; }
+    p { margin-top: 14px; }
+    .story { max-width: 780px; padding: 42px 0; }
+    .story .intro { max-width: 65ch; }
+    .hero { display: grid; grid-template-columns: 1fr 1fr; gap: 5%; align-items: center; }
+    .intro { font-size: 1.2rem; }
+    .stack, figcaption, footer { font-size: .88rem; color: #46575a; }
+    .actions { display: flex; flex-wrap: wrap; gap: 22px; align-items: center; margin-top: 28px; }
+    details[open] { flex-basis: 100%; min-width: 0; }
+    summary { cursor: pointer; font-weight: 600; width: fit-content; }
+    summary:focus-visible { outline: 3px solid #b95018; outline-offset: 5px; }
+    .primary { background: #005d59; color: white; padding: 12px 20px; border-radius: 6px; text-decoration: none; }
+    .primary:hover { background: #003f3c; color: white; }
+    .hero figure { max-width: 230px; margin-top: 24px; }
+    video { display: block; width: min(100%, 370px); aspect-ratio: 9 / 16; margin: auto; background: #172529; border-radius: 12px; }
+    img { display: block; width: 100%; height: auto; border-radius: 12px; }
+    figcaption { margin-top: 9px; }
+    section { border-top: 1px solid #cacdc7; padding: 42px 0; }
+    .cases { display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px; margin-top: 28px; }
+    .cases p { margin-bottom: 16px; }
+    pre { padding: 20px; overflow-x: auto; background: #172529; color: #fff; border-radius: 8px; font: 15px/1.65 Consolas, monospace; }
+    footer { border-top: 1px solid #cacdc7; }
+    @media (max-width: 800px) {
+      .hero, .cases { grid-template-columns: 1fr; gap: 28px; }
+      .hero { padding: 34px 0; }
+      .hero figure { display: none; }
+      header, footer { font-size: .85rem; }
     }
-    main { max-width: 760px; margin: auto; }
-    article {
-      padding: 42px; border: 1px solid #4b5563; border-radius: 18px;
-      background: #1a1f27;
-    }
-    .eyebrow { color: #9ab6d8; font-size: 13px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
-    h1 { font-size: 42px; line-height: 1.15; margin: 8px 0 16px; }
-    h2 { margin-top: 32px; font-size: 20px; }
-    p, li { color: #c7d0dc; }
-    a { color: #9ab6d8; }
-    footer { margin-top: 32px; color: #9aa6b5; font-size: 14px; }
+
   </style>
 </head>
 <body>
+  <header>
+    <strong>Stephen Gyves</strong>
+    <a href="https://github.com/sgyves71/discogs-manager-info">View on GitHub</a>
+  </header>
   <main>
-    <article>
-      <div class="eyebrow">Local-first CD catalog</div>
-      <h1>Discogs Manager</h1>
+    <div class="story">
+      <div>
+        <h1>Discogs Manager</h1>
+        <p class="intro">I have more than 1,500 CDs. I wanted to know what I owned, what condition each disc was in, and how its value changed over time. Entering every release by hand in a spreadsheet would have taken more time than I could justify.</p>
+        <p>AI coding tools helped me build a scanner I could use on my phone. A scan brings up possible matches in Discogs. Because collectors contribute the listings, I check the details against my copy before choosing a pressing. I can then record its condition, review recent sales, and play tracks from my local library.</p>
+      </div>
+    </div>
+    <section class="hero" aria-labelledby="walkthrough">
+      <div>
+        <h2 id="walkthrough">From barcode to playback</h2>
+        <p>Watch a one-minute demo of the phone scanner. A single barcode can return several pressings of the same album. Filter by country, compare catalog numbers, and choose the edition that matches your CD.</p>
+        <p>Set the condition and estimated value, save the entry, then reopen it in Catalog. The demo ends with playback from the local music library.</p>
+        <figure>
+          <img src="assets/pressings.webp" width="720" height="1244" alt="The US filter narrows the results for Seven Mary Three&rsquo;s American Standard">
+          <figcaption>Choosing a pressing from seven barcode matches.</figcaption>
+        </figure>
+      </div>
+      <video controls playsinline preload="metadata" poster="assets/playback.webp" aria-label="One-minute Discogs Manager demo from CD scan to local playback">
+        <source src="assets/collection-demo.mp4" type="video/mp4">
+        <a href="assets/collection-demo.mp4">Download the demo</a>
+      </video>
+    </section>
+    <section aria-labelledby="verify">
+      <div>
+        <h2 id="verify">What if I haven&rsquo;t ripped the CD yet?</h2>
+        <p>Sometimes I&rsquo;m browsing my catalog and come across a CD I scanned months ago. I see a song I haven&rsquo;t heard in years and want to hear it again. If I haven&rsquo;t ripped the CD yet, I can find the song on YouTube right from the tracklist.</p>
+        <div class="cases">
+          <article>
+            <h3>Find the song</h3>
+            <p>The app checks for a local copy as soon as I open the tracklist. If there isn&rsquo;t one, I tap <strong>Find Local</strong> and choose <strong>Find YouTube Matches</strong>.</p>
+          </article>
+          <article>
+            <h3>Save my pick</h3>
+            <p>I compare the titles, channels and track lengths to find the version I remember. <strong>Save &amp; Open on YouTube</strong> opens my pick and saves it as the default for that song.</p>
+          </article>
+          <article>
+            <h3>Come back anytime</h3>
+            <p>Next time, <strong>Play on YouTube</strong> opens the same video. Once I rip the CD and scan my library, <strong>Play</strong> uses my local copy. The link stays under <strong>More options &rarr; Saved YouTube Playback</strong>.</p>
+          </article>
+        </div>
+        <h3>How I tested it</h3>
+        <p>Playwright removes a test file after the tracklist opens and checks that the stream returns HTTP 404. It saves a video through the Stage API, reloads the album and verifies the same URL opens without a second search. Restoring the file brings back local playback. A separate test checks all three actions on one album.</p>
+        <div class="actions">
+          <details id="run">
+          <summary class="primary">Run the playback tests in Docker</summary>
+      <p>Clone the repository and run these commands from its root with Docker in Linux-container mode. The image build downloads dependencies. The test runs offline with synthetic records and a disposable database.</p>
+      <pre><code>docker build -f Dockerfile.stage -t discogs-stage .
+docker run --rm --init --network none discogs-stage stage-playback-fallback.spec.ts</code></pre>
 
-      <p>Discogs Manager is a personal application for cataloging, organizing, and appraising a private CD collection. It runs locally on its owner’s home computer and is not a public marketplace, storefront, or consumer-facing service.</p>
-
-      <h2>What it does</h2>
-      <ul>
-        <li>Builds a searchable catalog of a personal CD collection.</li>
-        <li>Identifies releases by artist, album title, barcode, and catalog number.</li>
-        <li>Uses Discogs catalog data to associate each physical CD with its specific release information.</li>
-        <li>Stores collection details locally, including release year, country, label, catalog number, condition, and personal notes.</li>
-        <li>Allows corrections when a CD is initially matched to the wrong release.</li>
-        <li>Offers list and cover-grid views for browsing the collection.</li>
-        <li>Matches catalog tracks to tagged local music files and plays them from the local library.</li>
-        <li>Can add missing releases to a configured Discogs collection without removing existing entries.</li>
-        <li>Supports phone-based barcode scanning over the owner’s home network.</li>
-      </ul>
-
-      <h2>Market-value research</h2>
-      <p>The owner may use relevant market listing data to help estimate collection value. Catalog-number matching is used where available to improve the relevance of CD listing searches. The project is intended for personal collection management and appraisal research only.</p>
-
-      <h2>Privacy and security</h2>
-      <p>The application source and engineering demos are public. The personal catalog, scanned barcode data, account credentials, and music files stay on the owner's computer. This site describes the project.</p>
-
-      <h2>Engineering walkthrough</h2>
-      <p>See the architecture, synthetic test environment, and CI evidence in the <a href="https://github.com/sgyves71/discogs-manager-info#readme">GitHub repository</a>.</p>
-
-      <footer>Discogs Manager is a non-commercial personal-use project.</footer>
-    </article>
+          </details>
+          <a href="https://github.com/sgyves71/discogs-manager-info/blob/main/e2e/tests/stage-playback-fallback.spec.ts#L126">Read the recovery test</a>
+          <a href="https://github.com/sgyves71/discogs-manager-info/actions/runs/52016701413">View the local-first Docker run</a>
+        </div>
+        <p class="stack">TypeScript · React · Express · SQLite · Playwright · Docker · GitHub Actions</p>
+      </div>
+    </section>
+    <section aria-labelledby="evidence">
+      <h2 id="evidence">What the tests caught</h2>
+      <div class="cases">
+        <article>
+          <h3>A missing barcode</h3>
+          <p>A live Discogs response put the barcode description in a separate field. Our parser skipped it. I used that response to add a regression test and verified the fix against Discogs.</p>
+          <a href="https://github.com/sgyves71/discogs-manager-info/pull/8">Read the barcode fix</a>
+        </article>
+        <article>
+          <h3>A duplicate save</h3>
+          <p>Temporarily bypassing the duplicate guard made the second save return HTTP 201. The Playwright trace showed both create requests. Restoring the guard brought back HTTP 409 and the test confirmed one saved row.</p>
+          <a href="https://github.com/sgyves71/discogs-manager-info/blob/main/docs/demo-three.md">Follow the failed and passing runs</a>
+        </article>
+        <article>
+          <h3>A shared test database</h3>
+          <p>The sync demo expected two pending releases. An earlier test had already synced them. Running each demo in a fresh container gave it a predictable starting point.</p>
+          <a href="https://github.com/sgyves71/discogs-manager-info/pull/10">Review the Docker workflow</a>
+        </article>
+      </div>
+      <div class="actions">
+        <a href="https://github.com/sgyves71/discogs-manager-info/blob/main/docs/architecture.md">Explore the architecture</a>
+        <a href="https://github.com/sgyves71/discogs-manager-info#how-i-use-ai-in-this-project">How I use Codex</a>
+      </div>
+    </section>
   </main>
+  <footer>
+    <span>Personal, non-commercial CD catalog</span>
+    <a href="https://github.com/sgyves71/discogs-manager-info#readme">Project README</a>
+  </footer>
 </body>
 </html>
