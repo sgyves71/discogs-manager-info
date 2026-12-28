@@ -21,7 +21,7 @@
     h2 { font: 600 clamp(2rem, 4vw, 3rem)/1.1 Georgia, serif; letter-spacing: -.035em; }
     h3 { font-size: 1.15rem; line-height: 1.3; }
     p { margin-top: 14px; }
-    .story { max-width: 780px; padding: 42px 0; }
+    .story { padding: 42px 0; }
     .story .intro { max-width: 65ch; }
     .hero { display: grid; grid-template-columns: 1fr 1fr; gap: 5%; align-items: center; }
     .tagline { color: #005d59; font-weight: 600; margin: 8px 0 24px; }
@@ -33,7 +33,9 @@
     summary:focus-visible { outline: 3px solid #b95018; outline-offset: 5px; }
     .primary { background: #005d59; color: white; padding: 12px 20px; border-radius: 6px; text-decoration: none; }
     .primary:hover { background: #003f3c; color: white; }
-    .hero figure { max-width: 230px; margin-top: 24px; }
+    .walkthrough { display: grid; grid-template-columns: 1fr 230px; gap: 8%; align-items: center; }
+    .walkthrough p { max-width: 66ch; }
+    #scan-demo { scroll-margin-top: 1rem; box-shadow: 0 12px 28px rgb(23 37 41 / 16%); }
     video { display: block; width: min(100%, 370px); aspect-ratio: 9 / 16; margin: auto; background: #172529; border-radius: 12px; }
     img { display: block; width: 100%; height: auto; border-radius: 12px; }
     figcaption { margin-top: 9px; }
@@ -55,9 +57,9 @@
     pre { padding: 20px; overflow-x: auto; background: #172529; color: #fff; border-radius: 8px; font: 15px/1.65 Consolas, monospace; }
     footer { border-top: 1px solid #cacdc7; }
     @media (max-width: 800px) {
-      .hero, .cases { grid-template-columns: 1fr; gap: 28px; }
+      .hero, .walkthrough, .cases { grid-template-columns: 1fr; gap: 28px; }
       .hero { padding: 34px 0; }
-      .hero figure { display: none; }
+      .walkthrough figure { display: none; }
       header, footer { font-size: .85rem; }
     }
 
@@ -69,15 +71,23 @@
     <a href="https://github.com/sgyves71/discogs-manager-info">View on GitHub</a>
   </header>
   <main>
-    <div class="story">
+    <div class="story hero">
       <div>
         <h1><img src="assets/disckeeper.webp" alt="DiscKeeper" width="1200" height="400"></h1>
         <p class="tagline">Powered by Discogs data</p>
         <p class="intro">I own over 1,500 CDs, and I finally wanted a real inventory&mdash;complete with disc conditions and historical market values. Typing 1,500 releases into a spreadsheet by hand just wasn't happening.</p>
         <p>Instead, I used AI coding tools to build a custom phone scanner that pulls candidate matches straight from Discogs. Once I verify the exact pressing details against my physical copy, the app lets me log its condition, check recent sales data, and even stream tracks directly from my local library.</p>
+        <div class="actions">
+          <a class="primary" id="watch" href="#scan-demo">Watch the scan</a>
+          <a href="#evidence">Explore the tests</a>
+        </div>
       </div>
+      <video id="scan-demo" controls playsinline preload="metadata" poster="assets/playback.webp" aria-label="One-minute narrated demo of scanning American Standard and playing a local track">
+        <source src="assets/collection-demo.mp4" type="video/mp4">
+        <a href="assets/collection-demo.mp4">Download the demo</a>
+      </video>
     </div>
-    <section class="hero" aria-labelledby="walkthrough">
+    <section class="walkthrough" aria-labelledby="walkthrough">
       <div>
         <h2 id="walkthrough">From barcode to playback</h2>
         <p>I scan the barcode on my copy of <em>American Standard</em> by Seven Mary Three. Seven matches come back. Which one is mine?</p>
@@ -88,10 +98,7 @@
           <figcaption>The US filter narrows the search for my pressing.</figcaption>
         </figure>
       </div>
-      <video controls playsinline preload="metadata" poster="assets/playback.webp" aria-label="One-minute narrated demo of scanning American Standard and playing a local track">
-        <source src="assets/collection-demo.mp4" type="video/mp4">
-        <a href="assets/collection-demo.mp4">Download the demo</a>
-      </video>
+
     </section>
     <section aria-labelledby="verify">
       <div>
@@ -206,5 +213,11 @@
     <span>DiscKeeper by Stephen Gyves<br>This application uses Discogs&rsquo; API but is not affiliated with, sponsored or endorsed by Discogs. &lsquo;Discogs&rsquo; is a trademark of Zink Media, LLC.</span>
     <a href="https://github.com/sgyves71/discogs-manager-info#readme">Project README</a>
   </footer>
+  <script>
+    const demo = document.getElementById('scan-demo');
+    document.getElementById('watch').addEventListener('click', () => {
+      demo.play().catch(() => demo.focus());
+    });
+  </script>
 </body>
 </html>

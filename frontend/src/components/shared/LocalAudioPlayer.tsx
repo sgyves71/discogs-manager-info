@@ -15,6 +15,11 @@ function initialVolume(): number {
   }
 }
 
+function formatTime(seconds: number) {
+  const elapsed = Math.floor(seconds);
+  return `${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, '0')}`;
+}
+
 type LocalAudioPlayerProps = {
   savedVideoId?: string;
   trackId: number;
@@ -28,9 +33,17 @@ type LocalAudioPlayerProps = {
 };
 
 export function LocalAudioPlayer({ savedVideoId, trackId, title, subtitle, onEnded, onPrevious, onNext, onClose, onError }: LocalAudioPlayerProps) {
+  const [elapsed, setElapsed] = useState(0);
+  const [duration, setDuration] = useState(0);
   const [errorMessage, setErrorMessage] = useState('');
   const [volume, setVolume] = useState(initialVolume);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  useLayoutEffect(() => {
+    setElapsed(0);
+    setDuration(0);
+    setErrorMessage('');
+  }, [trackId]);
 
   useLayoutEffect(() => {
     if (audioRef.current && audioRef.current.volume !== volume) audioRef.current.volume = volume;
@@ -69,6 +82,11 @@ export function LocalAudioPlayer({ savedVideoId, trackId, title, subtitle, onEnd
         <button type="button" className="secondary-button player-skip-button" aria-label="Previous track" title="Previous track" onClick={onPrevious}><span aria-hidden="true">⏮</span></button>
         <button type="button" className="secondary-button player-skip-button" aria-label="Next track" title="Next track" onClick={onNext}><span aria-hidden="true">⏭</span></button>
       </div>
+      <div className="playback-readout">
+        <span>{formatTime(elapsed)}</span>
+        <progress aria-label="Track progress" max={duration || 1} value={duration ? elapsed : 0} />
+        <span>{duration ? formatTime(duration) : '--:--'}</span>
+      </div>
       <audio
         key={trackId}
         ref={audioRef}
@@ -76,6 +94,8 @@ export function LocalAudioPlayer({ savedVideoId, trackId, title, subtitle, onEnd
         autoPlay
         preload="metadata"
         src={`/api/music-library/tracks/${trackId}/stream`}
+        onTimeUpdate={event => setElapsed(event.currentTarget.currentTime)}
+        onDurationChange={event => setDuration(Number.isFinite(event.currentTarget.duration) ? event.currentTarget.duration : 0)}
         onPlay={() => setErrorMessage('')}
         onEnded={onEnded}
         onError={handleError}

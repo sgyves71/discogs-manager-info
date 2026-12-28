@@ -13,6 +13,7 @@ type SearchScanControlsProps = {
   voiceListening: boolean;
   voiceStatus: string;
   scannerOpen: boolean;
+  scannerCaptured: boolean;
   scannerStatus: string;
   scannerVideoRef: RefObject<HTMLVideoElement>;
   onFieldChange: (field: SearchField, value: string) => void;
@@ -27,7 +28,7 @@ type SearchScanControlsProps = {
 
 export function SearchScanControls({
   artist, albumTitle, catalogNumber, barcode, loading, includeDiscogsMarketStats, includeEbayAuctionValues,
-  voiceListening, voiceStatus, scannerOpen, scannerStatus, scannerVideoRef, onFieldChange, onSearch, onClear,
+  voiceListening, voiceStatus, scannerOpen, scannerCaptured, scannerStatus, scannerVideoRef, onFieldChange, onSearch, onClear,
   onIncludeDiscogsMarketStatsChange, onIncludeEbayAuctionValuesChange, onVoiceToggle, onOpenScanner, onCloseScanner,
 }: SearchScanControlsProps) {
   const hasSearchCriteria = Boolean(artist.trim() || albumTitle.trim() || catalogNumber.trim() || barcode.trim());
@@ -59,8 +60,11 @@ export function SearchScanControls({
     </section>
     {scannerOpen && <div className="scanner-dialog" role="dialog" aria-modal="true" aria-label="Barcode scanner">
       <button type="button" className="dialog-close-button scanner-close" aria-label="Close barcode scanner" title="Close" onClick={onCloseScanner}>×</button>
-      <video ref={scannerVideoRef} className="scanner-video" muted playsInline />
-      <p>{scannerStatus}</p>
+      <div className="scanner-viewfinder" data-captured={scannerCaptured}>
+        <video ref={scannerVideoRef} className="scanner-video" muted playsInline />
+        <div className="scanner-frame" aria-hidden="true"><span /></div>
+      </div>
+      <p role="status">{scannerStatus}</p>
     </div>}
   </>;
 }
