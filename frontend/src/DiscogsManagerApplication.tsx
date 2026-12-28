@@ -44,7 +44,7 @@ export function DiscogsManagerApplication() {
   const { status: catalogVoiceStatus, listening: catalogVoiceListening, start: startCatalogNumberVoiceEntry, stop: stopCatalogNumberVoiceEntry } = useCatalogNumberVoice(activePage === 'search', (value) => {
     setSearchCatalogNumber(value); setHasSearched(false); setCurrentPage(1);
   });
-  const { open: scannerOpen, setOpen: setScannerOpen, status: scannerStatus, setStatus: setScannerStatus, videoRef: scannerVideoRef } = useBarcodeScanner((barcode) => {
+  const { open: scannerOpen, captured: scannerCaptured, setOpen: setScannerOpen, status: scannerStatus, setStatus: setScannerStatus, videoRef: scannerVideoRef } = useBarcodeScanner((barcode) => {
     setSearchBarcode(barcode); setHasSearched(false); setCurrentPage(1); void searchDiscogs(barcode);
   });
   const detail = useCatalogDetailController();
@@ -161,7 +161,7 @@ export function DiscogsManagerApplication() {
           toggle: catalogVoiceListening ? stopCatalogNumberVoiceEntry : startCatalogNumberVoiceEntry,
         }}
         scanner={{
-          open: scannerOpen, status: scannerStatus, videoRef: scannerVideoRef,
+          open: scannerOpen, captured: scannerCaptured, status: scannerStatus, videoRef: scannerVideoRef,
           openScanner: () => { setScannerStatus('Opening camera...'); setScannerOpen(true); },
           closeScanner: () => setScannerOpen(false),
         }}
@@ -193,7 +193,7 @@ export function DiscogsManagerApplication() {
         hasMoreItems={hasMoreCollectionItems}
         status={collectionStatus}
         sort={collectionSort}
-        hasOpenDetail={Boolean(viewedEntry)}
+        selectedEntryId={viewedEntry?.id}
         localScan={libraryController.localScan}
         onScanLocalStorage={scanMusicLibrary}
         showPlaybackLinkStatus={Boolean(

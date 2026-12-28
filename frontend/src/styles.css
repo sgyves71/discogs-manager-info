@@ -310,7 +310,7 @@ button:disabled {
 
 .catalog-cover-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, 200px);
+  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
   justify-content: start;
   gap: 1.25rem;
   margin-top: 1rem;
@@ -330,6 +330,11 @@ button:disabled {
 .catalog-cover-grid-item:hover {
   border-color: #7199b3;
   background: linear-gradient(145deg, #303941, #242e35);
+}
+
+.catalog-cover-grid-item[aria-pressed="true"] {
+  outline: 2px solid #38d4b8;
+  outline-offset: 3px;
 }
 
 .catalog-cover-grid-item:focus-visible {
@@ -547,6 +552,8 @@ button:disabled {
 }
 
 .scanner-close {
+  position: relative;
+  z-index: 1;
   float: right;
 }
 
@@ -877,9 +884,9 @@ button:disabled {
 .youtube-candidate-panel {
   margin: 0.9rem 0;
   padding: 0.85rem;
-  border: 1px solid #6385a0;
-  border-radius: 8px;
-  background: #1d252c;
+  border: 1px solid #59636d;
+  border-radius: 12px;
+  background: linear-gradient(160deg, #30363b, #171b20);
 }
 
 .youtube-candidate-list {
@@ -973,6 +980,38 @@ button:disabled {
   color: #aebbc5;
   font-size: 0.86rem;
 }
+
+.playback-readout {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.35rem 0.65rem;
+  border-radius: 6px;
+  background: #101416;
+}
+
+.playback-readout span {
+  margin: 0;
+  color: #ffbf55;
+  font: 600 0.95rem/1.4 ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.playback-readout progress {
+  flex: 1;
+  min-width: 0;
+  height: 4px;
+  border: 0;
+  border-radius: 4px;
+  background: #3a4044;
+  accent-color: #ffbf55;
+  overflow: hidden;
+}
+
+.playback-readout progress::-webkit-progress-bar { background: #3a4044; }
+.playback-readout progress::-webkit-progress-value { background: #ffbf55; }
+.playback-readout progress::-moz-progress-bar { background: #ffbf55; }
 
 .local-audio-player audio {
   grid-column: 1 / -1;
@@ -1322,9 +1361,58 @@ button:disabled {
   text-align: center;
 }
 
+.scanner-viewfinder {
+  position: relative;
+  width: min(100%, 420px);
+  margin: auto;
+  overflow: hidden;
+}
+
+.scanner-frame {
+  --scan-color: #36e2c1;
+  position: absolute;
+  inset: 25% 7%;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--scan-color), var(--scan-color)) left top / 28px 3px,
+    linear-gradient(var(--scan-color), var(--scan-color)) left top / 3px 28px,
+    linear-gradient(var(--scan-color), var(--scan-color)) right top / 28px 3px,
+    linear-gradient(var(--scan-color), var(--scan-color)) right top / 3px 28px,
+    linear-gradient(var(--scan-color), var(--scan-color)) left bottom / 28px 3px,
+    linear-gradient(var(--scan-color), var(--scan-color)) left bottom / 3px 28px,
+    linear-gradient(var(--scan-color), var(--scan-color)) right bottom / 28px 3px,
+    linear-gradient(var(--scan-color), var(--scan-color)) right bottom / 3px 28px;
+  background-repeat: no-repeat;
+}
+
+.scanner-frame span {
+  position: absolute;
+  inset: 50% 4% auto;
+  height: 2px;
+  background: var(--scan-color);
+  box-shadow: 0 0 10px var(--scan-color);
+}
+
+.scanner-viewfinder[data-captured="true"] .scanner-frame {
+  --scan-color: #ffbf55;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .scanner-viewfinder[data-captured="false"] .scanner-frame span {
+    animation: scan-beam 1.8s ease-in-out infinite alternate;
+  }
+
+  @keyframes scan-beam {
+    from { top: 12%; }
+    to { top: 88%; }
+  }
+}
+
 .scanner-video {
   display: block;
-  width: min(100%, 420px);
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
   margin: 0 auto;
   border-radius: 8px;
   background: #000;

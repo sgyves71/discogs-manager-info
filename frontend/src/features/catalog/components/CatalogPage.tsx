@@ -12,7 +12,7 @@ type CatalogPageProps = {
   hasMoreItems: boolean;
   status: string;
   sort: 'artist' | 'discogs-median-desc' | 'estimated-value-desc';
-  hasOpenDetail: boolean;
+  selectedEntryId?: number;
   showPlaybackLinkStatus: boolean;
   localScan: { disabled: boolean; label: string; status: string };
   onScanLocalStorage: () => void;
@@ -28,10 +28,11 @@ type CatalogPageProps = {
 };
 
 export function CatalogPage({
-  items, search, style, styleOptions, total, isLoading, hasMoreItems, status, sort, hasOpenDetail, showPlaybackLinkStatus,
+  items, search, style, styleOptions, total, isLoading, hasMoreItems, status, sort, selectedEntryId, showPlaybackLinkStatus,
   localScan, onScanLocalStorage,
   onSearchChange, onStyleChange, onSortChange, onOpenDetail, onChangeAssociation, onSearchEbay, onRemove, onLoadMore, children,
 }: CatalogPageProps) {
+  const hasOpenDetail = selectedEntryId !== undefined;
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
   const [openMenuId, setOpenMenuId] = useState<number | null>(null);
   const loadMoreSentinelRef = useRef<HTMLDivElement>(null);
@@ -124,7 +125,7 @@ export function CatalogPage({
           ))}
         </ul> : <div className="catalog-cover-grid">
           {items.map((item) => (
-            <article key={item.id} className="catalog-cover-grid-item" role="button" tabIndex={0} onClick={() => { if (!hasOpenDetail) onOpenDetail(item); }} onKeyDown={(event) => {
+            <article key={item.id} className="catalog-cover-grid-item" aria-pressed={selectedEntryId === item.id} role="button" tabIndex={0} onClick={() => { if (!hasOpenDetail) onOpenDetail(item); }} onKeyDown={(event) => {
               if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); if (!hasOpenDetail) onOpenDetail(item); }
             }}>
               {showPlaybackLinkStatus && !item.personalAlbumFolderPath && !item.hasLocalTrackMatches ? <PlaybackUnavailableIcon /> : null}
