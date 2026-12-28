@@ -3,6 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" type="image/png" href="frontend/public/disckeeper.png">
+  <link rel="apple-touch-icon" href="frontend/public/disckeeper.png">
   <title>DiscKeeper | Stephen Gyves</title>
   <meta name="description" content="A CD catalog built by Stephen Gyves. Explore the mobile workflow, run the Playwright tests in Docker, and review the GitHub Actions results.">
   <style>
@@ -15,7 +17,7 @@
     a:hover { color: #933c16; }
     a:focus-visible { outline: 3px solid #b95018; outline-offset: 5px; }
     h1, h2, h3, p, figure { margin: 0; }
-    h1 { font: 600 clamp(3rem, 6vw, 5.3rem)/1.02 Georgia, serif; letter-spacing: -.055em; }
+    h1 img { width: min(100%, 490px); margin-left: -2%; }
     h2 { font: 600 clamp(2rem, 4vw, 3rem)/1.1 Georgia, serif; letter-spacing: -.035em; }
     h3 { font-size: 1.15rem; line-height: 1.3; }
     p { margin-top: 14px; }
@@ -69,7 +71,7 @@
   <main>
     <div class="story">
       <div>
-        <h1>DiscKeeper</h1>
+        <h1><img src="assets/disckeeper.webp" alt="DiscKeeper" width="1200" height="400"></h1>
         <p class="tagline">Powered by Discogs data</p>
         <p class="intro">I own over 1,500 CDs, and I finally wanted a real inventory&mdash;complete with disc conditions and historical market values. Typing 1,500 releases into a spreadsheet by hand just wasn't happening.</p>
         <p>Instead, I used AI coding tools to build a custom phone scanner that pulls candidate matches straight from Discogs. Once I verify the exact pressing details against my physical copy, the app lets me log its condition, check recent sales data, and even stream tracks directly from my local library.</p>

@@ -16,6 +16,8 @@
 !frontend/package.json
 !frontend/tsconfig*.json
 !frontend/index.html
+!frontend/public/
+!frontend/public/disckeeper.png
 !frontend/vite.config.ts
 !frontend/src/
 !frontend/src/**/*.ts

@@ -108,7 +108,10 @@ export function DiscogsManagerApplication() {
     }}>
       {uiLockMessage ? <div className="catalog-save-overlay" role="status" aria-live="assertive"><div><strong>{uiLockMessage}</strong><span>{uiLockDetail}</span></div></div> : null}
       <aside className="app-nav" aria-label="Application navigation">
-        <div className="app-brand">DiscKeeper<small>Powered by Discogs data</small></div>
+        <div className="app-brand">
+          <img src="/disckeeper.png" alt="" width="40" height="40" />
+          <div>DiscKeeper<small>Powered by Discogs data</small></div>
+        </div>
         <button type="button" className={activePage === 'search' ? 'active' : ''} onClick={() => setActivePage('search')}>Search &amp; Scan</button>
         <button type="button" className={activePage === 'catalog' ? 'active' : ''} onClick={() => setActivePage('catalog')}>Catalog</button>
         <button type="button" className={activePage === 'statistics' ? 'active' : ''} onClick={() => setActivePage('statistics')}>Catalog Statistics</button>
