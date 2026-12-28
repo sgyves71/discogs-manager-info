@@ -6,7 +6,7 @@
 
 [<img src="assets/playback.webp" width="160" alt="Open the DiscKeeper showcase and watch the phone demo">](https://sgyves71.github.io/discogs-manager-info/)
 
-Watch the one-minute CD scan and playback demo, then explore the Playwright tests and Docker workflow.
+Watch the one-minute CD scan and playback demo, then explore the Playwright tests and Docker workflow. The video shows an earlier build under the name Discogs Manager. In DiscKeeper, tap a compact result to see the pressing details.
 
 DiscKeeper is a local-first application for cataloging a CD collection. It associates physical CDs with specific Discogs releases, supports barcode lookup and catalog corrections, and keeps the collection database and music files on the owner's computer.
 

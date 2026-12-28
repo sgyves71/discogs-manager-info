@@ -1,4 +1,4 @@
-# DiscogsManager architecture
+# DiscKeeper architecture
 
 ## Where to start in the code
 
