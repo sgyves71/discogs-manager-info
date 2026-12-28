@@ -1,12 +1,14 @@
-# Discogs Manager
+# DiscKeeper
 
-**[Visit the Discogs Manager showcase](https://sgyves71.github.io/discogs-manager-info/)**
+*Powered by Discogs data*
 
-[<img src="assets/playback.webp" width="160" alt="Open the Discogs Manager showcase and watch the phone demo">](https://sgyves71.github.io/discogs-manager-info/)
+**[Visit the DiscKeeper showcase](https://sgyves71.github.io/discogs-manager-info/)**
+
+[<img src="assets/playback.webp" width="160" alt="Open the DiscKeeper showcase and watch the phone demo">](https://sgyves71.github.io/discogs-manager-info/)
 
 Watch the one-minute CD scan and playback demo, then explore the Playwright tests and Docker workflow.
 
-Discogs Manager is a local-first application for cataloging a CD collection. It associates physical CDs with specific Discogs releases, supports barcode lookup and catalog corrections, and keeps the collection database and music files on the owner's computer.
+DiscKeeper is a local-first application for cataloging a CD collection. It associates physical CDs with specific Discogs releases, supports barcode lookup and catalog corrections, and keeps the collection database and music files on the owner's computer.
 
 The engineering focus is testing the real application end to end while keeping test data and external services isolated. The application uses React and TypeScript, an Express API, and Prisma with SQLite. Playwright exercises the UI and API against synthetic Stage data.
 
@@ -80,3 +82,5 @@ powershell.exe -NoProfile -File scripts/verify-ci-stage.ps1 -Demo two
 Each invocation seeds a fresh synthetic database, verifies Stage identity, and stops its servers after the test. The demos require no live account credentials. See the [Stage runbook](e2e/README.md) for the regression suite and manual setup.
 
 Demo 1 covers sequential duplicate rejection. Concurrent catalog insertion, live integrations, and production playback are outside this demo evidence. The source is public. The personal collection and production installation stay local.
+
+This application uses Discogs&rsquo; API but is not affiliated with, sponsored or endorsed by Discogs. &lsquo;Discogs&rsquo; is a trademark of Zink Media, LLC.
