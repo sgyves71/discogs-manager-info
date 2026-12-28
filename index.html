@@ -80,12 +80,13 @@
         <h2 id="walkthrough">From barcode to playback</h2>
         <p>I scan the barcode on my copy of <em>American Standard</em> by Seven Mary Three. Seven matches come back. Which one is mine?</p>
         <p>In this one-minute demo, I narrow the list by country and check the catalog number against the CD case. Then I record the disc&rsquo;s condition, enter an estimate and save the album. I finish by opening it in my catalog and playing a track from my library.</p>
+        <p class="stack">This narrated recording shows an earlier build called Discogs Manager. In DiscKeeper, each result starts with the artist, title, year, country and catalog number. Tap a row for the full details and <strong>Edit &amp; Add</strong>. <a href="https://github.com/sgyves71/discogs-manager-info/blob/8a44bc5597aa49bcfebc806576bf31a2a880a58c/e2e/tests/stage-reviewer-pressings.spec.ts#L15-L35">See how I test pressing selection</a></p>
         <figure>
           <img src="assets/pressings.webp" width="720" height="1244" alt="The US filter narrows the results for Seven Mary Three&rsquo;s American Standard">
           <figcaption>The US filter narrows the search for my pressing.</figcaption>
         </figure>
       </div>
-      <video controls playsinline preload="metadata" poster="assets/playback.webp" aria-label="One-minute silent demo of scanning American Standard and playing a local track">
+      <video controls playsinline preload="metadata" poster="assets/playback.webp" aria-label="One-minute narrated demo of scanning American Standard and playing a local track">
         <source src="assets/collection-demo.mp4" type="video/mp4">
         <a href="assets/collection-demo.mp4">Download the demo</a>
       </video>
@@ -118,33 +119,33 @@
           <h3>My own copy comes first</h3>
           <p>I can save a YouTube link today and rip the CD months later. Once I scan my library, <strong>Play</strong> uses my local copy. To test that switch, I restore a missing file and check that <strong>Play</strong> returns while the same video stays under <strong>More options</strong>.</p>
           <img src="assets/playback-mixed.webp" alt="The same tracklist offers Play, Play on YouTube and Find Local on three different songs." loading="lazy">
-          <div><a href="https://github.com/sgyves71/discogs-manager-info/blob/4065efd3821cfd36a0decfaaad7900fe68d5c893/e2e/tests/stage-playback-fallback.spec.ts#L195-L228">One album, one lookup, three track actions</a><br>
-          <a href="https://github.com/sgyves71/discogs-manager-info/blob/4065efd3821cfd36a0decfaaad7900fe68d5c893/e2e/tests/stage-playback-fallback.spec.ts#L162-L170">What happens when the file returns</a></div>
+          <div><a href="https://github.com/sgyves71/discogs-manager-info/blob/8a44bc5597aa49bcfebc806576bf31a2a880a58c/e2e/tests/stage-playback-fallback.spec.ts#L207-L242">One album, one lookup, three track actions</a><br>
+          <a href="https://github.com/sgyves71/discogs-manager-info/blob/8a44bc5597aa49bcfebc806576bf31a2a880a58c/e2e/tests/stage-playback-fallback.spec.ts#L173-L183">What happens when the file returns</a></div>
         </article>
         <article>
           <h3>Does the app remember the right video?</h3>
           <p>Playwright checks the artist, album and song in the search request, then confirms the API accepts my selection. After a reload, <strong>Play on YouTube</strong> must open the exact URL I chose.</p>
           <img src="assets/playback-choice.webp" alt="The YouTube match for Missing Track offers Save &amp; Open on YouTube." loading="lazy">
-          <a href="https://github.com/sgyves71/discogs-manager-info/blob/4065efd3821cfd36a0decfaaad7900fe68d5c893/e2e/tests/stage-playback-fallback.spec.ts#L32-L62">Read the saved-match test</a>
+          <a href="https://github.com/sgyves71/discogs-manager-info/blob/8a44bc5597aa49bcfebc806576bf31a2a880a58c/e2e/tests/stage-playback-fallback.spec.ts#L32-L62">Read the saved-match test</a>
         </article>
         <article>
           <h3>What if the drive disconnects?</h3>
           <p>The file is there when I open the album. By the time I tap <strong>Play</strong>, it&rsquo;s gone. I remove the file between those two steps and check for HTTP 404. The player offers a YouTube search. Once I save a match, I can reopen the album and play it without searching again.</p>
           <img src="assets/playback-restored.webp" alt="Local Play is available again and the track menu offers Saved YouTube Playback." loading="lazy">
-          <a href="https://github.com/sgyves71/discogs-manager-info/blob/4065efd3821cfd36a0decfaaad7900fe68d5c893/e2e/tests/stage-playback-fallback.spec.ts#L126-L180">Read the recovery test</a>
+          <a href="https://github.com/sgyves71/discogs-manager-info/blob/8a44bc5597aa49bcfebc806576bf31a2a880a58c/e2e/tests/stage-playback-fallback.spec.ts#L126-L192">Read the recovery test</a>
         </article>
       </div>
       <details class="coverage">
         <summary>Explore all eight playback tests</summary>
         <ul>
-          <li><a href="https://github.com/sgyves71/discogs-manager-info/blob/4065efd3821cfd36a0decfaaad7900fe68d5c893/e2e/tests/stage-playback-fallback.spec.ts#L18-L30">No local match</a> &mdash; The search link includes the artist, album and song, with punctuation cleaned up.</li>
-          <li><a href="https://github.com/sgyves71/discogs-manager-info/blob/4065efd3821cfd36a0decfaaad7900fe68d5c893/e2e/tests/stage-playback-fallback.spec.ts#L32-L62">Saved video</a> &mdash; The API accepts the selection and the same URL opens after a reload.</li>
-          <li><a href="https://github.com/sgyves71/discogs-manager-info/blob/4065efd3821cfd36a0decfaaad7900fe68d5c893/e2e/tests/stage-playback-fallback.spec.ts#L64-L81">Two recordings</a> &mdash; Both choices are available, and the selected video opens externally even if it supports embedding.</li>
-          <li><a href="https://github.com/sgyves71/discogs-manager-info/blob/4065efd3821cfd36a0decfaaad7900fe68d5c893/e2e/tests/stage-playback-fallback.spec.ts#L83-L90">Library lookup fails</a> &mdash; The app offers a YouTube search for the affected song.</li>
-          <li><a href="https://github.com/sgyves71/discogs-manager-info/blob/4065efd3821cfd36a0decfaaad7900fe68d5c893/e2e/tests/stage-playback-fallback.spec.ts#L92-L101">No playable tracks</a> &mdash; The app offers a search for the whole album.</li>
-          <li><a href="https://github.com/sgyves71/discogs-manager-info/blob/4065efd3821cfd36a0decfaaad7900fe68d5c893/e2e/tests/stage-playback-fallback.spec.ts#L126-L180">File disappears during playback setup</a> &mdash; The stream returns 404. One search is enough for replay, and the saved link survives the return to local playback.</li>
-          <li><a href="https://github.com/sgyves71/discogs-manager-info/blob/4065efd3821cfd36a0decfaaad7900fe68d5c893/e2e/tests/stage-playback-fallback.spec.ts#L182-L193">Local audio</a> &mdash; The playback clock advances on a silent WAV stream even when browser storage is unavailable.</li>
-          <li><a href="https://github.com/sgyves71/discogs-manager-info/blob/4065efd3821cfd36a0decfaaad7900fe68d5c893/e2e/tests/stage-playback-fallback.spec.ts#L195-L228">Mixed album</a> &mdash; One library request yields three track actions. The test also checks the loading message while the request is pending.</li>
+          <li><a href="https://github.com/sgyves71/discogs-manager-info/blob/8a44bc5597aa49bcfebc806576bf31a2a880a58c/e2e/tests/stage-playback-fallback.spec.ts#L18-L30">No local match</a> &mdash; The search link includes the artist, album and song, with punctuation cleaned up.</li>
+          <li><a href="https://github.com/sgyves71/discogs-manager-info/blob/8a44bc5597aa49bcfebc806576bf31a2a880a58c/e2e/tests/stage-playback-fallback.spec.ts#L32-L62">Saved video</a> &mdash; The API accepts the selection and the same URL opens after a reload.</li>
+          <li><a href="https://github.com/sgyves71/discogs-manager-info/blob/8a44bc5597aa49bcfebc806576bf31a2a880a58c/e2e/tests/stage-playback-fallback.spec.ts#L64-L81">Two recordings</a> &mdash; Both choices are available, and the selected video opens externally even if it supports embedding.</li>
+          <li><a href="https://github.com/sgyves71/discogs-manager-info/blob/8a44bc5597aa49bcfebc806576bf31a2a880a58c/e2e/tests/stage-playback-fallback.spec.ts#L83-L90">Library lookup fails</a> &mdash; The app offers a YouTube search for the affected song.</li>
+          <li><a href="https://github.com/sgyves71/discogs-manager-info/blob/8a44bc5597aa49bcfebc806576bf31a2a880a58c/e2e/tests/stage-playback-fallback.spec.ts#L92-L101">No playable tracks</a> &mdash; The app offers a search for the whole album.</li>
+          <li><a href="https://github.com/sgyves71/discogs-manager-info/blob/8a44bc5597aa49bcfebc806576bf31a2a880a58c/e2e/tests/stage-playback-fallback.spec.ts#L126-L192">File disappears during playback setup</a> &mdash; The stream returns 404. One search is enough for replay, and the saved link survives the return to local playback.</li>
+          <li><a href="https://github.com/sgyves71/discogs-manager-info/blob/8a44bc5597aa49bcfebc806576bf31a2a880a58c/e2e/tests/stage-playback-fallback.spec.ts#L194-L205">Local audio</a> &mdash; The playback clock advances on a silent WAV stream even when browser storage is unavailable.</li>
+          <li><a href="https://github.com/sgyves71/discogs-manager-info/blob/8a44bc5597aa49bcfebc806576bf31a2a880a58c/e2e/tests/stage-playback-fallback.spec.ts#L207-L242">Mixed album</a> &mdash; One library request yields three track actions. The test also checks the loading message while the request is pending.</li>
         </ul>
       </details>
     </section>
@@ -155,23 +156,23 @@
         <article>
           <h3>One release, one entry</h3>
           <p>I send two catalog requests with the same Discogs release ID but different titles. The first returns <strong>201 Created</strong>. Even after I edit the entry, a second save with that release ID must return <strong>409 Conflict</strong> and explain that the release is already in my catalog.</p>
-          <a href="https://github.com/sgyves71/discogs-manager-info/blob/4065efd3821cfd36a0decfaaad7900fe68d5c893/e2e/tests/stage-catalog-mutations.spec.ts#L69-L81">Check duplicate and incomplete entries</a>
+          <a href="https://github.com/sgyves71/discogs-manager-info/blob/8a44bc5597aa49bcfebc806576bf31a2a880a58c/e2e/tests/stage-catalog-mutations.spec.ts#L69-L81">Check duplicate and incomplete entries</a>
         </article>
         <article>
           <h3>One track, one match</h3>
-          <p>I sync the same song twice, then fetch the album&rsquo;s matches. The test checks that the original track ID survives both requests and that the API returns exactly one match.</p>
-          <a href="https://github.com/sgyves71/discogs-manager-info/blob/4065efd3821cfd36a0decfaaad7900fe68d5c893/e2e/tests/stage-personal-playback.spec.ts#L51-L79">Read the track sync test</a>
+          <p>I sync the same song twice, then fetch the album&rsquo;s matches. The test checks that both requests and the follow-up read return one match with the same track ID.</p>
+          <a href="https://github.com/sgyves71/discogs-manager-info/blob/8a44bc5597aa49bcfebc806576bf31a2a880a58c/e2e/tests/stage-personal-playback.spec.ts#L51-L79">Read the track sync test</a>
         </article>
         <article>
           <h3>Did I save the right pressing?</h3>
           <p>Two editions share a barcode. I choose one in the browser, then query the catalog API independently. The test checks the release ID, barcode, condition, notes and estimate.</p>
-          <a href="https://github.com/sgyves71/discogs-manager-info/blob/4065efd3821cfd36a0decfaaad7900fe68d5c893/e2e/tests/stage-reviewer-pressings.spec.ts#L56-L66">See the API read after a browser save</a>
+          <a href="https://github.com/sgyves71/discogs-manager-info/blob/8a44bc5597aa49bcfebc806576bf31a2a880a58c/e2e/tests/stage-reviewer-pressings.spec.ts#L66-L75">See the API read after a browser save</a>
         </article>
       </div>
       <div class="actions">
-        <a href="https://github.com/sgyves71/discogs-manager-info/blob/4065efd3821cfd36a0decfaaad7900fe68d5c893/e2e/tests/catalog-api.spec.ts">Check pagination</a>
-        <a href="https://github.com/sgyves71/discogs-manager-info/blob/4065efd3821cfd36a0decfaaad7900fe68d5c893/e2e/tests/stage-catalog-mutations.spec.ts">Follow a catalog entry from creation to deletion</a>
-        <a href="https://github.com/sgyves71/discogs-manager-info/blob/4065efd3821cfd36a0decfaaad7900fe68d5c893/e2e/tests/stage-personal-playback.spec.ts#L81-L106">Check the playback queue</a>
+        <a href="https://github.com/sgyves71/discogs-manager-info/blob/8a44bc5597aa49bcfebc806576bf31a2a880a58c/e2e/tests/catalog-api.spec.ts">Check pagination</a>
+        <a href="https://github.com/sgyves71/discogs-manager-info/blob/8a44bc5597aa49bcfebc806576bf31a2a880a58c/e2e/tests/stage-catalog-mutations.spec.ts">Follow a catalog entry from creation to deletion</a>
+        <a href="https://github.com/sgyves71/discogs-manager-info/blob/8a44bc5597aa49bcfebc806576bf31a2a880a58c/e2e/tests/stage-personal-playback.spec.ts#L81-L106">Check the playback queue</a>
       </div>
     </section>
     <section aria-labelledby="automation">
@@ -189,7 +190,7 @@
       <pre><code>docker run --rm --init --network none discogs-stage catalog-api.spec.ts stage-catalog-mutations.spec.ts stage-personal-playback.spec.ts</code></pre>
 
           </details>
-          <a href="https://github.com/sgyves71/discogs-manager-info/actions/runs/52016701413">View the run with 55 passing browser tests</a>
+          <a href="https://github.com/sgyves71/discogs-manager-info/actions/runs/52380948118">View the run with 58 passing Playwright tests</a>
           <a href="https://github.com/sgyves71/discogs-manager-info/blob/main/.github/workflows/docker-stage.yml">Read the CI workflow</a>
         </div>
         <p class="stack">TypeScript · React · Express · SQLite · Playwright · Docker · GitHub Actions</p>
