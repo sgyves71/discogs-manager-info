@@ -1527,8 +1527,12 @@ button:disabled {
 }
 
 .result-pricing {
-  color: #a9ddd9;
+  color: #ffc878;
   font-size: 0.8rem;
+}
+
+.result-pricing.result-vg {
+  color: #a9ddd9;
 }
 
 .result-title {
@@ -1580,13 +1584,6 @@ button:disabled {
   color: #f3cd68;
 }
 
-.search-criteria {
-  display: grid;
-  gap: 0.25rem;
-  margin: 0.75rem 0;
-  color: #b9c4cd;
-  text-align: left;
-}
 
 .result-filter {
   margin: 0.75rem 0;

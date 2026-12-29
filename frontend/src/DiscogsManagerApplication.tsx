@@ -95,8 +95,7 @@ export function DiscogsManagerApplication() {
     await selectRelease(release);
   }
 
-  const fetchingPrices = context.pricing?.status === 'Fetching value estimates of possible matches...';
-  const uiLockMessage = catalogSaveAction ?? (fetchingPrices ? context.pricing?.status : null);
+  const uiLockMessage = catalogSaveAction;
   const uiLockDetail = uiLockMessage
     ? 'Please wait while the update completes.'
     : '';
@@ -148,7 +147,7 @@ export function DiscogsManagerApplication() {
         workspaceRef={addCardRef}
         details={{
           releaseContext, releaseContextStatus, catalogInfoStatus: releaseCatalogInfoStatus,
-          pricing: context.pricing, switchPressing: context.switchPressing, findSimilar: context.findSimilar, chooseSource: context.chooseSource,
+          pricing: context.pricing,
           includeSuggestions: includeDiscogsSuggestions, suggestions: discogsSearchSuggestions,
           suggestionsStatus: discogsSearchSuggestionsStatus,
         }}
