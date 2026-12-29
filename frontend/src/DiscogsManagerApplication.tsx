@@ -69,9 +69,9 @@ export function DiscogsManagerApplication() {
   } = libraryController;
   const playback = usePlaybackController(detail, { setItems, setCollectionStatus });
   const { loadDetailImages, openDiscogsRelease, openDiscogsMarketplace, openTracklist, openTrackOnYouTube, findYouTubeMatches, chooseYouTubeMatch, findPersonalCopy, playLocalCopy, playAlbum, playNextLocalCopy, playPreviousLocalCopy, savePersonalAlbumFolder, beginManualPersonalAlbumMatch, browsePersonalAlbumFolders, validatePersonalAlbumFolder } = playback;
-  const editor = useCatalogEditorController({ catalog, detail, search, setActivePage });
-  const { title,setTitle,artist,setArtist,notes,setNotes,mediaCondition,setMediaCondition,estimatedValueOverride,setEstimatedValueOverride,setHasEstimatedValueOverride,entryBeingCorrected,catalogSaveAction,catalogSaveError,setCatalogSaveError,handleSave,beginMatchCorrection,cancelMatchCorrection,openEbaySearch,removeCatalogEntry,beginEstimatedValueEdit,saveEstimatedValue,beginCatalogDetailsEdit,saveCatalogDetails } = editor;
   const context = useCatalogContextController(search, detail);
+  const editor = useCatalogEditorController({ catalog, detail, search, suggestions: context.discogsSearchSuggestions, setActivePage });
+  const { title,setTitle,artist,setArtist,notes,setNotes,mediaCondition,setMediaCondition,estimatedValue,setEstimatedValueOverride,entryBeingCorrected,catalogSaveAction,catalogSaveError,setCatalogSaveError,handleSave,beginMatchCorrection,cancelMatchCorrection,openEbaySearch,removeCatalogEntry,beginEstimatedValueEdit,saveEstimatedValue,beginCatalogDetailsEdit,saveCatalogDetails } = editor;
   const { ebayListingStats,setEbayListingStats,ebayListingStatus,setEbayListingStatus,includeEbayAuctionValues,setIncludeEbayAuctionValues,discogsSearchSuggestions,discogsSearchSuggestionsStatus,includeDiscogsSuggestions,setIncludeDiscogsSuggestions,releaseContext,setReleaseContext,releaseContextStatus,setReleaseContextStatus } = context;
   const [expandedArtistSummary, setExpandedArtistSummary] = useState<string | null>(null);
   const addCardRef = useRef<HTMLDivElement>(null);
@@ -167,9 +167,9 @@ export function DiscogsManagerApplication() {
         }}
         editor={{
           panelRef: selectedReleasePanelRef, title, artist, notes, mediaCondition,
-          estimatedValue: estimatedValueOverride, status, saving: Boolean(catalogSaveAction),
+          estimatedValue, status, saving: Boolean(catalogSaveAction),
           setTitle, setArtist, setNotes, setMediaCondition,
-          setEstimatedValue: (value) => { setEstimatedValueOverride(value); setHasEstimatedValueOverride(true); },
+          setEstimatedValue: setEstimatedValueOverride,
           save: handleSave, cancelCorrection: cancelMatchCorrection,
         }}
         mediaConditions={MEDIA_CONDITIONS}

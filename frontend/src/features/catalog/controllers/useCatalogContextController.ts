@@ -322,7 +322,10 @@ export function useCatalogContextController(
 
   return {
     ebayListingStats,setEbayListingStats,ebayListingStatus,setEbayListingStatus,
-    includeEbayAuctionValues,setIncludeEbayAuctionValues,discogsSearchSuggestions,
+    includeEbayAuctionValues,setIncludeEbayAuctionValues,
+    discogsSearchSuggestions: selectedRelease && includeDiscogsSuggestions &&
+      searchReleaseDetailsCache.current.get(selectedRelease.id)?.suggestions?.stats === discogsSearchSuggestions
+      ? discogsSearchSuggestions : null,
     discogsSearchSuggestionsStatus,includeDiscogsSuggestions,setIncludeDiscogsSuggestions,
     releaseContext,setReleaseContext,releaseContextStatus,setReleaseContextStatus,
   };

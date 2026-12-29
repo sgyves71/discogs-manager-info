@@ -39,7 +39,7 @@ test('Demo 1 finds, adds, edits, and rejects a duplicate release', { tag: '@demo
     expect(created.status()).toBe(201);
     const entry = await created.json();
     entryId = entry.id;
-    expect(entry).toMatchObject({ discogsId: releaseId, title, mediaCondition: 'Very Good Plus (VG+)' });
+    expect(entry).toMatchObject({ discogsId: releaseId, title, mediaCondition: 'Very Good (VG)' });
 
     await page.getByRole('button', { name: 'Catalog', exact: true }).click();
     await page.getByText(title, { exact: true }).click();

@@ -10,7 +10,7 @@ test('Distinguishes two CD pressings with one barcode and saves the selected rel
   try {
     await page.route('**/api/discogs/releases/900122/price-suggestions', route => route.fulfill({
       json: { suggestions: [
-        { condition: 'Very Good Plus (VG+)', currency: 'USD', value: 24.7188 },
+        { condition: 'Very Good (VG)', currency: 'USD', value: 24.7188 },
         { condition: 'Near Mint (NM or M-)', currency: 'USD', value: 32.3246 },
       ] },
     }));
@@ -44,13 +44,16 @@ test('Distinguishes two CD pressings with one barcode and saves the selected rel
     const notes = 'UK reissue with original booklet';
     const mediaCondition = 'Near Mint (NM or M-)';
     await expect(selected).toContainText('24.72');
-    await form.getByRole('button', { name: /Use Discogs suggestion.*24.72/ }).click();
     await expect(form.locator('input[type=number]')).toHaveValue('24.72');
     await form.locator('textarea').fill(notes);
     await form.locator('select').selectOption({ label: mediaCondition });
-    await expect(form.getByRole('button', { name: /Use Discogs suggestion.*32.32/ })).toBeVisible();
-    await expect(form.locator('input[type=number]')).toHaveValue('24.72');
+    await expect(form.locator('input[type=number]')).toHaveValue('32.32');
     await form.locator('input[type=number]').fill('18.75');
+    await form.locator('select').selectOption({ label: 'Very Good (VG)' });
+    await expect(form.locator('input[type=number]')).toHaveValue('18.75');
+    await form.locator('select').selectOption({ label: mediaCondition });
+    await expect(form.getByRole('button', { name: /Use Discogs suggestion.*32.32/ })).toBeVisible();
+    await expect(form.locator('input[type=number]')).toHaveValue('18.75');
 
     const [created] = await Promise.all([
       page.waitForResponse((response) => new URL(response.url()).pathname === '/api/cds' &&

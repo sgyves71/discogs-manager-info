@@ -1,8 +1,8 @@
 import { catalogApi } from '../api/catalog-api';
 import { catalogContextApi } from '../api/catalog-context-api';
-import { useRef, useState, type Dispatch, type FormEvent, type SetStateAction } from 'react';
+import { useEffect, useRef, useState, type Dispatch, type FormEvent, type SetStateAction } from 'react';
 import type { CatalogController } from './useCatalogController';
-import type { CatalogDetailController } from './useCatalogDetailController';
+import type { CatalogDetailController, DiscogsSuggestions } from './useCatalogDetailController';
 import type { DiscogsSearchController } from '../../search/controllers/useDiscogsSearchController';
 import type { CdEntry } from '../../../types';
 import { cleanExternalSearchText } from '../../../utils/catalog';
@@ -41,23 +41,31 @@ type Dependencies = {
     | 'setHasSearched'
     | 'setCurrentPage'
   >;
+  suggestions: DiscogsSuggestions | null;
   setActivePage: Dispatch<SetStateAction<ActivePage>>;
 };
 
-export function useCatalogEditorController({ catalog, detail, search, setActivePage }: Dependencies) {
+export function useCatalogEditorController({ catalog, detail, search, suggestions, setActivePage }: Dependencies) {
   const { setItems, setTotal: setCollectionTotal, setRefreshToken: setCollectionRefresh, setStatus: setCollectionStatus } = catalog;
   const { selectedRelease, setSelectedRelease, setResults, setArtist: setSearchArtist, setAlbumTitle: setSearchAlbumTitle, setCatalogNumber: setSearchCatalogNumber, setBarcode: setSearchBarcode, setCatalogInfoStatus: setReleaseCatalogInfoStatus, setStatus, setHasSearched, setCurrentPage } = search;
   const { viewedEntry, setViewedEntry, setEditingEstimatedValue, setEditingCatalogDetails, catalogDetailsForm, setCatalogDetailsForm, setCatalogDetailsStatus, estimatedValueInput, setEstimatedValueInput, setEstimatedValueStatus } = detail;
   const [title, setTitle] = useState('');
   const [artist, setArtist] = useState('');
   const [notes, setNotes] = useState('');
-  const [mediaCondition, setMediaCondition] = useState('Very Good Plus (VG+)');
-  const [estimatedValueOverride, setEstimatedValueOverride] = useState('');
-  const [hasEstimatedValueOverride, setHasEstimatedValueOverride] = useState(false);
+  const [mediaCondition, setMediaCondition] = useState('Very Good (VG)');
+  const [estimatedValueOverride, setEstimatedValueOverride] = useState<string | null>(null);
   const [entryBeingCorrected, setEntryBeingCorrected] = useState<CdEntry | null>(null);
   const [catalogSaveAction, setCatalogSaveAction] = useState<string | null>(null);
   const [catalogSaveError, setCatalogSaveError] = useState<string | null>(null);
   const catalogSaveInFlightRef = useRef(false);
+
+  // A deliberate blank is an override too. Only a different pressing resets it.
+  useEffect(() => {
+    setEstimatedValueOverride(null);
+  }, [selectedRelease?.id]);
+
+  const suggested = suggestions?.find(item => item.condition === mediaCondition);
+  const estimatedValue = estimatedValueOverride ?? suggested?.value.toFixed(2) ?? '';
 
   async function handleSave(event: FormEvent) {
     event.preventDefault();
@@ -79,7 +87,7 @@ export function useCatalogEditorController({ catalog, detail, search, setActiveP
       catalogNumber: selectedRelease?.catalogNumber ?? null,
       barcode: selectedRelease?.barcode ?? null,
       mediaCondition: mediaCondition || null,
-      estimatedValueOverride: hasEstimatedValueOverride && estimatedValueOverride.trim() ? Number(estimatedValueOverride) : null,
+      estimatedValueOverride: estimatedValue.trim() ? Number(estimatedValue) : null,
       notes,
     };
 
@@ -96,9 +104,8 @@ export function useCatalogEditorController({ catalog, detail, search, setActiveP
         setTitle('');
         setArtist('');
         setNotes('');
-        setMediaCondition('Very Good Plus (VG+)');
-        setEstimatedValueOverride('');
-        setHasEstimatedValueOverride(false);
+        setMediaCondition('Very Good (VG)');
+        setEstimatedValueOverride(null);
         setSearchArtist('');
         setSearchAlbumTitle('');
         setSearchCatalogNumber('');
@@ -135,9 +142,8 @@ export function useCatalogEditorController({ catalog, detail, search, setActiveP
     setTitle(item.title);
     setArtist(item.artist);
     setNotes(item.notes || '');
-    setMediaCondition(item.mediaCondition || 'Very Good Plus (VG+)');
-    setEstimatedValueOverride('');
-    setHasEstimatedValueOverride(false);
+    setMediaCondition(item.mediaCondition || 'Very Good (VG)');
+    setEstimatedValueOverride(null);
     setSearchArtist(item.artist);
     setSearchAlbumTitle(item.title);
     setSearchCatalogNumber('');
@@ -292,7 +298,7 @@ export function useCatalogEditorController({ catalog, detail, search, setActiveP
 
   return {
     title,setTitle,artist,setArtist,notes,setNotes,mediaCondition,setMediaCondition,
-    estimatedValueOverride,setEstimatedValueOverride,hasEstimatedValueOverride,setHasEstimatedValueOverride,
+    estimatedValue,setEstimatedValueOverride,
     entryBeingCorrected,setEntryBeingCorrected,catalogSaveAction,setCatalogSaveAction,
     catalogSaveError,setCatalogSaveError,catalogSaveInFlightRef,
     handleSave,beginMatchCorrection,cancelMatchCorrection,openEbaySearch,removeCatalogEntry,
