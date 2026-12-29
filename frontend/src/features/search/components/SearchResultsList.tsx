@@ -1,11 +1,11 @@
+import { PriceList, PriceOptions } from '../../catalog/components/PriceOptions';
 import { useState } from 'react';
 
 type SearchRelease = { id: number; title: string; artist: string; year: number | null; country: string | null; label: string | null; format: string; thumb: string | null; coverImage: string | null; catalogNumber: string | null; barcode: string | null };
 type ReleaseContext = { description: string | null; descriptionSource: 'release' | 'album' | 'artist' | null; genre: string | null; style: string | null };
 import type { DiscogsSuggestions } from '../../catalog/controllers/useCatalogDetailController';
-type EbayStats = { listingCount: number; sampledListingCount: number; lowestPrice: number | null; averagePrice: number | null; highestPrice: number | null; currency: string | null; searchMethod: 'catalogNumber' | 'artistTitle' };
 
-type SearchResultsListProps = {
+type SearchResultsListProps = Pick<ReturnType<typeof import('../../catalog/controllers/useCatalogContextController').useCatalogContextController>, 'pricing' | 'switchPressing' | 'findSimilar' | 'chooseSource'> & {
   releases: SearchRelease[];
   selectedRelease: SearchRelease | null;
   coverImages: Record<number, string | null>;
@@ -15,9 +15,6 @@ type SearchResultsListProps = {
   includeDiscogsSuggestions: boolean;
   discogsSuggestions: DiscogsSuggestions | null;
   discogsSuggestionsStatus: string;
-  includeEbayAuctionValues: boolean;
-  ebayListingStats: EbayStats | null;
-  ebayListingStatus: string;
   onSelect: (release: SearchRelease) => void;
   onEditAndAdd: () => void;
   formatDiscogsText: (text: string) => string;
@@ -25,9 +22,9 @@ type SearchResultsListProps = {
 };
 
 export function SearchResultsList({
-  releases, selectedRelease, coverImages, releaseContext, releaseContextStatus, releaseCatalogInfoStatus,
-  includeDiscogsSuggestions, discogsSuggestions, discogsSuggestionsStatus, includeEbayAuctionValues,
-  ebayListingStats, ebayListingStatus, onSelect, onEditAndAdd, formatDiscogsText, formatPrice,
+  pricing, switchPressing, findSimilar, chooseSource, releases, selectedRelease, coverImages, releaseContext, releaseContextStatus, releaseCatalogInfoStatus,
+  includeDiscogsSuggestions, discogsSuggestions, discogsSuggestionsStatus,
+  onSelect, onEditAndAdd, formatDiscogsText,
 }: SearchResultsListProps) {
   const [expandedId, setExpandedId] = useState<number | null>(null);
   return <div className="results-list">
@@ -66,13 +63,21 @@ export function SearchResultsList({
           {includeDiscogsSuggestions && (
             <div className="price-suggestions" aria-live="polite">
               <strong>Discogs suggested selling prices</strong>
+              {discogsSuggestions?.length === 0 && !pricing?.alternatives.length && (
+                <button type="button" disabled={pricing?.status === 'Fetching value estimates of possible matches...'} onClick={findSimilar}>
+                  Find similar pressings with prices
+                </button>
+              )}
+              {pricing?.status && <p>{pricing.status}</p>}
+              <PriceOptions options={pricing?.alternatives ?? []} selectedId={pricing?.sourceId}
+                onUse={chooseSource} onSwitch={option => {
+                  setExpandedId(option.id);
+                  switchPressing(option);
+                }} />
               {discogsSuggestionsStatus && <div>{discogsSuggestionsStatus}</div>}
-              {discogsSuggestions?.map(({ condition, value, currency }) => (
-                <div key={condition}>{condition} &middot; {formatPrice(value, currency)}</div>
-              ))}
+              {!pricing?.sourceId && discogsSuggestions && <PriceList suggestions={discogsSuggestions} />}
             </div>
           )}
-          {includeEbayAuctionValues && <div className="price-suggestions" aria-live="polite"><strong>eBay Active Listings:</strong>{ebayListingStatus ? <div>{ebayListingStatus}</div> : null}{ebayListingStats?.sampledListingCount ? <div className={`ebay-listing-results ${ebayListingStats.searchMethod}`}><div><strong>Matching Listings:</strong> {ebayListingStats.listingCount}</div><div className={`ebay-search-method ${ebayListingStats.searchMethod}`}><strong>Search Used:</strong> {ebayListingStats.searchMethod === 'catalogNumber' ? 'Discogs catalog number' : 'artist and album title'}</div><div><strong>Priced Sample:</strong> {ebayListingStats.sampledListingCount} active listings</div><div><strong>Low / Average / High:</strong> {ebayListingStats.currency || '$'} {ebayListingStats.lowestPrice?.toFixed(2)} / {ebayListingStats.averagePrice?.toFixed(2)} / {ebayListingStats.highestPrice?.toFixed(2)}</div></div> : null}{ebayListingStats ? <div className="price-note">Current asking prices only; not eBay sold-price history.</div> : null}</div>}
           <div className="release-context-card" aria-live="polite">{releaseContextStatus ? <p>{releaseContextStatus}</p> : null}{releaseContext && releaseContext.descriptionSource !== 'artist' ? <div><strong>{releaseContext.descriptionSource === 'release' ? 'Release Notes' : releaseContext.descriptionSource === 'album' ? 'Album Notes' : 'Discogs Information'}</strong><p>{releaseContext.description ? formatDiscogsText(releaseContext.description) : 'Discogs does not provide release or album notes for this selection.'}</p></div> : null}</div>
           <button type="button" className="edit-add-button" onClick={onEditAndAdd}>Edit &amp; Add</button>
         </div>}

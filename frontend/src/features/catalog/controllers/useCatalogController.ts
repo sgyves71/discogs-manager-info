@@ -2,7 +2,7 @@ import { catalogApi } from '../api/catalog-api';
 import { useEffect, useRef, useState } from 'react';
 import type { CatalogStatistics, CdEntry } from '../../../types';
 
-export type CatalogSort = 'artist' | 'discogs-median-desc' | 'estimated-value-desc';
+export type CatalogSort = 'artist' | 'suggested-price-desc' | 'estimated-value-desc';
 type ActivePage = 'search' | 'catalog' | 'library' | 'statistics';
 const COLLECTION_BATCH_SIZE = 50;
 

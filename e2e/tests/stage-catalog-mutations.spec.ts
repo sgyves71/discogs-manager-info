@@ -29,7 +29,7 @@ test.describe('Stage Catalog Mutations', () => {
     entryId = created.id;
     expect(created.artist).toBe('Stage Test Artist');
     expect(created.title).toBe('Stage Test Album');
-    expect(created.mediaCondition).toBe('Very Good Plus (VG+)');
+    expect(created.mediaCondition).toBe('Very Good (VG)');
   });
 
   test('Finds the Created Entry With a Partial Catalog Search', async ({ request }) => {

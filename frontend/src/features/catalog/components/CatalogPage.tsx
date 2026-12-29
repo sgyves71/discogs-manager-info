@@ -11,14 +11,14 @@ type CatalogPageProps = {
   isLoading: boolean;
   hasMoreItems: boolean;
   status: string;
-  sort: 'artist' | 'discogs-median-desc' | 'estimated-value-desc';
+  sort: 'artist' | 'suggested-price-desc' | 'estimated-value-desc';
   selectedEntryId?: number;
   showPlaybackLinkStatus: boolean;
   localScan: { disabled: boolean; label: string; status: string };
   onScanLocalStorage: () => void;
   onSearchChange: (value: string) => void;
   onStyleChange: (value: string) => void;
-  onSortChange: (value: 'artist' | 'discogs-median-desc' | 'estimated-value-desc') => void;
+  onSortChange: (value: 'artist' | 'suggested-price-desc' | 'estimated-value-desc') => void;
   onOpenDetail: (item: CdEntry) => void;
   onChangeAssociation: (item: CdEntry) => void;
   onSearchEbay: (item: CdEntry) => void;
@@ -40,10 +40,10 @@ export function CatalogPage({
     const version = item.personalAlbumFolderMappedAt ?? item.coverImageUpdatedAt;
     return `/api/cds/${item.id}/cover${version ? `?updated=${encodeURIComponent(version)}` : ''}`;
   };
-  const showsMedian = sort === 'discogs-median-desc';
+  const showsSuggestedPrice = sort === 'suggested-price-desc';
   const showsEstimatedValue = sort === 'estimated-value-desc';
-  const medianLabel = (item: CdEntry) => item.discogsMarketMedian != null
-    ? `${item.discogsMarketCurrency === 'USD' || !item.discogsMarketCurrency ? '$' : `${item.discogsMarketCurrency} `}${item.discogsMarketMedian.toFixed(2)}`
+  const suggestedLabel = (item: CdEntry) => item.suggestedPrice != null
+    ? `${item.suggestedCurrency === 'USD' || !item.suggestedCurrency ? '$' : `${item.suggestedCurrency} `}${item.suggestedPrice.toFixed(2)}`
     : 'Not Available';
 
   useEffect(() => {
@@ -97,7 +97,7 @@ export function CatalogPage({
             <span>{total ? `Showing ${items.length} of ${total}` : 'No CDs found'}</span>
             <label className="collection-sort">Sort<select value={sort} onChange={(event) => onSortChange(event.target.value as typeof sort)} aria-label="Sort Catalog">
               <option value="artist">Artist (A-Z)</option>
-              <option value="discogs-median-desc">Discogs Median (High to Low)</option>
+              <option value="suggested-price-desc">Suggested Price (High to Low)</option>
               <option value="estimated-value-desc">Estimated Value (High to Low)</option>
             </select></label>
             <label className="collection-sort">Style<select value={style} onChange={(event) => onStyleChange(event.target.value)} aria-label="Filter Catalog by Style">
@@ -111,7 +111,7 @@ export function CatalogPage({
           </div>
         </div>
         {status ? <p className="hint collection-status" aria-live="polite">{status}</p> : null}
-        {viewMode === 'list' ? <div className="collection-column-headings" aria-hidden="true"><span /><span>Artist</span><span>Album</span><span>{showsMedian ? 'Discogs Median' : showsEstimatedValue ? 'Estimated Value' : 'Year'}</span><span>Menu</span></div> : null}
+        {viewMode === 'list' ? <div className="collection-column-headings" aria-hidden="true"><span /><span>Artist</span><span>Album</span><span>{showsSuggestedPrice ? 'Suggested Price' : showsEstimatedValue ? 'Estimated Value' : 'Year'}</span><span>Menu</span></div> : null}
         {children}
         {viewMode === 'list' ? <ul className="collection-list">
           {items.map((item) => (
@@ -119,7 +119,7 @@ export function CatalogPage({
               if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); if (!hasOpenDetail) onOpenDetail(item); }
             }}>
               <div className="collection-cover">{item.hasCover ? <img src={coverUrl(item)} alt="" /> : <span aria-hidden="true">♫</span>}</div>
-              <div className="collection-summary"><div><span>Artist</span><strong>{item.artist}</strong></div><div><span>Album</span><strong>{item.title}</strong></div><div><span>{showsMedian ? 'Discogs Median' : showsEstimatedValue ? 'Estimated Value' : 'Year'}</span><strong>{showsMedian ? medianLabel(item) : showsEstimatedValue ? (item.estimatedValue != null ? `$${item.estimatedValue.toFixed(2)}` : 'Not Set') : item.year ?? 'Unknown'}</strong></div></div>
+              <div className="collection-summary"><div><span>Artist</span><strong>{item.artist}</strong></div><div><span>Album</span><strong>{item.title}</strong></div><div><span>{showsSuggestedPrice ? 'Suggested Price' : showsEstimatedValue ? 'Estimated Value' : 'Year'}</span><strong>{showsSuggestedPrice ? suggestedLabel(item) : showsEstimatedValue ? (item.estimatedValue != null ? `$${item.estimatedValue.toFixed(2)}` : 'Not Set') : item.year ?? 'Unknown'}</strong></div></div>
               {renderActions(item)}
             </li>
           ))}

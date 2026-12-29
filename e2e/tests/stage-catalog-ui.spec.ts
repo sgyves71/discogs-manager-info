@@ -20,7 +20,7 @@ test.describe('Stage Catalog User Interface', () => {
     await expect(page.getByText('Zeta Album', { exact: true })).toHaveCount(0);
   });
 
-  test('Requests Discogs Median Sorting for the Catalog', async ({ page }) => {
+  test('Requests Suggested Price Sorting for the Catalog', async ({ page }) => {
     const sorts: string[] = [];
     await page.route(/\/api\/cds\?.*/, async (route) => {
       sorts.push(new URL(route.request().url()).searchParams.get('sort') || '');
@@ -28,25 +28,25 @@ test.describe('Stage Catalog User Interface', () => {
     });
     await page.goto('/');
     await page.getByRole('button', { name: 'Catalog', exact: true }).click();
-    await page.getByRole('combobox', { name: 'Sort Catalog' }).selectOption('discogs-median-desc');
-    await expect.poll(() => sorts.includes('discogs-median-desc')).toBe(true);
-    await expect(page.getByText('Discogs Median', { exact: true })).toBeVisible();
+    await page.getByRole('combobox', { name: 'Sort Catalog' }).selectOption('suggested-price-desc');
+    await expect.poll(() => sorts.includes('suggested-price-desc')).toBe(true);
+    await expect(page.getByText('Suggested Price', { exact: true })).toBeVisible();
   });
 
-  test('Keeps Discogs Median Sorting in Cover Grid View', async ({ page }) => {
+  test('Keeps Suggested Price Sorting in Cover Grid View', async ({ page }) => {
     const albums = [
-      { id: 1, artist: 'Lower Value Artist', title: 'Lower Value Album', year: 2000, format: 'CD', estimatedValue: 15, discogsMarketMedian: 10, hasCover: false },
-      { id: 2, artist: 'Higher Value Artist', title: 'Higher Value Album', year: 2001, format: 'CD', estimatedValue: 15, discogsMarketMedian: 50, hasCover: false },
+      { id: 1, artist: 'Lower Value Artist', title: 'Lower Value Album', year: 2000, format: 'CD', estimatedValue: 15, suggestedPrice: 10, hasCover: false },
+      { id: 2, artist: 'Higher Value Artist', title: 'Higher Value Album', year: 2001, format: 'CD', estimatedValue: 15, suggestedPrice: 50, hasCover: false },
     ];
     await page.route(/\/api\/cds\?.*/, async (route) => {
       const sort = new URL(route.request().url()).searchParams.get('sort');
-      const items = sort === 'discogs-median-desc' ? [...albums].reverse() : albums;
+      const items = sort === 'suggested-price-desc' ? [...albums].reverse() : albums;
       await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ items, total: items.length, page: 1, pageSize: 50 }) });
     });
     await page.goto('/');
     await page.getByRole('button', { name: 'Catalog', exact: true }).click();
     await page.getByRole('button', { name: 'Cover Grid', exact: true }).click();
-    await page.getByRole('combobox', { name: 'Sort Catalog' }).selectOption('discogs-median-desc');
+    await page.getByRole('combobox', { name: 'Sort Catalog' }).selectOption('suggested-price-desc');
     await expect(page.locator('.catalog-cover-grid-caption strong')).toHaveText(['Higher Value Artist', 'Lower Value Artist']);
   });
 
@@ -56,7 +56,7 @@ test.describe('Stage Catalog User Interface', () => {
       contentType: 'application/json',
       body: JSON.stringify({
         totalEntries: 100,
-        discogsMedian: { count: 72, total: 1834.5 },
+        suggestedPrice: { count: 72, total: 1834.5 },
         estimatedValue: { count: 100, total: 2100 },
         styles: [{ style: 'Heavy Metal', count: 78, percentage: 78 }, { style: 'Hard Rock', count: 22, percentage: 22 }],
         decades: [{ decade: '1980s', count: 50, percentage: 50 }, { decade: '1990s', count: 50, percentage: 50 }],
@@ -67,7 +67,7 @@ test.describe('Stage Catalog User Interface', () => {
     await page.locator('summary', { hasText: 'Collection Value Overview' }).click();
     await expect(page.getByText('Catalog Entries', { exact: true })).toBeVisible();
     await expect(page.getByText('$1,834.50', { exact: true })).toBeVisible();
-    await expect(page.getByText('72 releases with a known Discogs median', { exact: true })).toBeVisible();
+    await expect(page.getByText('72 releases with a known suggested price', { exact: true })).toBeVisible();
     await expect(page.getByText('$2,100.00', { exact: true })).toBeVisible();
     await page.locator('summary', { hasText: 'Style Distribution' }).click();
     await expect(page.getByText('Heavy Metal', { exact: true })).toBeVisible();
@@ -78,16 +78,6 @@ test.describe('Stage Catalog User Interface', () => {
     await page.locator('summary', { hasText: 'Decade Distribution' }).click();
     await expect(page.getByText('1980s', { exact: true })).toBeVisible();
     await expect(page.getByText(/50\.0%.*50 CDs/, { exact: true })).toHaveCount(2);
-  });
-
-  test('Warns Before Starting a Valuation Update', async ({ page }) => {
-    await page.goto('/');
-    await page.getByRole('button', { name: 'Music Library', exact: true }).click();
-    page.once('dialog', (dialog) => {
-      expect(dialog.message()).toContain('may take around 30 minutes');
-      void dialog.dismiss();
-    });
-    await page.getByRole('button', { name: 'Update Valuations', exact: true }).click();
   });
 
   test('Synchronizes the Stage Catalog to the Stage Discogs Collection', async ({ request }) => {
@@ -181,42 +171,6 @@ test.describe('Stage Catalog User Interface', () => {
     await expect(page.getByText('Scroll Album 51', { exact: true })).toBeVisible();
   });
 
-  for (const { name, checkedAt, median, expected } of [
-    { name: 'unavailable without a completed check', checkedAt: null, median: null, expected: 'Sales history unavailable.' },
-    { name: 'empty after a completed check', checkedAt: '2026-11-24T12:00:00.000Z', median: null, expected: 'No sales data was returned.' },
-    { name: 'saved values after a completed check', checkedAt: '2026-11-24T12:00:00.000Z', median: 12.5, expected: '12.50' },
-    { name: 'saved values without a recorded check', checkedAt: null, median: 12.5, expected: '12.50' },
-  ]) {
-    test(`Shows sales history ${name}`, async ({ page }) => {
-      await page.route(/\/api\/cds\?.*/, (route) => route.fulfill({
-        contentType: 'application/json',
-        body: JSON.stringify({
-          items: [{
-            id: 73, artist: 'No Sale Data Artist', title: 'No Sale Data Album', year: 2001, country: 'US', label: 'Stage Records', format: 'CD, Album',
-            catalogNumber: 'NO-SALES-001', barcode: null, mediaCondition: 'Very Good Plus (VG+)', estimatedValue: 15,
-            notes: null, hasCover: false, discogsId: 900073, discogsUri: null,
-            discogsLastSoldAt: null, discogsMarketLow: null, discogsMarketMedian: median, discogsMarketHigh: null,
-            discogsMarketCurrency: median == null ? null : 'USD', discogsMarketStatsCheckedAt: checkedAt,
-          }], total: 1, page: 1, pageSize: 24,
-        }),
-      }));
-
-      await page.goto('/');
-      await page.getByRole('button', { name: 'Catalog', exact: true }).click();
-      await page.getByText('No Sale Data Album', { exact: true }).click();
-      const detail = page.getByRole('dialog', { name: /^Details for No Sale Data Artist/ });
-      const statistics = detail.locator('.discogs-market-stats');
-      await expect(statistics).toContainText(expected);
-      if (checkedAt) {
-        await expect(statistics).toContainText('Last checked:');
-      } else {
-        await expect(statistics).not.toContainText('Last checked:');
-      }
-      await expect(detail.getByRole('link', { name: 'View on Discogs', exact: true }))
-        .toHaveAttribute('href', 'https://www.discogs.com/release/900073');
-    });
-  }
-
   test('Closes the Catalog Details Menu When the Pointer Leaves It', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('button', { name: 'Catalog', exact: true }).click();
@@ -252,9 +206,9 @@ test.describe('Stage Catalog User Interface', () => {
     await page.getByRole('button', { name: 'Edit & Add', exact: true }).click();
     const saveButton = page.getByRole('button', { name: 'Add to Catalog', exact: true });
     await saveButton.click();
-    await expect(page.getByRole('status')).toContainText('Saving catalog entry');
+    await expect(page.locator('.catalog-save-overlay')).toContainText('Saving catalog entry');
     await expect(saveButton).toBeDisabled();
-    await expect(page.getByRole('status')).toBeHidden();
+    await expect(page.locator('.catalog-save-overlay')).toBeHidden();
     expect(saveRequests).toBe(1);
   });
 
@@ -312,9 +266,26 @@ test.describe('Stage Catalog User Interface', () => {
     await page.getByRole('button', { name: 'Edit Catalog Details', exact: true }).click();
     const saveButton = page.getByRole('button', { name: 'Save Details', exact: true });
     await saveButton.click();
-    await expect(page.getByRole('status')).toContainText('Updating catalog details');
+    await expect(page.locator('.catalog-save-overlay')).toContainText('Updating catalog details');
     await expect(saveButton).toBeDisabled();
-    await expect(page.getByRole('status')).toBeHidden();
+    await expect(page.locator('.catalog-save-overlay')).toBeHidden();
     expect(updateRequests).toBe(1);
   });
+});
+
+test('Catalog opens eBay only on request using the catalog number', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.open = url => { document.body.dataset.externalSearch = String(url); return null; };
+  });
+  const lookups: string[] = [];
+  page.on('request', request => { if (request.url().includes('/api/ebay/')) lookups.push(request.url()); });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Catalog', exact: true }).click();
+  await page.getByText('Stage Album', { exact: true }).click();
+  const detail = page.getByRole('dialog', { name: /Details for Stage Artist/ });
+  await detail.getByRole('button', { name: 'Search eBay', exact: true }).click();
+  const destination = new URL(await page.locator('body').getAttribute('data-external-search') || '');
+  expect(destination.hostname).toBe('www.ebay.com');
+  expect(destination.searchParams.get('_nkw')).toBeTruthy();
+  expect(lookups).toEqual([]);
 });

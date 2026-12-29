@@ -10,7 +10,7 @@ type BackfillRegistration = {
   unavailableError: string;
 };
 
-export function createCatalogEnrichmentRouter(catalogEnrichment: CatalogEnrichmentService, isStageEnvironment: boolean) {
+export function createCatalogEnrichmentRouter(catalogEnrichment: CatalogEnrichmentService) {
   const router = Router();
   const registerBackfill = ({ path, state, start, runningError, canStart, unavailableError }: BackfillRegistration) => {
     router.get(path, (_req, res) => res.json(state));
@@ -44,10 +44,5 @@ export function createCatalogEnrichmentRouter(catalogEnrichment: CatalogEnrichme
     path: '/catalog-genre-style-backfill', state: catalogEnrichment.genreStyleBackfill, start: () => catalogEnrichment.startGenreStyleBackfill(),
     runningError: 'Genre/style backfill is already running.', canStart: () => catalogEnrichment.hasDiscogsAccess, unavailableError: 'Discogs authentication is not configured.',
   });
-  registerBackfill({
-    path: '/catalog-discogs-market-stats-backfill', state: catalogEnrichment.marketStatsBackfill, start: () => catalogEnrichment.startMarketStatsBackfill(),
-    runningError: 'Discogs market-statistics backfill is already running.', canStart: () => !isStageEnvironment, unavailableError: 'Live Discogs page scraping is disabled in Stage.',
-  });
-
   return router;
 }

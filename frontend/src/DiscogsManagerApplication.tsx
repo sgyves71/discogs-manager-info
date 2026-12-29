@@ -62,17 +62,17 @@ export function DiscogsManagerApplication() {
     library: musicLibrary, libraryPath: musicLibraryPath,
     setLibraryPath: setMusicLibraryPath, libraryStatus: musicLibraryStatus,
     savingLibrary: savingMusicLibrary,
-    marketStatsBackfill, marketStatsBackfillStatus, discogsCollectionSync,
+    discogsCollectionSync,
     discogsCollectionSyncStatus,
     saveLibrary: saveMusicLibrary, scanLibrary: scanMusicLibrary,
-    startMarketStatsBackfill, startDiscogsCollectionSync,
+    startDiscogsCollectionSync,
   } = libraryController;
   const playback = usePlaybackController(detail, { setItems, setCollectionStatus });
   const { loadDetailImages, openDiscogsRelease, openDiscogsMarketplace, openTracklist, openTrackOnYouTube, findYouTubeMatches, chooseYouTubeMatch, findPersonalCopy, playLocalCopy, playAlbum, playNextLocalCopy, playPreviousLocalCopy, savePersonalAlbumFolder, beginManualPersonalAlbumMatch, browsePersonalAlbumFolders, validatePersonalAlbumFolder } = playback;
   const context = useCatalogContextController(search, detail);
-  const editor = useCatalogEditorController({ catalog, detail, search, suggestions: context.discogsSearchSuggestions, setActivePage });
+  const editor = useCatalogEditorController({ catalog, detail, search, suggestions: context.discogsSearchSuggestions, pricingSourceId: context.pricingSourceId, setActivePage });
   const { title,setTitle,artist,setArtist,notes,setNotes,mediaCondition,setMediaCondition,estimatedValue,setEstimatedValueOverride,entryBeingCorrected,catalogSaveAction,catalogSaveError,setCatalogSaveError,handleSave,beginMatchCorrection,cancelMatchCorrection,openEbaySearch,removeCatalogEntry,beginEstimatedValueEdit,saveEstimatedValue,beginCatalogDetailsEdit,saveCatalogDetails } = editor;
-  const { ebayListingStats,setEbayListingStats,ebayListingStatus,setEbayListingStatus,includeEbayAuctionValues,setIncludeEbayAuctionValues,discogsSearchSuggestions,discogsSearchSuggestionsStatus,includeDiscogsSuggestions,setIncludeDiscogsSuggestions,releaseContext,setReleaseContext,releaseContextStatus,setReleaseContextStatus } = context;
+  const { discogsSearchSuggestions,discogsSearchSuggestionsStatus,includeDiscogsSuggestions,setIncludeDiscogsSuggestions,releaseContext,setReleaseContext,releaseContextStatus,setReleaseContextStatus } = context;
   const [expandedArtistSummary, setExpandedArtistSummary] = useState<string | null>(null);
   const addCardRef = useRef<HTMLDivElement>(null);
   const selectedReleasePanelRef = useRef<HTMLElement>(null);
@@ -88,8 +88,6 @@ export function DiscogsManagerApplication() {
     clearSearchState();
     setReleaseContext(null);
     setReleaseContextStatus('');
-    setEbayListingStats(null);
-    setEbayListingStatus('');
   }
 
   async function selectSearchResult(release: DiscogsResult) {
@@ -97,8 +95,9 @@ export function DiscogsManagerApplication() {
     await selectRelease(release);
   }
 
-  const uiLockMessage = catalogSaveAction;
-  const uiLockDetail = catalogSaveAction
+  const fetchingPrices = context.pricing?.status === 'Fetching value estimates of possible matches...';
+  const uiLockMessage = catalogSaveAction ?? (fetchingPrices ? context.pricing?.status : null);
+  const uiLockDetail = uiLockMessage
     ? 'Please wait while the update completes.'
     : '';
 
@@ -136,14 +135,11 @@ export function DiscogsManagerApplication() {
         libraryPath={musicLibraryPath}
         libraryStatus={musicLibraryStatus}
         savingLibrary={savingMusicLibrary}
-        marketStatsBackfill={marketStatsBackfill}
-        marketStatsBackfillStatus={marketStatsBackfillStatus}
         discogsCollectionSync={discogsCollectionSync}
         discogsCollectionSyncStatus={discogsCollectionSyncStatus}
         onLibraryPathChange={setMusicLibraryPath}
         onSaveLibrary={() => void saveMusicLibrary()}
         onScanLibrary={() => void scanMusicLibrary()}
-        onUpdateValuations={() => void startMarketStatsBackfill()}
         onSyncDiscogsCollection={() => void startDiscogsCollectionSync()}
       />}
       {activePage === 'search' ? <SearchPage
@@ -152,9 +148,9 @@ export function DiscogsManagerApplication() {
         workspaceRef={addCardRef}
         details={{
           releaseContext, releaseContextStatus, catalogInfoStatus: releaseCatalogInfoStatus,
+          pricing: context.pricing, switchPressing: context.switchPressing, findSimilar: context.findSimilar, chooseSource: context.chooseSource,
           includeSuggestions: includeDiscogsSuggestions, suggestions: discogsSearchSuggestions,
-          suggestionsStatus: discogsSearchSuggestionsStatus, includeEbay: includeEbayAuctionValues,
-          ebayStats: ebayListingStats, ebayStatus: ebayListingStatus,
+          suggestionsStatus: discogsSearchSuggestionsStatus,
         }}
         voice={{
           listening: catalogVoiceListening, status: catalogVoiceStatus,
@@ -177,7 +173,6 @@ export function DiscogsManagerApplication() {
           search: () => void handleSearch(), clear: clearSearch,
           select: (release) => void selectSearchResult(release), editAndAdd: openSelectedReleaseEditor,
           setIncludeSuggestions: setIncludeDiscogsSuggestions,
-          setIncludeEbay: setIncludeEbayAuctionValues,
         }}
       /> : null}
 
@@ -229,7 +224,16 @@ export function DiscogsManagerApplication() {
             playAlbum: () => void playAlbum(),
             beginDetailsEdit: beginCatalogDetailsEdit,
             beginValueEdit: beginEstimatedValueEdit,
-            correctMatch: beginMatchCorrection,
+            correctMatch: (entry, option) => {
+              beginMatchCorrection(entry);
+              if (option) {
+                context.switchPressing(option);
+                search.setResults([option.release]);
+                search.setCountryFilter('');
+                search.setHasSearched(true);
+                void selectSearchResult(option.release);
+              }
+            },
             remove: (entry) => void removeCatalogEntry(entry),
             saveDetails: saveCatalogDetails,
             saveValue: () => void saveEstimatedValue(),

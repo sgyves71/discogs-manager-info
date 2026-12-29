@@ -1,16 +1,18 @@
 import { catalogContextApi } from '../api/catalog-context-api';
 import { useEffect, useState } from 'react';
-import type { CatalogDetailController, DiscogsSuggestions, DiscogsReleaseContext, EBayActiveListingStats, MusicBrainzCatalogContext } from './useCatalogDetailController';
+import type { CatalogDetailController, DiscogsSuggestions, DiscogsReleaseContext, MusicBrainzCatalogContext } from './useCatalogDetailController';
 import type { DiscogsSearchController } from '../../search/controllers/useDiscogsSearchController';
-import type { SavedYouTubeTrackMatch } from '../../../types';
+import type { DiscogsResult, SavedYouTubeTrackMatch } from '../../../types';
 import { catalogCoverUrl } from '../../../utils/catalog';
+
+export type Alternative = { release: DiscogsResult; id: number; country?: string; year?: number; evidence: string[]; suggestions: DiscogsSuggestions };
+type SimilarPrices = { id: number; alternatives: Alternative[]; status: string; sourceId?: number };
 
 type ContextDetail = Pick<CatalogDetailController,
     | 'viewedEntry'
     | 'setDetailCoverImage'
     | 'setDetailContext'
     | 'setDetailMusicBrainzContext'
-    | 'setDetailEbayStats'
     | 'setDetailStatus'
     | 'setEditingEstimatedValue'
     | 'setEstimatedValueInput'
@@ -47,7 +49,7 @@ export function useCatalogContextController(
 ) {
   const { selectedRelease, detailsCache: searchReleaseDetailsCache } = search;
   const {
-    viewedEntry, setDetailCoverImage, setDetailContext, setDetailMusicBrainzContext, setDetailEbayStats,
+    viewedEntry, setDetailCoverImage, setDetailContext, setDetailMusicBrainzContext,
     setDetailStatus, setEditingEstimatedValue, setEstimatedValueInput, setEstimatedValueStatus,
     setEditingCatalogDetails, setCatalogDetailsForm, setCatalogDetailsStatus, setDetailImages,
     setDetailImagesStatus, setShowDetailImages, setDetailTracks, setDetailTracksStatus, setShowTracklist,
@@ -57,9 +59,7 @@ export function useCatalogContextController(
     setSelectedPersonalArtistFolderPath, setSelectedPersonalAlbumFolderPath, setPersonalAlbumValidation,
     setPersonalAlbumMappingStatus, setAlbumPlaybackNotFound,
   } = detail;
-  const [ebayListingStats, setEbayListingStats] = useState<EBayActiveListingStats | null>(null);
-  const [ebayListingStatus, setEbayListingStatus] = useState('');
-  const [includeEbayAuctionValues, setIncludeEbayAuctionValues] = useState(true);
+  const [similar, setSimilar] = useState<SimilarPrices | null>(null);
   const [discogsSearchSuggestions, setDiscogsSearchSuggestions] = useState<DiscogsSuggestions | null>(null);
   const [discogsSearchSuggestionsStatus, setDiscogsSearchSuggestionsStatus] = useState('');
   const [includeDiscogsSuggestions, setIncludeDiscogsSuggestions] = useState(true);
@@ -111,7 +111,6 @@ export function useCatalogContextController(
       setDetailCoverImage(null);
       setDetailContext(null);
       setDetailMusicBrainzContext(null);
-      setDetailEbayStats(null);
       setDetailStatus('');
       setEditingEstimatedValue(false);
       setEstimatedValueInput('');
@@ -147,7 +146,6 @@ export function useCatalogContextController(
     setDetailCoverImage(null);
     setDetailContext(null);
     setDetailMusicBrainzContext(null);
-    setDetailEbayStats(null);
     setDetailStatus('Loading live Discogs, MusicBrainz, and eBay details...');
     setEditingEstimatedValue(false);
     setEstimatedValueInput('');
@@ -212,15 +210,6 @@ export function useCatalogContextController(
         .catch(() => undefined),
     );
 
-    const ebayParams = new URLSearchParams({ artist: viewedEntry.artist, title: viewedEntry.title });
-    if (viewedEntry.catalogNumber) ebayParams.set('catalogNumber', viewedEntry.catalogNumber);
-    lookups.push(
-      catalogContextApi.ebay(ebayParams)
-        .then((response) => response.ok ? response.json() as Promise<EBayActiveListingStats> : null)
-        .then((data) => { if (!cancelled && data) setDetailEbayStats(data); })
-        .catch(() => undefined),
-    );
-
     void Promise.allSettled(lookups).then(() => {
       if (!cancelled) setDetailStatus('');
     });
@@ -236,50 +225,6 @@ export function useCatalogContextController(
       .catch(() => { if (!cancelled) setSavedYouTubeMatches([]); });
     return () => { cancelled = true; };
   }, [viewedEntry]);
-
-  useEffect(() => {
-    if (!selectedRelease || !includeEbayAuctionValues) {
-      setEbayListingStats(null);
-      setEbayListingStatus('');
-      return;
-    }
-
-    const cached = searchReleaseDetailsCache.current.get(selectedRelease.id)?.ebay;
-    if (cached) {
-      setEbayListingStats(cached.stats);
-      setEbayListingStatus(cached.status);
-      return;
-    }
-
-    let cancelled = false;
-    setEbayListingStats(null);
-    setEbayListingStatus('Loading current eBay listings...');
-    const params = new URLSearchParams({ artist: selectedRelease.artist, title: selectedRelease.title });
-    if (selectedRelease.catalogNumber) params.set('catalogNumber', selectedRelease.catalogNumber);
-
-    void catalogContextApi.ebay(params)
-      .then(async (response) => {
-        const data = await response.json() as EBayActiveListingStats & { error?: string };
-        if (!response.ok) throw new Error(data.error || 'Unable to load eBay listings.');
-        return data;
-      })
-      .then((stats) => {
-        if (cancelled) return;
-        const ebayStatus = stats.sampledListingCount
-          ? ''
-          : 'No priced active eBay listings were returned for this search.';
-        const existing = searchReleaseDetailsCache.current.get(selectedRelease.id);
-        if (existing) existing.ebay = { stats, status: ebayStatus };
-        else searchReleaseDetailsCache.current.set(selectedRelease.id, { release: selectedRelease, ebay: { stats, status: ebayStatus } });
-        setEbayListingStats(stats);
-        setEbayListingStatus(ebayStatus);
-      })
-      .catch((error: unknown) => {
-        if (!cancelled) setEbayListingStatus(error instanceof Error ? error.message : 'Unable to load eBay listings.');
-      });
-
-    return () => { cancelled = true; };
-  }, [includeEbayAuctionValues, selectedRelease]);
 
   useEffect(() => {
     if (!selectedRelease || !includeDiscogsSuggestions) {
@@ -300,16 +245,16 @@ export function useCatalogContextController(
     setDiscogsSearchSuggestionsStatus('Loading Discogs price suggestions...');
     void catalogContextApi.suggestions(selectedRelease.id)
       .then(async (response) => {
-        const data = await response.json() as { suggestions: DiscogsSuggestions; error?: string };
+        const data = await response.json() as { suggestions: DiscogsSuggestions; pricingSourceId?: number; error?: string };
         if (!response.ok) throw new Error(data.error || 'Unable to load Discogs price suggestions.');
-        return data.suggestions;
+        return data;
       })
-      .then((stats) => {
+      .then(({ suggestions: stats, pricingSourceId }) => {
         if (cancelled) return;
-        const suggestionsStatus = stats.length ? '' : 'No price suggestions for this pressing.';
+        const suggestionsStatus = stats.length ? '' : 'No pricing data for this release. A nearby pressing may be a better match.';
         const existing = searchReleaseDetailsCache.current.get(selectedRelease.id);
-        if (existing) existing.suggestions = { stats, status: suggestionsStatus };
-        else searchReleaseDetailsCache.current.set(selectedRelease.id, { release: selectedRelease, suggestions: { stats, status: suggestionsStatus } });
+        if (existing) existing.suggestions = { stats, status: suggestionsStatus, pricingSourceId };
+        else searchReleaseDetailsCache.current.set(selectedRelease.id, { release: selectedRelease, suggestions: { stats, status: suggestionsStatus, pricingSourceId } });
         setDiscogsSearchSuggestions(stats);
         setDiscogsSearchSuggestionsStatus(suggestionsStatus);
       })
@@ -320,12 +265,43 @@ export function useCatalogContextController(
   }, [includeDiscogsSuggestions, selectedRelease]);
 
 
+  useEffect(() => setSimilar(null), [selectedRelease?.id, includeDiscogsSuggestions]);
+  const current = similar?.id === selectedRelease?.id ? similar : null;
+  const pricing = includeDiscogsSuggestions && discogsSearchSuggestions?.length === 0 ? current : null;
+  const chosen = pricing?.alternatives.find(a => a.id === pricing.sourceId);
+  const direct = selectedRelease && includeDiscogsSuggestions &&
+    searchReleaseDetailsCache.current.get(selectedRelease.id)?.suggestions?.stats === discogsSearchSuggestions
+    ? discogsSearchSuggestions : null;
+
+  async function findSimilar() {
+    if (!selectedRelease || direct?.length !== 0) return;
+    const id = selectedRelease.id;
+    setSimilar({ id, alternatives: [], status: 'Fetching value estimates of possible matches...' });
+    try {
+      const response = await catalogContextApi.similarPrices(id);
+      const data = await response.json() as { alternatives: Alternative[]; error?: string };
+      if (!response.ok) throw new Error(data.error);
+      setSimilar(previous => previous?.id === id ? {
+        id, alternatives: data.alternatives,
+        status: data.alternatives.length ? '' : 'No similar pressings with prices found.',
+      } : previous);
+    } catch {
+      setSimilar(previous => previous?.id === id ? { ...previous, status: 'Could not check similar pressings. Try again.' } : previous);
+    }
+  }
+
+  function switchPressing(option: Alternative) {
+    const { release, suggestions } = option;
+    searchReleaseDetailsCache.current.set(release.id, {
+      release, suggestions: { stats: suggestions, status: '', pricingSourceId: release.id },
+    });
+  }
+
   return {
-    ebayListingStats,setEbayListingStats,ebayListingStatus,setEbayListingStatus,
-    includeEbayAuctionValues,setIncludeEbayAuctionValues,
-    discogsSearchSuggestions: selectedRelease && includeDiscogsSuggestions &&
-      searchReleaseDetailsCache.current.get(selectedRelease.id)?.suggestions?.stats === discogsSearchSuggestions
-      ? discogsSearchSuggestions : null,
+    pricing, findSimilar, switchPressing,
+    chooseSource: (sourceId: number) => setSimilar(previous => previous && { ...previous, sourceId }),
+    pricingSourceId: chosen?.id ?? (direct?.length && selectedRelease ? searchReleaseDetailsCache.current.get(selectedRelease.id)?.suggestions?.pricingSourceId : undefined),
+    discogsSearchSuggestions: direct?.length ? direct : chosen?.suggestions ?? direct,
     discogsSearchSuggestionsStatus,includeDiscogsSuggestions,setIncludeDiscogsSuggestions,
     releaseContext,setReleaseContext,releaseContextStatus,setReleaseContextStatus,
   };

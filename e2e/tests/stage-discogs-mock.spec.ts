@@ -72,7 +72,8 @@ test.describe('Stage Discogs Mock', () => {
     await page.getByText('Mocked CD Album', { exact: true }).click();
     const selectedResult = page.locator('.result-card.selected');
     await expect(selectedResult).toContainText('Discogs price suggestions unavailable.');
-    await expect(selectedResult).not.toContainText('No price suggestions for this pressing.');
+    await expect(selectedResult).not.toContainText('No pricing data for this release.');
+    await expect(selectedResult.getByRole('button', { name: /Find similar/ })).toHaveCount(0);
     await expect(selectedResult.getByRole('button', { name: 'Edit & Add', exact: true })).toBeEnabled();
   });
 
@@ -124,7 +125,7 @@ test.describe('Stage Discogs Mock', () => {
     await expect(page.getByRole('button', { name: 'Scan Barcode', exact: true })).toBeEnabled();
   });
 
-  test('Skips eBay Values When the Search Toggle Is Off', async ({ page }) => {
+  test('Does not request eBay prices during a search', async ({ page }) => {
     let ebayRequests = 0;
     await page.route('**/api/ebay/active-listing-stats?**', async (route) => {
       ebayRequests += 1;
@@ -132,7 +133,6 @@ test.describe('Stage Discogs Mock', () => {
     });
 
     await page.goto('/');
-    await page.getByLabel('Include Current eBay Auction Values').uncheck();
     await page.getByLabel('Include Discogs price suggestions').uncheck();
     await page.getByPlaceholder('Artist').fill('Stage Mock Artist');
     await page.getByPlaceholder('Album Title').fill('Mocked CD Album');

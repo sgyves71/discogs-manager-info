@@ -6,6 +6,7 @@ type SelectedRelease = { artist: string; title: string; year: number | null; for
 type ReleaseContext = { genre: string | null; style: string | null };
 
 type SelectedReleaseEditorProps = {
+  pricingSourceId?: number;
   suggestions: DiscogsSuggestions | null;
   panelRef: RefObject<HTMLElement>;
   release: SelectedRelease | null;
@@ -28,7 +29,7 @@ type SelectedReleaseEditorProps = {
   onCancelCorrection: () => void;
 };
 
-export function SelectedReleaseEditor({ suggestions, panelRef, release, context, title, artist, notes, mediaCondition, estimatedValue, mediaConditions, status, correcting, saving, onTitleChange, onArtistChange, onNotesChange, onMediaConditionChange, onEstimatedValueChange, onSave, onCancelCorrection }: SelectedReleaseEditorProps) {
+export function SelectedReleaseEditor({ pricingSourceId, suggestions, panelRef, release, context, title, artist, notes, mediaCondition, estimatedValue, mediaConditions, status, correcting, saving, onTitleChange, onArtistChange, onNotesChange, onMediaConditionChange, onEstimatedValueChange, onSave, onCancelCorrection }: SelectedReleaseEditorProps) {
   const suggested = suggestions?.find(item => item.condition === mediaCondition);
   return <aside className="card selected-release-panel" ref={panelRef} tabIndex={-1}>
     <h2>Selected release</h2>
@@ -47,6 +48,7 @@ export function SelectedReleaseEditor({ suggestions, panelRef, release, context,
         <label>Artist</label><input value={release.artist || artist} onChange={(event) => onArtistChange(event.target.value)} placeholder="Artist" />
         <label>Notes</label><textarea value={notes} onChange={(event) => onNotesChange(event.target.value)} placeholder="Condition, purchase details, etc." />
         <label>Media Condition</label><select value={mediaCondition} onChange={(event) => onMediaConditionChange(event.target.value)}><option value="">Not specified</option>{mediaConditions.map((condition) => <option key={condition} value={condition}>{condition}</option>)}</select>
+        {pricingSourceId && <p className="hint">Prices from similar release #{pricingSourceId}. Your selected pressing stays the same.</p>}
         {suggested && (
           <button type="button" className="secondary-button" disabled={saving}
             onClick={() => onEstimatedValueChange(suggested.value.toFixed(2))}>

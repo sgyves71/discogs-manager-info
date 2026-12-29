@@ -11,6 +11,8 @@ export type CdEntry = {
   estimatedValue: number | null;
   estimatedValueIsManual?: boolean;
   estimatedValueReviewedAt?: string | null;
+  suggestedPrice?: number | null;
+  suggestedCurrency?: string | null;
   notes: string | null;
   discogsId: number | null;
   discogsUri: string | null;
@@ -18,12 +20,6 @@ export type CdEntry = {
   barcode: string | null;
   mediaCondition: string | null;
   valueLastCheckedAt: string | null;
-  discogsLastSoldAt?: string | null;
-  discogsMarketLow?: number | null;
-  discogsMarketMedian?: number | null;
-  discogsMarketHigh?: number | null;
-  discogsMarketCurrency?: string | null;
-  discogsMarketStatsCheckedAt?: string | null;
   hasCover?: boolean;
   coverImageUpdatedAt?: string | null;
   artistSummary?: string | null;
@@ -41,15 +37,6 @@ export type MusicLibraryInfo = {
   trackCount: number;
   scan: { status: 'idle' | 'scanning' | 'complete' | 'failed'; scannedFiles: number; indexedFiles: number; skippedFiles: number; error: string | null };
   catalogLocationScan: { status: 'idle' | 'scanning' | 'complete' | 'failed'; total: number; processed: number; matched: number; alreadyMapped: number; unmatched: number; error: string | null };
-};
-
-export type MarketStatsBackfill = {
-  status: 'idle' | 'running' | 'complete' | 'failed';
-  processed: number;
-  stored?: number;
-  skipped: number;
-  total: number;
-  error: string | null;
 };
 
 export type DiscogsCollectionSync = {
@@ -125,7 +112,7 @@ export type CatalogDetailsForm = {
 
 export type CatalogStatistics = {
   totalEntries: number;
-  discogsMedian: { count: number; total: number };
+  suggestedPrice: { count: number; total: number };
   estimatedValue: { count: number; total: number };
   styles: Array<{ style: string; count: number; percentage: number }>;
   decades: Array<{ decade: string; count: number; percentage: number }>;
