@@ -255,3 +255,61 @@ test('A full price check reveals all pages and countries with every card collaps
   await expect(page.locator('.result-summary[aria-expanded="true"]')).toHaveCount(0);
   await expect(page.locator('.result-pricing')).toHaveCount(21);
 });
+
+// Reserve these mock releases for correction tests so preview records can coexist.
+const correctionBarcode = '0200000001049';
+const correctionTitle = 'Tidal Maps';
+for (const lookup of ['barcode', 'artist and title']) {
+  test(`Corrects a pressing by ${lookup} and preserves the collector's data @release-correction`, async ({ page, request }) => {
+    const api = process.env.E2E_API_URL;
+    const created = await request.post(api + '/api/cds', { data: {
+      ...reissue, title: correctionTitle, discogsId: 900142, catalogNumber: 'BWA-CD-041',
+      barcode: lookup === 'barcode' ? correctionBarcode : null, artist: 'Quiet Meridian', notes: 'Keep the booklet',
+      mediaCondition: 'Very Good Plus (VG+)', estimatedValueOverride: 18.75,
+    } });
+    expect(created.status()).toBe(201);
+    const { id } = await created.json();
+    try {
+      await page.goto('/');
+      await page.getByRole('button', { name: 'Catalog', exact: true }).click();
+      await page.getByText(correctionTitle, { exact: true }).click();
+      const detail = page.getByRole('dialog', { name: /Details for Quiet Meridian/ });
+      const dialog = page.getByRole('dialog', { name: 'Change Discogs Release' });
+      const search = page.waitForRequest(r => r.url().includes('/api/discogs/search?'));
+      await detail.getByRole('button', { name: 'Change Discogs Release' }).click();
+      const params = new URL((await search).url()).searchParams;
+      expect(Object.fromEntries(params)).toEqual(lookup === 'barcode'
+        ? { barcode: correctionBarcode }
+        : { artist: 'Quiet Meridian', title: correctionTitle, format: 'CD' });
+      await expect(dialog.getByRole('heading', { name: 'Change Discogs Release' })).toBeVisible();
+      await expect(dialog.locator('.search-panel')).toHaveCount(0);
+      await expect(dialog.getByRole('textbox')).toHaveCount(0);
+      await expect(dialog.getByRole('button', { name: 'Scan Barcode' })).toHaveCount(0);
+      await expect(dialog).toContainText('Current release #900142');
+      await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+      await expect(detail).toContainText('Release #900142');
+      await detail.getByRole('button', { name: 'Change Discogs Release' }).click();
+      await expect(dialog.locator('.result-card')).toHaveCount(2);
+      await dialog.locator('.result-card').filter({ hasText: 'BWA-CD-041' }).click();
+      await expect(dialog.getByRole('button', { name: 'Current release', exact: true })).toBeDisabled();
+      const original = dialog.locator('.result-card').filter({ hasText: 'BWCD-041' });
+      await original.click();
+      await original.getByRole('button', { name: 'Use this release' }).click();
+      await expect(dialog).toBeHidden();
+      await expect(detail).toContainText('Release #900141');
+
+      // Reload to verify the persisted pressing and collector data, independent of the modal's state.
+      await page.reload();
+      await page.getByRole('button', { name: 'Catalog', exact: true }).click();
+      await page.getByText(correctionTitle, { exact: true }).click();
+      await expect(detail).toContainText('Release #900141');
+      await expect(detail).toContainText('BWCD-041');
+      await expect(detail).toContainText('Keep the booklet');
+      await expect(detail).toContainText('$18.75');
+      await expect(detail).toContainText('Very Good Plus (VG+)');
+      await expect(page.getByRole('heading', { name: 'Catalog', exact: true })).toBeVisible();
+    } finally {
+      await request.delete(api + '/api/cds/' + id);
+    }
+  });
+}

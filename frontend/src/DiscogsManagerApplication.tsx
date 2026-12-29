@@ -66,7 +66,7 @@ export function DiscogsManagerApplication() {
   const playback = usePlaybackController(detail, { setItems });
   const { loadDetailImages, openTracklist, openTrackOnYouTube, findYouTubeMatches, chooseYouTubeMatch, findPersonalCopy, playLocalCopy, playAlbum, playNextLocalCopy, playPreviousLocalCopy, savePersonalAlbumFolder, beginManualPersonalAlbumMatch, browsePersonalAlbumFolders, validatePersonalAlbumFolder } = playback;
   const context = useCatalogContextController(search, detail);
-  const editor = useCatalogEditorController({ catalog, detail, search, suggestions: context.discogsSearchSuggestions, pricingSourceId: context.pricingSourceId, setActivePage });
+  const editor = useCatalogEditorController({ catalog, detail, search, suggestions: context.discogsSearchSuggestions, pricingSourceId: context.pricingSourceId });
   const { title,setTitle,artist,setArtist,notes,setNotes,mediaCondition,setMediaCondition,estimatedValue,setEstimatedValueOverride,entryBeingCorrected,catalogSaveAction,catalogSaveError,setCatalogSaveError,handleSave,beginMatchCorrection,cancelMatchCorrection,openEbaySearch,removeCatalogEntry,beginCatalogDetailsEdit,saveCatalogDetails } = editor;
   const { discogsSearchSuggestions,discogsSearchSuggestionsStatus,releaseContext,setReleaseContext,releaseContextStatus,setReleaseContextStatus } = context;
   const [expandedArtistSummary, setExpandedArtistSummary] = useState<string | null>(null);
@@ -138,7 +138,7 @@ export function DiscogsManagerApplication() {
         onScanLibrary={() => void scanMusicLibrary()}
         onSyncDiscogsCollection={() => void startDiscogsCollectionSync()}
       />}
-      {activePage === 'search' ? <SearchPage
+      {(activePage === 'search' || entryBeingCorrected) ? <SearchPage
         controller={search}
         correction={entryBeingCorrected}
         workspaceRef={addCardRef}
@@ -200,7 +200,7 @@ export function DiscogsManagerApplication() {
           }
         }}
       >
-        {viewedEntry ? <CatalogDetailDialog
+        {viewedEntry && !entryBeingCorrected ? <CatalogDetailDialog
           entry={viewedEntry}
           controller={detail}
           mediaConditions={MEDIA_CONDITIONS}

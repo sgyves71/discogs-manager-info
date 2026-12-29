@@ -1,12 +1,11 @@
 import { catalogApi } from '../api/catalog-api';
-import { useEffect, useRef, useState, type Dispatch, type FormEvent, type SetStateAction } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { CatalogController } from './useCatalogController';
 import type { CatalogDetailController, DiscogsSuggestions } from './useCatalogDetailController';
 import type { DiscogsSearchController } from '../../search/controllers/useDiscogsSearchController';
 import type { CdEntry } from '../../../types';
 import { cleanExternalSearchText } from '../../../utils/catalog';
 
-type ActivePage = 'search' | 'catalog' | 'library' | 'statistics';
 type Dependencies = {
   catalog: Pick<CatalogController,
     | 'setItems'
@@ -37,10 +36,9 @@ type Dependencies = {
   >;
   pricingSourceId?: number;
   suggestions: DiscogsSuggestions | null;
-  setActivePage: Dispatch<SetStateAction<ActivePage>>;
 };
 
-export function useCatalogEditorController({ catalog, detail, search, suggestions, pricingSourceId, setActivePage }: Dependencies) {
+export function useCatalogEditorController({ catalog, detail, search, suggestions, pricingSourceId }: Dependencies) {
   const { setItems, setTotal: setCollectionTotal, setRefreshToken: setCollectionRefresh, setStatus: setCollectionStatus } = catalog;
   const { selectedRelease, setSelectedRelease, setResults, setArtist: setSearchArtist, setAlbumTitle: setSearchAlbumTitle, setCatalogNumber: setSearchCatalogNumber, setBarcode: setSearchBarcode, setCatalogInfoStatus: setReleaseCatalogInfoStatus, setStatus, setHasSearched, setCurrentPage } = search;
   const { viewedEntry, setViewedEntry, setEditingCatalogDetails, catalogDetailsForm, setCatalogDetailsForm, setCatalogDetailsStatus } = detail;
@@ -66,6 +64,7 @@ export function useCatalogEditorController({ catalog, detail, search, suggestion
   async function handleSave(event: FormEvent) {
     event.preventDefault();
     if (catalogSaveInFlightRef.current) return;
+    if (entryBeingCorrected && selectedRelease?.id === entryBeingCorrected.discogsId) return;
     if (entryBeingCorrected && !selectedRelease) {
       setStatus('Select the correct Discogs release before applying this correction.');
       return;
@@ -111,6 +110,7 @@ export function useCatalogEditorController({ catalog, detail, search, suggestion
         setSelectedRelease(null);
         setReleaseCatalogInfoStatus('');
         const wasCorrection = Boolean(entryBeingCorrected);
+        if (wasCorrection) setViewedEntry(created);
         setEntryBeingCorrected(null);
         setCollectionRefresh((current) => current + 1);
         setStatus(wasCorrection
@@ -133,25 +133,25 @@ export function useCatalogEditorController({ catalog, detail, search, suggestion
   }
 
   function beginMatchCorrection(item: CdEntry) {
-    setViewedEntry(null);
-    setActivePage('search');
+    setViewedEntry(item);
     setEntryBeingCorrected(item);
+    setCatalogSaveError(null);
     setTitle(item.title);
     setArtist(item.artist);
     setNotes(item.notes || '');
     setMediaCondition(item.mediaCondition || 'Very Good (VG)');
     setEstimatedValueOverride(null);
-    setSearchArtist(item.artist);
-    setSearchAlbumTitle(item.title);
+    const barcode = item.barcode?.trim() ?? '';
+    setSearchBarcode(barcode);
+    setSearchArtist(barcode ? '' : item.artist);
+    setSearchAlbumTitle(barcode ? '' : item.title);
     setSearchCatalogNumber('');
-    setSearchBarcode('');
     setResults([]);
     setSelectedRelease(null);
     setReleaseCatalogInfoStatus('');
     setHasSearched(false);
     setCurrentPage(1);
-    setStatus('Search for the edition you own, compare its country, year, label, catalog number, barcode, and tracklist, then select it and apply the change.');
-    window.setTimeout(() => document.querySelector('.search-workspace')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0);
+    setStatus('');
   }
 
   function cancelMatchCorrection() {
@@ -159,7 +159,11 @@ export function useCatalogEditorController({ catalog, detail, search, suggestion
     setSelectedRelease(null);
     setReleaseCatalogInfoStatus('');
     setResults([]);
-    setStatus('Match correction cancelled.');
+    setSearchArtist('');
+    setSearchAlbumTitle('');
+    setNotes('');
+    setMediaCondition('Very Good (VG)');
+    setStatus('');
   }
 
   function openEbaySearch(item: CdEntry) {

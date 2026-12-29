@@ -18,13 +18,17 @@ type SearchResultsListProps = Pick<ReturnType<typeof import('../../catalog/contr
   discogsSuggestionsStatus: string;
   onSelect: (release: SearchRelease) => void;
   onEditAndAdd: () => void;
+  onApply: import('react').FormEventHandler;
+  correcting: boolean;
+  currentReleaseId?: number | null;
+  saving: boolean;
   formatDiscogsText: (text: string) => string;
 };
 
 export function SearchResultsList({
   pricing, releases, selectedRelease, coverImages, releaseContext, releaseContextStatus, releaseCatalogInfoStatus,
   discogsSuggestions, discogsSuggestionsStatus,
-  onSelect, onEditAndAdd, formatDiscogsText,
+  onSelect, onEditAndAdd, formatDiscogsText, currentReleaseId, correcting, onApply, saving,
 }: SearchResultsListProps) {
   const [expandedId, setExpandedId] = useState<number | null>(null);
   useEffect(() => {
@@ -60,6 +64,7 @@ export function SearchResultsList({
           <span className="result-content">
             {!sharedAlbum && <span className="result-artist">{release.artist || 'Unknown artist'}</span>}
             <strong className="result-title">{sharedAlbum ? release.format : release.title || 'Untitled release'}</strong>
+            {correcting && release.id === currentReleaseId && <span className="result-pricing">Current release</span>}
             <span className="result-meta">
               {release.year ?? 'Year unknown'} &middot; {release.country || 'Country unknown'}
               {release.catalogNumber && <> &middot; {release.catalogNumber}</>}
@@ -95,7 +100,13 @@ export function SearchResultsList({
               {discogsSuggestions && <PriceList suggestions={discogsSuggestions} />}
             </div>
           <div className="release-context-card" aria-live="polite">{releaseContextStatus ? <p>{releaseContextStatus}</p> : null}{releaseContext && releaseContext.descriptionSource !== 'artist' ? <div><strong>{releaseContext.descriptionSource === 'release' ? 'Release Notes' : releaseContext.descriptionSource === 'album' ? 'Album Notes' : 'Discogs Information'}</strong><p>{releaseContext.description ? formatDiscogsText(releaseContext.description) : 'Discogs does not provide release or album notes for this selection.'}</p></div> : null}</div>
-          <button type="button" className="edit-add-button" onClick={onEditAndAdd}>Edit &amp; Add</button>
+          {correcting ? (
+            <form onSubmit={onApply}>
+              <button type="submit" className="edit-add-button" disabled={saving || release.id === currentReleaseId}>
+                {release.id === currentReleaseId ? 'Current release' : 'Use this release'}
+              </button>
+            </form>
+          ) : <button type="button" className="edit-add-button" onClick={onEditAndAdd}>Edit &amp; Add</button>}
         </div>}
       </article>;
     })}

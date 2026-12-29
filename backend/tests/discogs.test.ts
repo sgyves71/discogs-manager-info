@@ -87,6 +87,19 @@ test('searchDiscogsReleases Passes Artist and Album Title as Dedicated Filters',
   assert.ok(requestParams.every((params) => params.q === undefined));
 });
 
+test('A CD-only correction searches Discogs once by artist and release title', async () => {
+  const requests: Record<string, unknown>[] = [];
+  await searchDiscogsReleases('', undefined, async (_url, config) => {
+    requests.push(config?.params as Record<string, unknown>);
+    return { data: { results: [] } } as never;
+  }, 'Riot', 'Thundersteel', undefined, undefined, true, true);
+
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].format, 'CD');
+  assert.equal(requests[0].artist, 'Riot');
+  assert.equal(requests[0].release_title, 'Thundersteel');
+});
+
 test('searchDiscogsReleases Passes Catalog Number and Barcode Filters', async () => {
   const requestParams: Record<string, unknown>[] = [];
 

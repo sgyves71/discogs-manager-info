@@ -34,6 +34,7 @@ export function createReleaseIntegrationsRouter({
     const releaseTitle = String(req.query.title || '').trim();
     const catalogNumber = String(req.query.catno || '').trim();
     const barcode = String(req.query.barcode || '').trim();
+    const cdOnly = req.query.format === 'CD';
 
     if (!query && !artist && !releaseTitle && !catalogNumber && !barcode) {
       res.json([]);
@@ -42,7 +43,7 @@ export function createReleaseIntegrationsRouter({
 
     if (stageDiscogsReader) {
       try {
-        res.json(await stageDiscogsReader.search({ query, artist, releaseTitle, catalogNumber, barcode }));
+        res.json(await stageDiscogsReader.search({ query, artist, releaseTitle, catalogNumber, barcode, cdOnly }));
       } catch {
         res.status(502).json({ error: 'Stage live-read search failed. Check the Discogs credential and service availability.' });
       }
@@ -103,6 +104,8 @@ export function createReleaseIntegrationsRouter({
         releaseTitle,
         catalogNumber,
         barcode,
+        cdOnly,
+        cdOnly,
       );
       res.json(normalized);
     } catch (error) {
