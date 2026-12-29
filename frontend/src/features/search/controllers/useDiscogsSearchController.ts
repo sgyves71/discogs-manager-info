@@ -63,12 +63,13 @@ export function useDiscogsSearchController() {
     }));
   }, [visibleResults]);
 
-  const searchDiscogs = async (scannedBarcode?: string) => {
+  const searchDiscogs = async (scannedBarcode?: string, cdOnly = false) => {
     const values = { artist: artist.trim(), title: albumTitle.trim(), catno: catalogNumber.trim(), barcode: scannedBarcode ?? barcode.trim() };
     if (!Object.values(values).some(Boolean)) return;
     setLoading(true); setHasSearched(true); setCurrentPage(1); setCountryFilter(''); setStatus('Searching Discogs...');
     try {
       const params = new URLSearchParams();
+      if (cdOnly) params.set('format', 'CD');
       Object.entries(values).forEach(([key, value]) => { if (value) params.set(key, value); });
       const response = await releaseSearchApi.search(params);
       const data = await response.json();

@@ -45,10 +45,12 @@ test('Demo 1 finds, adds, edits, and rejects a duplicate release', { tag: '@demo
     await page.getByText(title, { exact: true }).click();
     const detail = page.getByRole('dialog', { name: /^Details for Stage Mock Artist/ });
     await detail.getByRole('button', { name: `Actions for Stage Mock Artist — ${title}`, exact: true }).click();
-    await detail.getByRole('button', { name: 'Edit Catalog Details', exact: true }).click();
+    await detail.getByRole('button', { name: 'Edit Release Data', exact: true }).click();
     await detail.getByLabel('Album Title').fill(revisedTitle);
     await detail.getByLabel('Notes').fill(notes);
+    await detail.getByLabel('Estimated Value').fill('22.50');
     await detail.getByRole('button', { name: 'Save Details', exact: true }).click();
+    await expect(detail).toContainText('$22.50');
     await expect(page.getByRole('heading', { name: `Stage Mock Artist — ${revisedTitle}` })).toBeVisible();
   });
 

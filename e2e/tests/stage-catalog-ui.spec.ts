@@ -212,7 +212,7 @@ test.describe('Stage Catalog User Interface', () => {
     const actions = detail.getByRole('button', { name: 'Actions for Stage Artist — Stage Album' });
     await actions.click();
     await expect(actions).toHaveAttribute('aria-expanded', 'true');
-    await detail.getByRole('button', { name: 'Edit Catalog Details' }).hover();
+    await detail.getByRole('button', { name: 'Edit Release Data' }).hover();
     await expect(actions).toHaveAttribute('aria-expanded', 'true');
     await detail.getByRole('heading', { name: 'Stage Artist — Stage Album' }).hover();
     await expect(actions).toHaveAttribute('aria-expanded', 'false');
@@ -296,7 +296,7 @@ test.describe('Stage Catalog User Interface', () => {
     await page.getByText('Stage Album', { exact: true }).click();
     await page.getByRole('dialog', { name: 'Details for Stage Artist — Stage Album' })
       .getByRole('button', { name: 'Actions for Stage Artist — Stage Album' }).click();
-    await page.getByRole('button', { name: 'Edit Catalog Details', exact: true }).click();
+    await page.getByRole('button', { name: 'Edit Release Data', exact: true }).click();
     const saveButton = page.getByRole('button', { name: 'Save Details', exact: true });
     await saveButton.click();
     await expect(page.locator('.catalog-save-overlay')).toContainText('Updating catalog details');

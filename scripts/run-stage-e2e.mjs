@@ -11,6 +11,7 @@ const filters = {
   '--live-read': ['--config', 'playwright.live.config.ts'],
   '--demo-one': ['stage-demo-one.spec.ts'],
   '--demo-two': ['stage-demo-two.spec.ts'],
+  '--release-correction': ['--grep', '@release-correction'],
   '--ui-smoke': ['navigation.spec.ts'],
   '--api-smoke': ['catalog-api.spec.ts'],
 };

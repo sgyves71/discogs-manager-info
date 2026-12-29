@@ -8,6 +8,7 @@ interface StageDiscogsSearch {
   releaseTitle: string;
   catalogNumber: string;
   barcode: string;
+  cdOnly?: boolean;
 }
 
 export function createStageDiscogsReader(configuredToken?: string) {
@@ -18,8 +19,8 @@ export function createStageDiscogsReader(configuredToken?: string) {
   const { get } = axios.create({ maxRedirects: 0 });
 
   return {
-    async search({ query, artist, releaseTitle, catalogNumber, barcode }: StageDiscogsSearch) {
-      const results = await searchDiscogsReleases(query, token, get, artist, releaseTitle, catalogNumber, barcode, true);
+    async search({ query, artist, releaseTitle, catalogNumber, barcode, cdOnly }: StageDiscogsSearch) {
+      const results = await searchDiscogsReleases(query, token, get, artist, releaseTitle, catalogNumber, barcode, true, cdOnly);
       return results.map((result) => ({ ...result, thumb: null, coverImage: null }));
     },
     priceSuggestions: (id: number) => getDiscogsPriceSuggestions(id, token, get),

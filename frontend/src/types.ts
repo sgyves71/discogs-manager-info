@@ -98,6 +98,7 @@ export type PersonalTrackMatch = {
 };
 
 export type CatalogDetailsForm = {
+  estimatedValue: string;
   title: string;
   artist: string;
   year: string;

@@ -28,20 +28,14 @@ function useReleaseDetails() {
 }
 
 function useCatalogEditing() {
-  const [editingEstimatedValue, setEditingEstimatedValue] = useState(false);
   const [editingCatalogDetails, setEditingCatalogDetails] = useState(false);
   const [catalogDetailsForm, setCatalogDetailsForm] = useState<CatalogDetailsForm | null>(null);
   const [catalogDetailsStatus, setCatalogDetailsStatus] = useState('');
-  const [estimatedValueInput, setEstimatedValueInput] = useState('');
-  const [estimatedValueStatus, setEstimatedValueStatus] = useState('');
 
   return {
-    editingEstimatedValue, setEditingEstimatedValue,
     editingCatalogDetails, setEditingCatalogDetails,
     catalogDetailsForm, setCatalogDetailsForm,
     catalogDetailsStatus, setCatalogDetailsStatus,
-    estimatedValueInput, setEstimatedValueInput,
-    estimatedValueStatus, setEstimatedValueStatus,
   };
 }
 

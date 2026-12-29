@@ -6,7 +6,7 @@ See the [architecture and request-flow diagrams](architecture.md) for the produc
 
 1. In Search & Scan, look up `Stage Mock Artist` and `Mocked CD Album`. Select the original CD and confirm catalog number `MOCK-CD-001`.
 2. Choose **Edit & Add**, then **Add to Catalog**. Expect HTTP 201 and the default VG+ condition. Open Catalog and select the saved album.
-3. In the detail actions, choose **Edit Catalog Details**. Change the title to `Mocked CD Album (corrected)` and enter a note. Save and verify the revised heading.
+3. In the detail actions, choose **Edit Release Data**. Change the title to `Mocked CD Album (corrected)` and enter a note and an estimate. Save and verify the revised heading.
 4. Search for and add the original release again. Expect HTTP 409 and the dialog text “This exact Discogs release is already in your catalog.” Dismiss it with **OK**.
 5. Read the catalog through the API and verify one record with the original local entry ID and Discogs release ID, plus the corrected title and note.
 

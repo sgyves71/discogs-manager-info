@@ -41,6 +41,16 @@ const reviewerPressings: NormalizedDiscogsResult[] = [
     thumb: null, coverImage: null, catalogNumber: 'BWA-CD-014', barcode: reviewerBarcode, lowestPrice: null,
   },
   {
+    id: 900141, artist: 'Quiet Meridian', title: 'Tidal Maps', year: 1994, country: 'US',
+    label: 'Breakwater Records', format: 'CD, Album', uri: '/release/900141',
+    thumb: null, coverImage: null, catalogNumber: 'BWCD-041', barcode: '0200000001049', lowestPrice: null,
+  },
+  {
+    id: 900142, artist: 'Quiet Meridian', title: 'Tidal Maps', year: 2004, country: 'UK',
+    label: 'Breakwater Archive', format: 'CD, Album, Reissue', uri: '/release/900142',
+    thumb: null, coverImage: null, catalogNumber: 'BWA-CD-041', barcode: '0200000001049', lowestPrice: null,
+  },
+  {
     id: 900123, artist: 'Harbor Signals', title: 'Low Tide Sessions', year: 1996, country: 'US',
     label: 'Breakwater Records', format: 'CD, EP', uri: '/release/900123',
     thumb: null, coverImage: null, catalogNumber: 'BWCD-021', barcode: null, lowestPrice: null,

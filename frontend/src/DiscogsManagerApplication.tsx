@@ -13,7 +13,6 @@ import { useCatalogController } from './features/catalog/controllers/useCatalogC
 import { useMusicLibraryController } from './features/library/controllers/useMusicLibraryController';
 import { useDiscogsSearchController } from './features/search/controllers/useDiscogsSearchController';
 import { useCatalogDetailController } from './features/catalog/controllers/useCatalogDetailController';
-import { useCatalogNumberVoice } from './features/search/controllers/useCatalogNumberVoice';
 import { useBarcodeScanner } from './features/search/controllers/useBarcodeScanner';
 import { usePlaybackController } from './features/library/controllers/usePlaybackController';
 import { useCatalogEditorController } from './features/catalog/controllers/useCatalogEditorController';
@@ -30,20 +29,17 @@ export function DiscogsManagerApplication() {
     style: collectionStyle, setStyle: setCollectionStyle, styleOptions: collectionStyleOptions,
     sort: collectionSort, setSort: setCollectionSort, setPage: setCollectionPage,
     total: collectionTotal, setTotal: setCollectionTotal, loading: collectionLoading,
-    status: collectionStatus, setStatus: setCollectionStatus,
+    status: collectionStatus,
     statistics: catalogStatistics, statisticsStatus: catalogStatisticsStatus,
     loadInFlightRef: collectionLoadInFlightRef, hasMoreItems: hasMoreCollectionItems,
   } = catalog;
   const search = useDiscogsSearchController();
   const {
-    setCatalogNumber: setSearchCatalogNumber, setBarcode: setSearchBarcode,
+    setBarcode: setSearchBarcode,
     setHasSearched, setCurrentPage, status,
     catalogInfoStatus: releaseCatalogInfoStatus,
     searchDiscogs, clear: clearSearchState, selectRelease,
   } = search;
-  const { status: catalogVoiceStatus, listening: catalogVoiceListening, start: startCatalogNumberVoiceEntry, stop: stopCatalogNumberVoiceEntry } = useCatalogNumberVoice(activePage === 'search', (value) => {
-    setSearchCatalogNumber(value); setHasSearched(false); setCurrentPage(1);
-  });
   const { open: scannerOpen, captured: scannerCaptured, setOpen: setScannerOpen, status: scannerStatus, setStatus: setScannerStatus, videoRef: scannerVideoRef } = useBarcodeScanner((barcode) => {
     setSearchBarcode(barcode); setHasSearched(false); setCurrentPage(1); void searchDiscogs(barcode);
   });
@@ -67,12 +63,12 @@ export function DiscogsManagerApplication() {
     saveLibrary: saveMusicLibrary, scanLibrary: scanMusicLibrary,
     startDiscogsCollectionSync,
   } = libraryController;
-  const playback = usePlaybackController(detail, { setItems, setCollectionStatus });
-  const { loadDetailImages, openDiscogsRelease, openDiscogsMarketplace, openTracklist, openTrackOnYouTube, findYouTubeMatches, chooseYouTubeMatch, findPersonalCopy, playLocalCopy, playAlbum, playNextLocalCopy, playPreviousLocalCopy, savePersonalAlbumFolder, beginManualPersonalAlbumMatch, browsePersonalAlbumFolders, validatePersonalAlbumFolder } = playback;
+  const playback = usePlaybackController(detail, { setItems });
+  const { loadDetailImages, openTracklist, openTrackOnYouTube, findYouTubeMatches, chooseYouTubeMatch, findPersonalCopy, playLocalCopy, playAlbum, playNextLocalCopy, playPreviousLocalCopy, savePersonalAlbumFolder, beginManualPersonalAlbumMatch, browsePersonalAlbumFolders, validatePersonalAlbumFolder } = playback;
   const context = useCatalogContextController(search, detail);
-  const editor = useCatalogEditorController({ catalog, detail, search, suggestions: context.discogsSearchSuggestions, pricingSourceId: context.pricingSourceId, setActivePage });
-  const { title,setTitle,artist,setArtist,notes,setNotes,mediaCondition,setMediaCondition,estimatedValue,setEstimatedValueOverride,entryBeingCorrected,catalogSaveAction,catalogSaveError,setCatalogSaveError,handleSave,beginMatchCorrection,cancelMatchCorrection,openEbaySearch,removeCatalogEntry,beginEstimatedValueEdit,saveEstimatedValue,beginCatalogDetailsEdit,saveCatalogDetails } = editor;
-  const { discogsSearchSuggestions,discogsSearchSuggestionsStatus,includeDiscogsSuggestions,setIncludeDiscogsSuggestions,releaseContext,setReleaseContext,releaseContextStatus,setReleaseContextStatus } = context;
+  const editor = useCatalogEditorController({ catalog, detail, search, suggestions: context.discogsSearchSuggestions, pricingSourceId: context.pricingSourceId });
+  const { title,setTitle,artist,setArtist,notes,setNotes,mediaCondition,setMediaCondition,estimatedValue,setEstimatedValueOverride,entryBeingCorrected,catalogSaveAction,catalogSaveError,setCatalogSaveError,handleSave,beginMatchCorrection,cancelMatchCorrection,openEbaySearch,removeCatalogEntry,beginCatalogDetailsEdit,saveCatalogDetails } = editor;
+  const { discogsSearchSuggestions,discogsSearchSuggestionsStatus,releaseContext,setReleaseContext,releaseContextStatus,setReleaseContextStatus } = context;
   const [expandedArtistSummary, setExpandedArtistSummary] = useState<string | null>(null);
   const addCardRef = useRef<HTMLDivElement>(null);
   const selectedReleasePanelRef = useRef<HTMLElement>(null);
@@ -84,7 +80,6 @@ export function DiscogsManagerApplication() {
   const handleSearch = searchDiscogs;
 
   function clearSearch() {
-    stopCatalogNumberVoiceEntry();
     clearSearchState();
     setReleaseContext(null);
     setReleaseContextStatus('');
@@ -107,13 +102,15 @@ export function DiscogsManagerApplication() {
       {uiLockMessage ? <div className="catalog-save-overlay" role="status" aria-live="assertive"><div><strong>{uiLockMessage}</strong><span>{uiLockDetail}</span></div></div> : null}
       <aside className="app-nav" aria-label="Application navigation">
         <div className="app-brand">
-          <img src="/disckeeper.png" alt="" width="40" height="40" />
-          <div>DiscKeeper<small>Powered by Discogs data</small></div>
+          <img src="/disckeeper-wordmark.png" alt="DiscKeeper" width="170" height="57" />
+          <small>Powered by Discogs data</small>
         </div>
+        <div className="app-nav-links">
         <button type="button" className={activePage === 'search' ? 'active' : ''} onClick={() => setActivePage('search')}>Search &amp; Scan</button>
         <button type="button" className={activePage === 'catalog' ? 'active' : ''} onClick={() => setActivePage('catalog')}>Catalog</button>
         <button type="button" className={activePage === 'statistics' ? 'active' : ''} onClick={() => setActivePage('statistics')}>Catalog Statistics</button>
         <button type="button" className={activePage === 'library' ? 'active' : ''} onClick={() => setActivePage('library')}>Music Library</button>
+        </div>
       </aside>
       <main className={`app-shell${activePage === 'catalog' ? ' catalog-shell' : ''}`}>
       {activePage === 'statistics' && <CatalogStatisticsPage
@@ -141,19 +138,15 @@ export function DiscogsManagerApplication() {
         onScanLibrary={() => void scanMusicLibrary()}
         onSyncDiscogsCollection={() => void startDiscogsCollectionSync()}
       />}
-      {activePage === 'search' ? <SearchPage
+      {(activePage === 'search' || entryBeingCorrected) ? <SearchPage
         controller={search}
         correction={entryBeingCorrected}
         workspaceRef={addCardRef}
         details={{
           releaseContext, releaseContextStatus, catalogInfoStatus: releaseCatalogInfoStatus,
           pricing: context.pricing,
-          includeSuggestions: includeDiscogsSuggestions, suggestions: discogsSearchSuggestions,
+          suggestions: discogsSearchSuggestions,
           suggestionsStatus: discogsSearchSuggestionsStatus,
-        }}
-        voice={{
-          listening: catalogVoiceListening, status: catalogVoiceStatus,
-          toggle: catalogVoiceListening ? stopCatalogNumberVoiceEntry : startCatalogNumberVoiceEntry,
         }}
         scanner={{
           open: scannerOpen, captured: scannerCaptured, status: scannerStatus, videoRef: scannerVideoRef,
@@ -171,7 +164,6 @@ export function DiscogsManagerApplication() {
         actions={{
           search: () => void handleSearch(), clear: clearSearch,
           select: (release) => void selectSearchResult(release), editAndAdd: openSelectedReleaseEditor,
-          setIncludeSuggestions: setIncludeDiscogsSuggestions,
         }}
       /> : null}
 
@@ -208,7 +200,7 @@ export function DiscogsManagerApplication() {
           }
         }}
       >
-        {viewedEntry ? <CatalogDetailDialog
+        {viewedEntry && !entryBeingCorrected ? <CatalogDetailDialog
           entry={viewedEntry}
           controller={detail}
           mediaConditions={MEDIA_CONDITIONS}
@@ -216,13 +208,10 @@ export function DiscogsManagerApplication() {
           actions={{
             close: () => setViewedEntry(null),
             searchEbay: (entry) => void openEbaySearch(entry),
-            openMarketplace: openDiscogsMarketplace,
-            openRelease: openDiscogsRelease,
             loadImages: () => void loadDetailImages(),
             openTracklist: () => void openTracklist(),
             playAlbum: () => void playAlbum(),
             beginDetailsEdit: beginCatalogDetailsEdit,
-            beginValueEdit: beginEstimatedValueEdit,
             correctMatch: (entry, option) => {
               beginMatchCorrection(entry);
               if (option) {
@@ -235,7 +224,6 @@ export function DiscogsManagerApplication() {
             },
             remove: (entry) => void removeCatalogEntry(entry),
             saveDetails: saveCatalogDetails,
-            saveValue: () => void saveEstimatedValue(),
             expandSummary: setExpandedArtistSummary,
             chooseYouTubeMatch: (track, video) => void chooseYouTubeMatch(track, video),
             playSavedMatch: () => setLocalAudioPlayer(null),

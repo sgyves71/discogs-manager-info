@@ -6,6 +6,21 @@ const isStage = process.env.E2E_STAGE === 'true';
 test.describe('Stage Discogs Mock', () => {
   test.skip(!isStage, 'Discogs mock coverage runs only against the disposable Stage server.');
 
+  test('Mobile search shows the release editor only once matches are available', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    const panel = page.locator('.selected-release-panel');
+    const barcode = page.getByPlaceholder('Barcode', { exact: true });
+    await expect(barcode).toBeVisible();
+    await expect(panel).toBeHidden();
+    await barcode.fill('0200000001018');
+    await expect(panel).toBeHidden();
+    await page.getByRole('button', { name: 'Look Up', exact: true }).click();
+    await expect(page.locator('.result-card')).toHaveCount(2);
+    await expect(panel).toBeVisible();
+    await expect(panel).toContainText('Select a release result');
+  });
+
   test('Returns Stable CD Search and Release Data', async ({ request }) => {
     const search = await request.get(`${apiUrl}/api/discogs/search?artist=Stage%20Mock%20Artist&title=Mocked%20CD%20Album`);
     await expect(search).toBeOK();
@@ -55,9 +70,12 @@ test.describe('Stage Discogs Mock', () => {
     expect(await response.json()).toMatchObject({ coverImage: expect.stringContaining('data:image/svg+xml') });
   });
 
-  test('Offers Voice Entry for a Catalog Number', async ({ page }) => {
+  test('Accepts catalog number text without an in-app speech control', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByRole('button', { name: 'Speak Catalog Number' })).toBeVisible();
+    const field = page.getByLabel('Catalog Number', { exact: true });
+    await field.fill('BWCD-021');
+    await expect(field).toHaveValue('BWCD-021');
+    await expect(page.getByRole('button', { name: /Speak/ })).toHaveCount(0);
   });
 
   test('Searches and Selects a Mock Discogs Release in the User Interface', async ({ page }) => {
@@ -178,14 +196,13 @@ test.describe('Stage Discogs Mock', () => {
     });
 
     await page.goto('/');
-    await page.getByLabel('Include Discogs price suggestions').uncheck();
     await page.getByPlaceholder('Artist').fill('Stage Mock Artist');
     await page.getByPlaceholder('Album Title').fill('Mocked CD Album');
     await page.getByRole('button', { name: 'Look Up', exact: true }).click();
     await page.getByText('Mocked CD Album', { exact: true }).click();
     await expect(page.locator('.result-card.selected')).toContainText('Mock Records');
     expect(ebayRequests).toBe(0);
-    await expect(page.locator('.price-suggestions')).toHaveCount(0);
+    await expect(page.locator('.price-suggestions')).toContainText('No pricing suggestions found');
   });
 
   test('Reuses Loaded Search Release Details When a Card Is Selected Again', async ({ page }) => {

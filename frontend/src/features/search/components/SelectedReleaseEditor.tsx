@@ -17,7 +17,6 @@ type SelectedReleaseEditorProps = {
   estimatedValue: string;
   mediaConditions: string[];
   status: string;
-  correcting: boolean;
   saving: boolean;
   onTitleChange: (value: string) => void;
   onArtistChange: (value: string) => void;
@@ -25,10 +24,9 @@ type SelectedReleaseEditorProps = {
   onMediaConditionChange: (value: string) => void;
   onEstimatedValueChange: (value: string) => void;
   onSave: FormEventHandler<HTMLFormElement>;
-  onCancelCorrection: () => void;
 };
 
-export function SelectedReleaseEditor({ suggestions, panelRef, release, context, title, artist, notes, mediaCondition, estimatedValue, mediaConditions, status, correcting, saving, onTitleChange, onArtistChange, onNotesChange, onMediaConditionChange, onEstimatedValueChange, onSave, onCancelCorrection }: SelectedReleaseEditorProps) {
+export function SelectedReleaseEditor({ suggestions, panelRef, release, context, title, artist, notes, mediaCondition, estimatedValue, mediaConditions, status, saving, onTitleChange, onArtistChange, onNotesChange, onMediaConditionChange, onEstimatedValueChange, onSave }: SelectedReleaseEditorProps) {
   const suggested = suggestions?.find(item => item.condition === mediaCondition);
   return <aside className="card selected-release-panel" ref={panelRef} tabIndex={-1}>
     <h2>Selected release</h2>
@@ -55,8 +53,7 @@ export function SelectedReleaseEditor({ suggestions, panelRef, release, context,
         )}
         <label>Estimated Value</label><input type="number" min="0" step="0.01" value={estimatedValue} onChange={(event) => onEstimatedValueChange(event.target.value)} placeholder="Enter an estimate" />
         {status ? <p className="status">{status}</p> : null}
-        {correcting ? <div className="form-actions"><button type="button" className="secondary-button" onClick={onCancelCorrection}>Cancel Release Change</button></div> : null}
-        <div className="form-actions"><button type="submit" disabled={saving}>{correcting ? 'Apply Release Change' : 'Add to Catalog'}</button></div>
+        <div className="form-actions"><button type="submit" disabled={saving}>Add to Catalog</button></div>
       </form>
     </> : <p className="hint">Select a release result to review it and add it to your catalog.</p>}
   </aside>;

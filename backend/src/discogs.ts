@@ -204,6 +204,7 @@ export async function searchDiscogsReleases(
   catalogNumber?: string,
   barcode?: string,
   requireAllFormats = false,
+  cdOnly = false,
 ): Promise<NormalizedDiscogsResult[]> {
   if (!query.trim() && !artist?.trim() && !releaseTitle?.trim() && !catalogNumber?.trim() && !barcode?.trim()) {
     return [];
@@ -240,6 +241,7 @@ export async function searchDiscogsReleases(
     }
   };
 
+  if (cdOnly) return searchFormat('CD');
   const formatResults = await Promise.all(SEARCH_FORMATS.map(searchFormat));
   return Array.from(new Map(formatResults.flat().map((result) => [result.id, result])).values());
 }

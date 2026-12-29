@@ -5,15 +5,14 @@ import type { CatalogDetailController } from '../controllers/useCatalogDetailCon
 import type { CdEntry, DiscogsReleaseTrack, PersonalTrackMatch, YouTubeVideoMatch } from '../../../types';
 import { formatDiscogsText, formatMusicBrainzGenre, previewDiscogsText, trackKey } from '../../../utils/catalog';
 import { CatalogDetailsEditor } from './CatalogDetailsEditor';
-import { EstimatedValueEditor } from './EstimatedValueEditor';
 import { TracklistDialog } from './TracklistDialog';
 
 type Actions = {
-  close: () => void; searchEbay: (entry: CdEntry) => void; openMarketplace: (entry: CdEntry) => void;
-  openRelease: (entry: CdEntry) => void; loadImages: () => void; openTracklist: () => void;
+  close: () => void; searchEbay: (entry: CdEntry) => void;
+  loadImages: () => void; openTracklist: () => void;
   playAlbum: () => void;
-  beginDetailsEdit: () => void; beginValueEdit: () => void; correctMatch: (entry: CdEntry, option?: Alternative) => void;
-  remove: (entry: CdEntry) => void; saveDetails: FormEventHandler; saveValue: () => void;
+  beginDetailsEdit: () => void; correctMatch: (entry: CdEntry, option?: Alternative) => void;
+  remove: (entry: CdEntry) => void; saveDetails: FormEventHandler;
   expandSummary: (summary: string) => void;
   chooseYouTubeMatch: (track: DiscogsReleaseTrack, video: YouTubeVideoMatch) => void;
   playSavedMatch: () => void; findPersonalCopy: (track: DiscogsReleaseTrack) => void;
@@ -45,11 +44,8 @@ export function CatalogDetailDialog({ entry, controller: c, mediaConditions, sav
           <button type="button" className="detail-action-menu-trigger" aria-label={`Actions for ${entry.artist} — ${entry.title}`} aria-expanded={c.detailActionMenuOpen} title="Catalog actions" onClick={() => c.setDetailActionMenuOpen((open) => !open)}>•••</button>
           {c.detailActionMenuOpen ? <div className="detail-action-menu-items">
             <button type="button" onClick={() => { c.setDetailActionMenuOpen(false); actions.searchEbay(entry); }}>Search eBay</button>
-            <button type="button" className="secondary-button" disabled={!entry.discogsId} onClick={() => { c.setDetailActionMenuOpen(false); actions.openMarketplace(entry); }}>Open Discogs Marketplace</button>
-            <button type="button" className="secondary-button" disabled={!entry.discogsId && !entry.discogsUri} onClick={() => { c.setDetailActionMenuOpen(false); actions.openRelease(entry); }}>Open Discogs Release</button>
             <button type="button" className="secondary-button" disabled={!entry.discogsId} onClick={() => { c.setDetailActionMenuOpen(false); actions.loadImages(); }}>{c.showDetailImages ? 'Hide Release Images' : 'Show All Release Images'}</button>
-            <button type="button" className="secondary-button" onClick={() => { c.setDetailActionMenuOpen(false); actions.beginDetailsEdit(); }}>Edit Catalog Details</button>
-            <button type="button" className="secondary-button" onClick={() => { c.setDetailActionMenuOpen(false); actions.beginValueEdit(); }}>Update Estimated Value</button>
+            <button type="button" className="secondary-button" onClick={() => { c.setDetailActionMenuOpen(false); actions.beginDetailsEdit(); }}>Edit Release Data</button>
             <button type="button" className="secondary-button" onClick={() => { c.setDetailActionMenuOpen(false); actions.correctMatch(entry); }}>Change Discogs Release</button>
             <button type="button" className="danger-button" onClick={() => { c.setDetailActionMenuOpen(false); actions.remove(entry); }}>Remove Entry</button>
           </div> : null}
@@ -61,7 +57,6 @@ export function CatalogDetailDialog({ entry, controller: c, mediaConditions, sav
       <CatalogPricing key={entry.id} entry={entry} onSwitch={option => actions.correctMatch(entry, option)} />
       <div className="detail-section"><strong>Discogs Release Match</strong><p className="hint">Release #{entry.discogsId ?? 'not selected'} controls this tracklist and release-specific metadata.</p><button type="button" className="secondary-button" onClick={() => actions.correctMatch(entry)}>Change Discogs Release</button></div>
       {c.editingCatalogDetails && c.catalogDetailsForm ? <CatalogDetailsEditor value={c.catalogDetailsForm} mediaConditions={mediaConditions} status={c.catalogDetailsStatus} saving={saving} onChange={c.setCatalogDetailsForm} onSave={actions.saveDetails} onCancel={() => { c.setEditingCatalogDetails(false); c.setCatalogDetailsForm(null); c.setCatalogDetailsStatus(''); }} /> : null}
-      {c.editingEstimatedValue ? <EstimatedValueEditor value={c.estimatedValueInput} status={c.estimatedValueStatus} saving={saving} onChange={c.setEstimatedValueInput} onSave={actions.saveValue} onCancel={() => { c.setEditingEstimatedValue(false); c.setEstimatedValueStatus(''); }} /> : null}
       {entry.notes ? <div className="detail-section"><strong>Your Notes</strong><p>{entry.notes}</p></div> : null}
       {c.detailMusicBrainzContext?.artist ? <div className="detail-section"><strong>Artist Details <span className="hint">- MusicBrainz</span></strong><p>{[c.detailMusicBrainzContext.artist.type,c.detailMusicBrainzContext.artist.country,c.detailMusicBrainzContext.artist.beginDate ? `Formed ${c.detailMusicBrainzContext.artist.beginDate}` : null,c.detailMusicBrainzContext.artist.ended && c.detailMusicBrainzContext.artist.endDate ? `Ended ${c.detailMusicBrainzContext.artist.endDate}` : null,c.detailMusicBrainzContext.artist.disambiguation].filter(Boolean).join(' - ')}</p>{c.detailMusicBrainzContext.artist.genres.length ? <p><strong>Genres:</strong> {c.detailMusicBrainzContext.artist.genres.map(formatMusicBrainzGenre).join(', ')}</p> : null}</div> : null}
       {c.detailMusicBrainzContext?.artist?.annotation ? <Summary title="Artist Summary" source="MusicBrainz" text={c.detailMusicBrainzContext.artist.annotation} onExpand={actions.expandSummary} /> : c.detailContext?.artistProfile && c.detailContext.descriptionSource !== 'artist' ? <Summary title="Artist Summary" source="Discogs" text={c.detailContext.artistProfile} onExpand={actions.expandSummary} /> : null}

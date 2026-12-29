@@ -53,11 +53,12 @@ test.describe('Stage Catalog Mutations', () => {
         barcode: null,
         mediaCondition: 'Very Good Plus (VG+)',
         notes: 'Synthetic mutation coverage.',
+        estimatedValue: 22.5,
       },
     });
     await expect(details).toBeOK();
     expect(await details.json()).toMatchObject({
-      artist: 'Stage Test Artist', title: 'Stage Test Album Revised', year: 2000, catalogNumber: 'TEST-002',
+      artist: 'Stage Test Artist', title: 'Stage Test Album Revised', year: 2000, catalogNumber: 'TEST-002', estimatedValue: 22.5, estimatedValueIsManual: true,
     });
 
     const value = await request.patch(`${apiUrl}/api/cds/${entryId}/estimated-value`, { data: { estimatedValue: 22.5 } });
