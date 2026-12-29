@@ -72,7 +72,7 @@ export function DiscogsManagerApplication() {
   const editor = useCatalogEditorController({ catalog, detail, search, setActivePage });
   const { title,setTitle,artist,setArtist,notes,setNotes,mediaCondition,setMediaCondition,estimatedValueOverride,setEstimatedValueOverride,setHasEstimatedValueOverride,entryBeingCorrected,catalogSaveAction,catalogSaveError,setCatalogSaveError,handleSave,beginMatchCorrection,cancelMatchCorrection,openEbaySearch,removeCatalogEntry,beginEstimatedValueEdit,saveEstimatedValue,beginCatalogDetailsEdit,saveCatalogDetails } = editor;
   const context = useCatalogContextController(search, detail);
-  const { ebayListingStats,setEbayListingStats,ebayListingStatus,setEbayListingStatus,includeEbayAuctionValues,setIncludeEbayAuctionValues,discogsSearchMarketStats,discogsSearchMarketStatsStatus,includeDiscogsMarketStats,setIncludeDiscogsMarketStats,releaseContext,setReleaseContext,releaseContextStatus,setReleaseContextStatus } = context;
+  const { ebayListingStats,setEbayListingStats,ebayListingStatus,setEbayListingStatus,includeEbayAuctionValues,setIncludeEbayAuctionValues,discogsSearchSuggestions,discogsSearchSuggestionsStatus,includeDiscogsSuggestions,setIncludeDiscogsSuggestions,releaseContext,setReleaseContext,releaseContextStatus,setReleaseContextStatus } = context;
   const [expandedArtistSummary, setExpandedArtistSummary] = useState<string | null>(null);
   const addCardRef = useRef<HTMLDivElement>(null);
   const selectedReleasePanelRef = useRef<HTMLElement>(null);
@@ -152,8 +152,8 @@ export function DiscogsManagerApplication() {
         workspaceRef={addCardRef}
         details={{
           releaseContext, releaseContextStatus, catalogInfoStatus: releaseCatalogInfoStatus,
-          includeMarketStats: includeDiscogsMarketStats, marketStats: discogsSearchMarketStats,
-          marketStatsStatus: discogsSearchMarketStatsStatus, includeEbay: includeEbayAuctionValues,
+          includeSuggestions: includeDiscogsSuggestions, suggestions: discogsSearchSuggestions,
+          suggestionsStatus: discogsSearchSuggestionsStatus, includeEbay: includeEbayAuctionValues,
           ebayStats: ebayListingStats, ebayStatus: ebayListingStatus,
         }}
         voice={{
@@ -176,7 +176,7 @@ export function DiscogsManagerApplication() {
         actions={{
           search: () => void handleSearch(), clear: clearSearch,
           select: (release) => void selectSearchResult(release), editAndAdd: openSelectedReleaseEditor,
-          setIncludeMarketStats: setIncludeDiscogsMarketStats,
+          setIncludeSuggestions: setIncludeDiscogsSuggestions,
           setIncludeEbay: setIncludeEbayAuctionValues,
         }}
       /> : null}

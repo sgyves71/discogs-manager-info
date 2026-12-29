@@ -1,6 +1,6 @@
 import { catalogContextApi } from '../api/catalog-context-api';
 import { useEffect, useState } from 'react';
-import type { CatalogDetailController, DiscogsMarketStats, DiscogsReleaseContext, EBayActiveListingStats, MusicBrainzCatalogContext } from './useCatalogDetailController';
+import type { CatalogDetailController, DiscogsSuggestions, DiscogsReleaseContext, EBayActiveListingStats, MusicBrainzCatalogContext } from './useCatalogDetailController';
 import type { DiscogsSearchController } from '../../search/controllers/useDiscogsSearchController';
 import type { SavedYouTubeTrackMatch } from '../../../types';
 import { catalogCoverUrl } from '../../../utils/catalog';
@@ -60,9 +60,9 @@ export function useCatalogContextController(
   const [ebayListingStats, setEbayListingStats] = useState<EBayActiveListingStats | null>(null);
   const [ebayListingStatus, setEbayListingStatus] = useState('');
   const [includeEbayAuctionValues, setIncludeEbayAuctionValues] = useState(true);
-  const [discogsSearchMarketStats, setDiscogsSearchMarketStats] = useState<DiscogsMarketStats | null>(null);
-  const [discogsSearchMarketStatsStatus, setDiscogsSearchMarketStatsStatus] = useState('');
-  const [includeDiscogsMarketStats, setIncludeDiscogsMarketStats] = useState(true);
+  const [discogsSearchSuggestions, setDiscogsSearchSuggestions] = useState<DiscogsSuggestions | null>(null);
+  const [discogsSearchSuggestionsStatus, setDiscogsSearchSuggestionsStatus] = useState('');
+  const [includeDiscogsSuggestions, setIncludeDiscogsSuggestions] = useState(true);
   const [releaseContext, setReleaseContext] = useState<DiscogsReleaseContext | null>(null);
   const [releaseContextStatus, setReleaseContextStatus] = useState('');
 
@@ -282,50 +282,48 @@ export function useCatalogContextController(
   }, [includeEbayAuctionValues, selectedRelease]);
 
   useEffect(() => {
-    if (!selectedRelease || !includeDiscogsMarketStats) {
-      setDiscogsSearchMarketStats(null);
-      setDiscogsSearchMarketStatsStatus('');
+    if (!selectedRelease || !includeDiscogsSuggestions) {
+      setDiscogsSearchSuggestions(null);
+      setDiscogsSearchSuggestionsStatus('');
       return;
     }
 
-    const cached = searchReleaseDetailsCache.current.get(selectedRelease.id)?.marketStats;
+    const cached = searchReleaseDetailsCache.current.get(selectedRelease.id)?.suggestions;
     if (cached) {
-      setDiscogsSearchMarketStats(cached.stats);
-      setDiscogsSearchMarketStatsStatus(cached.status);
+      setDiscogsSearchSuggestions(cached.stats);
+      setDiscogsSearchSuggestionsStatus(cached.status);
       return;
     }
 
     let cancelled = false;
-    setDiscogsSearchMarketStats(null);
-    setDiscogsSearchMarketStatsStatus('Loading Discogs market statistics...');
-    void catalogContextApi.marketStats(selectedRelease.id)
+    setDiscogsSearchSuggestions(null);
+    setDiscogsSearchSuggestionsStatus('Loading Discogs price suggestions...');
+    void catalogContextApi.suggestions(selectedRelease.id)
       .then(async (response) => {
-        const data = await response.json() as DiscogsMarketStats & { error?: string };
-        if (!response.ok) throw new Error(data.error || 'Unable to load Discogs market statistics.');
-        return data;
+        const data = await response.json() as { suggestions: DiscogsSuggestions; error?: string };
+        if (!response.ok) throw new Error(data.error || 'Unable to load Discogs price suggestions.');
+        return data.suggestions;
       })
       .then((stats) => {
         if (cancelled) return;
-        const marketStatsStatus = stats.lastSoldAt == null && stats.low == null && stats.median == null && stats.high == null
-          ? 'No sales data was returned.'
-          : '';
+        const suggestionsStatus = stats.length ? '' : 'No price suggestions for this pressing.';
         const existing = searchReleaseDetailsCache.current.get(selectedRelease.id);
-        if (existing) existing.marketStats = { stats, status: marketStatsStatus };
-        else searchReleaseDetailsCache.current.set(selectedRelease.id, { release: selectedRelease, marketStats: { stats, status: marketStatsStatus } });
-        setDiscogsSearchMarketStats(stats);
-        setDiscogsSearchMarketStatsStatus(marketStatsStatus);
+        if (existing) existing.suggestions = { stats, status: suggestionsStatus };
+        else searchReleaseDetailsCache.current.set(selectedRelease.id, { release: selectedRelease, suggestions: { stats, status: suggestionsStatus } });
+        setDiscogsSearchSuggestions(stats);
+        setDiscogsSearchSuggestionsStatus(suggestionsStatus);
       })
       .catch((error: unknown) => {
-        if (!cancelled) setDiscogsSearchMarketStatsStatus(error instanceof Error ? error.message : 'Unable to load Discogs market statistics.');
+        if (!cancelled) setDiscogsSearchSuggestionsStatus(error instanceof Error ? error.message : 'Unable to load Discogs price suggestions.');
       });
     return () => { cancelled = true; };
-  }, [includeDiscogsMarketStats, selectedRelease]);
+  }, [includeDiscogsSuggestions, selectedRelease]);
 
 
   return {
     ebayListingStats,setEbayListingStats,ebayListingStatus,setEbayListingStatus,
-    includeEbayAuctionValues,setIncludeEbayAuctionValues,discogsSearchMarketStats,
-    discogsSearchMarketStatsStatus,includeDiscogsMarketStats,setIncludeDiscogsMarketStats,
+    includeEbayAuctionValues,setIncludeEbayAuctionValues,discogsSearchSuggestions,
+    discogsSearchSuggestionsStatus,includeDiscogsSuggestions,setIncludeDiscogsSuggestions,
     releaseContext,setReleaseContext,releaseContextStatus,setReleaseContextStatus,
   };
 }

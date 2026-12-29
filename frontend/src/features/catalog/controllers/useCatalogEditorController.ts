@@ -52,7 +52,7 @@ export function useCatalogEditorController({ catalog, detail, search, setActiveP
   const [artist, setArtist] = useState('');
   const [notes, setNotes] = useState('');
   const [mediaCondition, setMediaCondition] = useState('Very Good Plus (VG+)');
-  const [estimatedValueOverride, setEstimatedValueOverride] = useState('15.00');
+  const [estimatedValueOverride, setEstimatedValueOverride] = useState('');
   const [hasEstimatedValueOverride, setHasEstimatedValueOverride] = useState(false);
   const [entryBeingCorrected, setEntryBeingCorrected] = useState<CdEntry | null>(null);
   const [catalogSaveAction, setCatalogSaveAction] = useState<string | null>(null);
@@ -97,7 +97,7 @@ export function useCatalogEditorController({ catalog, detail, search, setActiveP
         setArtist('');
         setNotes('');
         setMediaCondition('Very Good Plus (VG+)');
-        setEstimatedValueOverride('15.00');
+        setEstimatedValueOverride('');
         setHasEstimatedValueOverride(false);
         setSearchArtist('');
         setSearchAlbumTitle('');
@@ -136,7 +136,7 @@ export function useCatalogEditorController({ catalog, detail, search, setActiveP
     setArtist(item.artist);
     setNotes(item.notes || '');
     setMediaCondition(item.mediaCondition || 'Very Good Plus (VG+)');
-    setEstimatedValueOverride('15.00');
+    setEstimatedValueOverride('');
     setHasEstimatedValueOverride(false);
     setSearchArtist(item.artist);
     setSearchAlbumTitle(item.title);

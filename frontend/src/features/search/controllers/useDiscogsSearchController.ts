@@ -1,7 +1,7 @@
 import { releaseSearchApi } from '../api/release-search-api';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { DiscogsResult } from '../../../types';
-import type { DiscogsMarketStats, DiscogsReleaseContext, EBayActiveListingStats } from '../../catalog/controllers/useCatalogDetailController';
+import type { DiscogsSuggestions, DiscogsReleaseContext, EBayActiveListingStats } from '../../catalog/controllers/useCatalogDetailController';
 
 const RESULTS_PER_PAGE = 20;
 
@@ -19,7 +19,7 @@ export function useDiscogsSearchController() {
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState('');
   const requestedCoverIds = useRef(new Set<number>());
-  const detailsCache = useRef(new Map<number, { release: DiscogsResult; catalogInfoLoaded?: boolean; context?: DiscogsReleaseContext; ebay?: { stats: EBayActiveListingStats; status: string }; marketStats?: { stats: DiscogsMarketStats; status: string } }>());
+  const detailsCache = useRef(new Map<number, { release: DiscogsResult; catalogInfoLoaded?: boolean; context?: DiscogsReleaseContext; ebay?: { stats: EBayActiveListingStats; status: string }; suggestions?: { stats: DiscogsSuggestions; status: string } }>());
   const [catalogInfoStatus, setCatalogInfoStatus] = useState('');
 
   const summary = useMemo(() => {

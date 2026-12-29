@@ -8,7 +8,7 @@ type SearchScanControlsProps = {
   catalogNumber: string;
   barcode: string;
   loading: boolean;
-  includeDiscogsMarketStats: boolean;
+  includeDiscogsSuggestions: boolean;
   includeEbayAuctionValues: boolean;
   voiceListening: boolean;
   voiceStatus: string;
@@ -19,7 +19,7 @@ type SearchScanControlsProps = {
   onFieldChange: (field: SearchField, value: string) => void;
   onSearch: () => void;
   onClear: () => void;
-  onIncludeDiscogsMarketStatsChange: (enabled: boolean) => void;
+  onIncludeDiscogsSuggestionsChange: (enabled: boolean) => void;
   onIncludeEbayAuctionValuesChange: (enabled: boolean) => void;
   onVoiceToggle: () => void;
   onOpenScanner: () => void;
@@ -27,9 +27,9 @@ type SearchScanControlsProps = {
 };
 
 export function SearchScanControls({
-  artist, albumTitle, catalogNumber, barcode, loading, includeDiscogsMarketStats, includeEbayAuctionValues,
+  artist, albumTitle, catalogNumber, barcode, loading, includeDiscogsSuggestions, includeEbayAuctionValues,
   voiceListening, voiceStatus, scannerOpen, scannerCaptured, scannerStatus, scannerVideoRef, onFieldChange, onSearch, onClear,
-  onIncludeDiscogsMarketStatsChange, onIncludeEbayAuctionValuesChange, onVoiceToggle, onOpenScanner, onCloseScanner,
+  onIncludeDiscogsSuggestionsChange, onIncludeEbayAuctionValuesChange, onVoiceToggle, onOpenScanner, onCloseScanner,
 }: SearchScanControlsProps) {
   const hasSearchCriteria = Boolean(artist.trim() || albumTitle.trim() || catalogNumber.trim() || barcode.trim());
   return <>
@@ -47,7 +47,7 @@ export function SearchScanControls({
       <div className="search-actions">
         <button type="submit" disabled={loading || !hasSearchCriteria}>{loading ? 'Searching...' : 'Look Up'}</button>
         <button type="button" className="secondary-button" onClick={onClear} disabled={loading}>Clear</button>
-        <label className="ebay-search-toggle"><input type="checkbox" checked={includeDiscogsMarketStats} onChange={(event) => onIncludeDiscogsMarketStatsChange(event.target.checked)} /> Include Discogs Market Statistics</label>
+        <label className="ebay-search-toggle"><input type="checkbox" checked={includeDiscogsSuggestions} onChange={(event) => onIncludeDiscogsSuggestionsChange(event.target.checked)} /> Include Discogs price suggestions</label>
         <label className="ebay-search-toggle"><input type="checkbox" checked={includeEbayAuctionValues} onChange={(event) => onIncludeEbayAuctionValuesChange(event.target.checked)} /> Include Current eBay Auction Values</label>
       </div>
       {voiceStatus ? <p className="hint catalog-voice-status" aria-live="polite">{voiceStatus}</p> : null}

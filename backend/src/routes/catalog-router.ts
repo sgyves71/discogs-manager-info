@@ -190,7 +190,7 @@ export function createCatalogRouter(
       && Number.isFinite(estimatedValueOverride)
       && estimatedValueOverride >= 0;
     const normalizedMediaCondition = mediaCondition?.trim() || 'Very Good Plus (VG+)';
-    let estimatedValue: number | null = hasManualEstimatedValue ? estimatedValueOverride : 15;
+    const estimatedValue = hasManualEstimatedValue ? estimatedValueOverride : null;
     let valueLastCheckedAt: Date | null = null;
     let releaseLabel = label?.trim() || null;
     let releaseCatalogNumber = catalogNumber?.trim() || null;
@@ -285,7 +285,7 @@ export function createCatalogRouter(
     const hasManualEstimatedValue = typeof estimatedValueOverride === 'number'
       && Number.isFinite(estimatedValueOverride) && estimatedValueOverride >= 0;
     const normalizedMediaCondition = mediaCondition?.trim() || 'Very Good Plus (VG+)';
-    let estimatedValue: number | null = hasManualEstimatedValue ? estimatedValueOverride : 15;
+    const estimatedValue = hasManualEstimatedValue ? estimatedValueOverride : null;
     let valueLastCheckedAt: Date | null = null;
     let releaseLabel = label?.trim() || null;
     let releaseCatalogNumber = catalogNumber?.trim() || null;
