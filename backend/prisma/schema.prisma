@@ -107,6 +107,7 @@ model PersonalTrackMatch {
 }
 
 model DiscogsPriceSuggestion {
+  sourceDiscogsId Int?
   discogsId Int @id
   currency String?
   mint Float?
