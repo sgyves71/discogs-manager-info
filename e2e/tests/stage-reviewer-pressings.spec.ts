@@ -10,7 +10,7 @@ test('An empty estimate stays null when no pricing source is chosen', async ({ p
   await page.getByRole('button', { name: 'Look Up', exact: true }).click();
   const card = page.locator('.result-card').filter({ hasText: 'BWA-CD-014' });
   await card.click();
-  await expect(card).toContainText('No pricing data for this release');
+  await expect(card).toContainText('No pricing suggestions found');
   await card.getByRole('button', { name: 'Edit & Add' }).click();
   const form = page.locator('#catalog-entry-form');
   await expect(form.locator('input[type=number]')).toHaveValue('');
@@ -170,78 +170,88 @@ test('Finds and saves a CD without a barcode using its catalog number', async ({
   }
 });
 
-test('Uses a similar pressing for pricing without replacing the selected CD', async ({ page, request }) => {
+test('Manual selection dismisses the offer for the search and labels only confirmed misses', async ({ page }) => {
+  await page.route('**/900121/price-suggestions', route => route.fulfill({ json: { suggestions: [] } }));
   await page.goto('/');
   await page.getByPlaceholder('Barcode', { exact: true }).fill(barcode);
-  await page.getByRole('button', { name: 'Look Up', exact: true }).click();
-  const card = page.locator('.result-card').filter({ hasText: 'BWA-CD-014' });
-  await card.click();
-  await expect(card).toContainText('No pricing data for this release');
-  await page.route('**/similar-prices', async route => {
-    await page.waitForTimeout(300);
-    await route.continue();
-  });
-  await card.getByRole('button', { name: /Find similar/ }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'Fetching value estimates' })).toBeVisible();
-  await expect(card).toContainText('9.25');
-  await card.getByRole('button', { name: 'Use prices from #900121' }).click();
-  await card.getByRole('button', { name: 'Edit & Add' }).click();
-  const form = page.locator('#catalog-entry-form');
-  await expect(form.locator('input[type=number]')).toHaveValue('9.25');
-  await expect(form).toContainText('900121');
-  const saved = page.waitForResponse(r => r.url().endsWith('/api/cds') && r.request().method() === 'POST');
-  await form.getByRole('button', { name: 'Add to Catalog' }).click();
-  const response = await saved;
-  expect(response.status()).toBe(201);
-  const entry = await response.json();
-  try {
-    expect(entry).toMatchObject({ discogsId: 900122, estimatedValue: 9.25 });
-    expect(response.request().postDataJSON()).toMatchObject({ pricingSourceId: 900121 });
-  } finally {
-    await request.delete(`${process.env.E2E_API_URL}/api/cds/${entry.id}`);
-  }
+  const search = page.getByRole('button', { name: 'Look Up', exact: true });
+  await search.click();
+  const uk = page.locator('.result-card').filter({ hasText: 'BWA-CD-014' });
+  const us = page.locator('.result-card').filter({ hasText: 'BWCD-014' });
+  await uk.click();
+  await uk.getByRole('button', { name: 'Choose manually' }).click();
+  await us.click();
+  await expect(us).toContainText('No pricing suggestions found');
+  await expect(uk.locator('.result-pricing')).toHaveText('No pricing suggestions');
+  await expect(page.getByRole('button', { name: 'Check remaining pressings' })).toHaveCount(0);
+  await search.click();
+  await uk.click();
+  await expect(uk.getByRole('button', { name: 'Choose manually' })).toBeVisible();
 });
 
-test('Switches to the priced pressing and saves its own release ID', async ({ page, request }) => {
-  await page.goto('/');
-  await page.getByPlaceholder('Barcode', { exact: true }).fill(barcode);
-  await page.getByRole('button', { name: 'Look Up', exact: true }).click();
-  const card = page.locator('.result-card').filter({ hasText: 'BWA-CD-014' });
-  await card.click();
-  await card.getByRole('button', { name: /Find similar/ }).click();
-  await card.getByRole('button', { name: 'Switch to release #900121' }).click();
-  const selected = page.locator('.result-card.selected');
-  await expect(selected).toContainText('BWCD-014');
-  await selected.getByRole('button', { name: 'Edit & Add' }).click();
-  const form = page.locator('#catalog-entry-form');
-  await expect(form.locator('input[type=number]')).toHaveValue('9.25');
-  const saved = page.waitForResponse(r => r.url().endsWith('/api/cds') && r.request().method() === 'POST');
-  await form.getByRole('button', { name: 'Add to Catalog' }).click();
-  const response = await saved;
-  expect(response.status()).toBe(201);
-  const entry = await response.json();
-  try {
-    expect(entry).toMatchObject({ discogsId: 900121, estimatedValue: 9.25 });
-  } finally {
-    await request.delete(`${process.env.E2E_API_URL}/api/cds/${entry.id}`);
-  }
-});
-
-test('Shows saved pricing before expansion and checks only the selected pressing', async ({ page }) => {
-  const priceRequests: string[] = [];
+test('Checks remaining pressings once and shows the VG value on collapsed cards', async ({ page }) => {
+  const calls: string[] = [];
   page.on('request', request => {
-    if (request.url().endsWith('/price-suggestions')) priceRequests.push(request.url());
+    if (request.url().endsWith('/price-suggestions')) calls.push(request.url());
   });
+  await page.goto('/');
+  await page.getByPlaceholder('Barcode', { exact: true }).fill(barcode);
+  await page.getByRole('button', { name: 'Look Up', exact: true }).click();
+  const uk = page.locator('.result-card').filter({ hasText: 'BWA-CD-014' });
+  const us = page.locator('.result-card').filter({ hasText: 'BWCD-014' });
+  await uk.click();
+  await uk.getByRole('button', { name: 'Check remaining pressings' }).click();
+  await expect(page.getByText(/Check complete/)).toBeVisible();
+  await expect(page.locator('.result-summary[aria-expanded="true"]')).toHaveCount(0);
+  await expect(uk.locator('.result-pricing')).toHaveText('No pricing suggestions');
+  await expect(us.locator('.result-pricing')).toHaveText('VG Value: $9.25');
+  await us.click();
+  await expect(us).toContainText('9.25');
+  await expect(uk.locator('.result-pricing')).toHaveText('No pricing suggestions');
+  await page.locator('#catalog-entry-form select').selectOption({ label: 'Very Good Plus (VG+)' });
+  await us.getByRole('button', { expanded: true }).click();
+  await expect(us.locator('.result-pricing')).toHaveText('VG Value: $9.25');
+  expect(calls).toHaveLength(2);
+});
+
+test('A failed batch lookup stays unmarked and can be retried', async ({ page }) => {
+  let calls = 0;
+  await page.route('**/900121/price-suggestions', route => {
+    calls++;
+    return calls < 3 ? route.fulfill({ status: 502, json: { error: 'Unavailable' } }) : route.continue();
+  });
+  await page.goto('/');
+  await page.getByPlaceholder('Barcode', { exact: true }).fill(barcode);
+  await page.getByRole('button', { name: 'Look Up', exact: true }).click();
+  const uk = page.locator('.result-card').filter({ hasText: 'BWA-CD-014' });
+  const us = page.locator('.result-card').filter({ hasText: 'BWCD-014' });
+  await uk.click();
+  await uk.getByRole('button', { name: 'Check remaining pressings' }).click();
+  await expect(page.getByText(/1 failed/)).toBeVisible();
+  await expect(us.locator('.result-pricing')).toHaveCount(0);
+  await us.click();
+  await us.getByRole('button', { name: 'Retry' }).click();
+  await expect(us).toContainText('9.25');
+});
+
+test('A full price check reveals all pages and countries with every card collapsed', async ({ page }) => {
+  await page.route('**/api/discogs/search?**', route => route.fulfill({ json:
+    Array.from({ length: 21 }, (_, index) => ({
+      id: 910000 + index, artist: 'Harbor Signals', title, year: 1990 + index,
+      country: index === 0 ? 'UK' : 'US', catalogNumber: 'CD-' + index,
+    })),
+  }));
+  await page.route('**/price-suggestions', route => route.fulfill({ json: { suggestions: [] } }));
   await page.goto('/');
   await page.getByPlaceholder('Barcode', { exact: true }).fill(barcode);
   await page.getByRole('button', { name: 'Look Up', exact: true }).click();
   const cards = page.locator('.result-card');
-  await expect(cards.filter({ hasText: 'BWA-CD-014' })).toContainText('Prices from a similar pressing');
-  const original = cards.filter({ hasText: 'BWCD-014' });
-  await expect(original).toContainText('Prices saved');
-  expect(priceRequests).toHaveLength(0);
-  await original.click();
-  await expect(original).toContainText('9.25');
-  expect(priceRequests).toHaveLength(1);
-  expect(priceRequests[0]).toContain('/900121/price-suggestions');
+  await expect(cards).toHaveCount(20);
+  await page.getByRole('combobox', { name: 'Filter search results by country' }).selectOption('UK');
+  await cards.first().click();
+  await page.getByRole('button', { name: 'Check remaining pressings' }).click();
+  await expect(page.getByText(/Check complete/)).toBeVisible();
+  await expect(cards).toHaveCount(21);
+  await expect(page.locator('.result-summary[aria-expanded="true"]')).toHaveCount(0);
+  await expect(page.locator('.result-pricing')).toHaveCount(21);
 });

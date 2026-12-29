@@ -10,7 +10,7 @@ Watch the one-minute narrated CD scan and playback demo, then explore the Playwr
 
 DiscKeeper is a local-first application for cataloging a CD collection. It associates physical CDs with specific Discogs releases, supports barcode lookup and catalog corrections, and keeps the collection database and music files on the owner's computer.
 
-**Pricing a pressing.** DiscKeeper shows Discogs selling suggestions by condition. If the selected pressing has no prices, you can compare similar pressings and either keep your release with a labeled pricing source or switch to a different release. The catalog stores the suggestions separately from your estimate. [See the pricing workflow](docs/architecture.md#pricing-a-pressing).
+**Pricing a pressing.** DiscKeeper shows Discogs selling suggestions by condition. If the selected pressing has no prices, you can check other results manually or scan the remaining pressings for prices. The catalog stores the suggestions separately from your estimate. [See the pricing workflow](docs/architecture.md#pricing-a-pressing).
 
 The engineering focus is testing the real application end to end while keeping test data and external services isolated. The application uses React and TypeScript, an Express API, and Prisma with SQLite. Playwright exercises the UI and API against synthetic Stage data.
 

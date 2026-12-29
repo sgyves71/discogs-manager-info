@@ -117,8 +117,8 @@ test.describe('Stage Discogs Mock', () => {
     await page.getByText('Mocked CD Album', { exact: true }).click();
     const selectedResult = page.locator('.result-card.selected');
     await expect(selectedResult).toContainText('Discogs price suggestions unavailable.');
-    await expect(selectedResult).not.toContainText('No pricing data for this release.');
-    await expect(selectedResult.getByRole('button', { name: /Find similar/ })).toHaveCount(0);
+    await expect(selectedResult).not.toContainText('No pricing suggestions found.');
+    await expect(selectedResult.getByRole('button', { name: /Check remaining/ })).toHaveCount(0);
     await expect(selectedResult.getByRole('button', { name: 'Edit & Add', exact: true })).toBeEnabled();
   });
 

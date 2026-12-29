@@ -1,17 +1,13 @@
-import { PriceList, PriceOptions } from '../../catalog/components/PriceOptions';
-import { useState } from 'react';
+import { formatDiscogsMarketPrice } from '../../../utils/catalog';
+import { PriceList } from '../../catalog/components/PriceOptions';
+import { useEffect, useState } from 'react';
 
 import type { DiscogsResult as SearchRelease } from '../../../types';
 
-const savedPricingLabels = {
-  direct: 'Prices saved',
-  similar: 'Prices from a similar pressing',
-  empty: 'No prices at last check',
-};
 type ReleaseContext = { description: string | null; descriptionSource: 'release' | 'album' | 'artist' | null; genre: string | null; style: string | null };
 import type { DiscogsSuggestions } from '../../catalog/controllers/useCatalogDetailController';
 
-type SearchResultsListProps = Pick<ReturnType<typeof import('../../catalog/controllers/useCatalogContextController').useCatalogContextController>, 'pricing' | 'switchPressing' | 'findSimilar' | 'chooseSource'> & {
+type SearchResultsListProps = Pick<ReturnType<typeof import('../../catalog/controllers/useCatalogContextController').useCatalogContextController>, 'pricing'> & {
   releases: SearchRelease[];
   selectedRelease: SearchRelease | null;
   coverImages: Record<number, string | null>;
@@ -24,23 +20,32 @@ type SearchResultsListProps = Pick<ReturnType<typeof import('../../catalog/contr
   onSelect: (release: SearchRelease) => void;
   onEditAndAdd: () => void;
   formatDiscogsText: (text: string) => string;
-  formatPrice: (value: number | null | undefined, currency: string | null | undefined) => string;
 };
 
 export function SearchResultsList({
-  pricing, switchPressing, findSimilar, chooseSource, releases, selectedRelease, coverImages, releaseContext, releaseContextStatus, releaseCatalogInfoStatus,
+  pricing, releases, selectedRelease, coverImages, releaseContext, releaseContextStatus, releaseCatalogInfoStatus,
   includeDiscogsSuggestions, discogsSuggestions, discogsSuggestionsStatus,
   onSelect, onEditAndAdd, formatDiscogsText,
 }: SearchResultsListProps) {
   const [expandedId, setExpandedId] = useState<number | null>(null);
+  useEffect(() => {
+    if (pricing.completed) setExpandedId(null);
+  }, [pricing.completed]);
+
   return <div className="results-list">
+    {includeDiscogsSuggestions && pricing.progress && <p role="status">
+      {pricing.progress}
+      {pricing.scanning && <button type="button" onClick={pricing.stop}>Stop checking</button>}
+    </p>}
     {releases.map((release) => {
+      const vg = pricing.vgPrices.get(release.id);
       const isSelected = selectedRelease?.id === release.id && expandedId === release.id;
       const coverArt = release.coverImage || coverImages[release.id] || release.thumb;
       const detailsId = `release-details-${release.id}`;
       return <article key={release.id} className={`result-card${isSelected ? ' selected' : ''}`}>
         <button type="button" className="result-summary" aria-expanded={isSelected}
           aria-controls={isSelected ? detailsId : undefined}
+          disabled={pricing.scanning}
           onClick={() => {
             setExpandedId(isSelected ? null : release.id);
             if (!isSelected) onSelect(release);
@@ -53,8 +58,11 @@ export function SearchResultsList({
               {release.year ?? 'Year unknown'} &middot; {release.country || 'Country unknown'}
               {release.catalogNumber && <> &middot; {release.catalogNumber}</>}
             </span>
-            {includeDiscogsSuggestions && release.savedPricing && (
-              <span className="result-pricing">{savedPricingLabels[release.savedPricing]}</span>
+            {includeDiscogsSuggestions && !isSelected && vg && (
+              <span className="result-pricing result-vg">VG Value: {formatDiscogsMarketPrice(vg.value, vg.currency)}</span>
+            )}
+            {includeDiscogsSuggestions && !isSelected && pricing.misses.has(release.id) && (
+              <span className="result-pricing">No pricing suggestions</span>
             )}
           </span>
           <span className="result-chevron" aria-hidden="true" />
@@ -72,19 +80,14 @@ export function SearchResultsList({
           {includeDiscogsSuggestions && (
             <div className="price-suggestions" aria-live="polite">
               <strong>Discogs suggested selling prices</strong>
-              {discogsSuggestions?.length === 0 && !pricing?.alternatives.length && (
-                <button type="button" disabled={pricing?.status === 'Fetching value estimates of possible matches...'} onClick={findSimilar}>
-                  Find similar pressings with prices
-                </button>
-              )}
-              {pricing?.status && <p>{pricing.status}</p>}
-              <PriceOptions options={pricing?.alternatives ?? []} selectedId={pricing?.sourceId}
-                onUse={chooseSource} onSwitch={option => {
-                  setExpandedId(option.id);
-                  switchPressing(option);
-                }} />
               {discogsSuggestionsStatus && <div>{discogsSuggestionsStatus}</div>}
-              {!pricing?.sourceId && discogsSuggestions && <PriceList suggestions={discogsSuggestions} />}
+              {pricing.failed && <button type="button" onClick={pricing.retry}>Retry</button>}
+              {pricing.offer && <>
+                <p>Check {pricing.remaining} remaining {pricing.remaining === 1 ? "pressing" : "pressings"}? Discogs limits request speed. This may take about {pricing.remaining * 2} seconds or longer.</p>
+                <button type="button" onClick={pricing.scan}>Check remaining pressings</button>
+                <button type="button" className="secondary-button" onClick={pricing.dismiss}>Choose manually</button>
+              </>}
+              {discogsSuggestions && <PriceList suggestions={discogsSuggestions} />}
             </div>
           )}
           <div className="release-context-card" aria-live="polite">{releaseContextStatus ? <p>{releaseContextStatus}</p> : null}{releaseContext && releaseContext.descriptionSource !== 'artist' ? <div><strong>{releaseContext.descriptionSource === 'release' ? 'Release Notes' : releaseContext.descriptionSource === 'album' ? 'Album Notes' : 'Discogs Information'}</strong><p>{releaseContext.description ? formatDiscogsText(releaseContext.description) : 'Discogs does not provide release or album notes for this selection.'}</p></div> : null}</div>

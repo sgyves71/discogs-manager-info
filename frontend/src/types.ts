@@ -119,7 +119,6 @@ export type CatalogStatistics = {
 };
 
 export type DiscogsResult = {
-  savedPricing?: 'direct' | 'similar' | 'empty';
   id: number;
   title: string;
   artist: string;
