@@ -1339,6 +1339,7 @@ button:focus-visible {
 }
 
 .search-actions {
+  margin-top: 5px;
   display: flex;
   align-items: center;
   flex-wrap: wrap;

@@ -6,6 +6,21 @@ const isStage = process.env.E2E_STAGE === 'true';
 test.describe('Stage Discogs Mock', () => {
   test.skip(!isStage, 'Discogs mock coverage runs only against the disposable Stage server.');
 
+  test('Mobile search shows the release editor only once matches are available', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    const panel = page.locator('.selected-release-panel');
+    const barcode = page.getByPlaceholder('Barcode', { exact: true });
+    await expect(barcode).toBeVisible();
+    await expect(panel).toBeHidden();
+    await barcode.fill('0200000001018');
+    await expect(panel).toBeHidden();
+    await page.getByRole('button', { name: 'Look Up', exact: true }).click();
+    await expect(page.locator('.result-card')).toHaveCount(2);
+    await expect(panel).toBeVisible();
+    await expect(panel).toContainText('Select a release result');
+  });
+
   test('Returns Stable CD Search and Release Data', async ({ request }) => {
     const search = await request.get(`${apiUrl}/api/discogs/search?artist=Stage%20Mock%20Artist&title=Mocked%20CD%20Album`);
     await expect(search).toBeOK();

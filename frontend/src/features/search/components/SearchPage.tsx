@@ -74,7 +74,7 @@ export function SearchPage({ controller: s, correction, workspaceRef, details, s
         <h2>Add a CD</h2>
         {results}
       </section>
-      {editorPanel}
+      {(s.results.length > 0 || s.selectedRelease) && editorPanel}
     </div>
   </>;
 }
