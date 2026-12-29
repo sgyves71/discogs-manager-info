@@ -13,7 +13,6 @@ import { useCatalogController } from './features/catalog/controllers/useCatalogC
 import { useMusicLibraryController } from './features/library/controllers/useMusicLibraryController';
 import { useDiscogsSearchController } from './features/search/controllers/useDiscogsSearchController';
 import { useCatalogDetailController } from './features/catalog/controllers/useCatalogDetailController';
-import { useCatalogNumberVoice } from './features/search/controllers/useCatalogNumberVoice';
 import { useBarcodeScanner } from './features/search/controllers/useBarcodeScanner';
 import { usePlaybackController } from './features/library/controllers/usePlaybackController';
 import { useCatalogEditorController } from './features/catalog/controllers/useCatalogEditorController';
@@ -36,14 +35,11 @@ export function DiscogsManagerApplication() {
   } = catalog;
   const search = useDiscogsSearchController();
   const {
-    setCatalogNumber: setSearchCatalogNumber, setBarcode: setSearchBarcode,
+    setBarcode: setSearchBarcode,
     setHasSearched, setCurrentPage, status,
     catalogInfoStatus: releaseCatalogInfoStatus,
     searchDiscogs, clear: clearSearchState, selectRelease,
   } = search;
-  const { status: catalogVoiceStatus, listening: catalogVoiceListening, start: startCatalogNumberVoiceEntry, stop: stopCatalogNumberVoiceEntry } = useCatalogNumberVoice(activePage === 'search', (value) => {
-    setSearchCatalogNumber(value); setHasSearched(false); setCurrentPage(1);
-  });
   const { open: scannerOpen, captured: scannerCaptured, setOpen: setScannerOpen, status: scannerStatus, setStatus: setScannerStatus, videoRef: scannerVideoRef } = useBarcodeScanner((barcode) => {
     setSearchBarcode(barcode); setHasSearched(false); setCurrentPage(1); void searchDiscogs(barcode);
   });
@@ -84,7 +80,6 @@ export function DiscogsManagerApplication() {
   const handleSearch = searchDiscogs;
 
   function clearSearch() {
-    stopCatalogNumberVoiceEntry();
     clearSearchState();
     setReleaseContext(null);
     setReleaseContextStatus('');
@@ -152,10 +147,6 @@ export function DiscogsManagerApplication() {
           pricing: context.pricing,
           suggestions: discogsSearchSuggestions,
           suggestionsStatus: discogsSearchSuggestionsStatus,
-        }}
-        voice={{
-          listening: catalogVoiceListening, status: catalogVoiceStatus,
-          toggle: catalogVoiceListening ? stopCatalogNumberVoiceEntry : startCatalogNumberVoiceEntry,
         }}
         scanner={{
           open: scannerOpen, captured: scannerCaptured, status: scannerStatus, videoRef: scannerVideoRef,

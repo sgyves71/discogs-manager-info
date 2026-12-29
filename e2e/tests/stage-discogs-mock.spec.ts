@@ -55,9 +55,12 @@ test.describe('Stage Discogs Mock', () => {
     expect(await response.json()).toMatchObject({ coverImage: expect.stringContaining('data:image/svg+xml') });
   });
 
-  test('Offers Voice Entry for a Catalog Number', async ({ page }) => {
+  test('Accepts catalog number text without an in-app speech control', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByRole('button', { name: 'Speak Catalog Number' })).toBeVisible();
+    const field = page.getByLabel('Catalog Number', { exact: true });
+    await field.fill('BWCD-021');
+    await expect(field).toHaveValue('BWCD-021');
+    await expect(page.getByRole('button', { name: /Speak/ })).toHaveCount(0);
   });
 
   test('Searches and Selects a Mock Discogs Release in the User Interface', async ({ page }) => {

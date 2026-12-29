@@ -27,7 +27,7 @@ Views receive typed state and actions. Controllers coordinate API requests. Brow
 - `useReleaseMediaController` owns Discogs images and tracklists plus YouTube discovery and selection.
 - `usePlaybackController` composes release media with local playback and personal-folder workflows. It checks available local matches when the tracklist opens.
 - `useMusicLibraryController` owns library configuration, scanning, polling, and Discogs collection synchronization.
-- `useBarcodeScanner` and `useCatalogNumberVoice` isolate browser-device lifecycles.
+- `useBarcodeScanner` isolates the camera lifecycle.
 
 CatalogPricing loads saved suggestions and offers a later lookup. PriceOptions renders the same candidate choices in search and catalog details.
 

@@ -9,13 +9,12 @@ import { SearchScanControls } from './SearchScanControls';
 import { SelectedReleaseEditor } from './SelectedReleaseEditor';
 
 type Details = Pick<ReturnType<typeof import('../../catalog/controllers/useCatalogContextController').useCatalogContextController>, 'pricing'> & { releaseContext: DiscogsReleaseContext | null; releaseContextStatus: string; catalogInfoStatus: string; suggestions: DiscogsSuggestions | null; suggestionsStatus: string;  };
-type Voice = { listening: boolean; status: string; toggle: () => void };
 type Scanner = { open: boolean; captured: boolean; status: string; videoRef: RefObject<HTMLVideoElement>; openScanner: () => void; closeScanner: () => void };
 type Editor = { panelRef: RefObject<HTMLElement>; title: string; artist: string; notes: string; mediaCondition: string; estimatedValue: string; status: string; saving: boolean; setTitle: (value: string) => void; setArtist: (value: string) => void; setNotes: (value: string) => void; setMediaCondition: (value: string) => void; setEstimatedValue: (value: string) => void; save: FormEventHandler; cancelCorrection: () => void };
 type Actions = { search: () => void; clear: () => void; select: (release: DiscogsResult) => void; editAndAdd: () => void;   };
-type Props = { controller: DiscogsSearchController; correction: CdEntry | null; workspaceRef: RefObject<HTMLDivElement>; details: Details; voice: Voice; scanner: Scanner; editor: Editor; mediaConditions: string[]; actions: Actions };
+type Props = { controller: DiscogsSearchController; correction: CdEntry | null; workspaceRef: RefObject<HTMLDivElement>; details: Details; scanner: Scanner; editor: Editor; mediaConditions: string[]; actions: Actions };
 
-export function SearchPage({ controller: s, correction, workspaceRef, details, voice, scanner, editor, mediaConditions, actions }: Props) {
+export function SearchPage({ controller: s, correction, workspaceRef, details, scanner, editor, mediaConditions, actions }: Props) {
   const showAll = details.pricing.completed;
   const { setCountryFilter, setCurrentPage } = s;
   useEffect(() => {
@@ -39,7 +38,7 @@ export function SearchPage({ controller: s, correction, workspaceRef, details, v
       <section className="card search-panel">
         <h2>{correction ? 'Correct Discogs match' : 'Add a CD'}</h2>
         {correction ? <p className="hint">Correcting <strong>{correction.artist} — {correction.title}</strong>. Your notes and condition are retained; valuation is refreshed or cleared.</p> : null}
-        <SearchScanControls artist={s.artist} albumTitle={s.albumTitle} catalogNumber={s.catalogNumber} barcode={s.barcode} loading={s.loading} voiceListening={voice.listening} voiceStatus={voice.status} scannerOpen={scanner.open} scannerCaptured={scanner.captured} scannerStatus={scanner.status} scannerVideoRef={scanner.videoRef} onFieldChange={changeField} onSearch={actions.search} onClear={actions.clear} onVoiceToggle={voice.toggle} onOpenScanner={scanner.openScanner} onCloseScanner={scanner.closeScanner} />
+        <SearchScanControls artist={s.artist} albumTitle={s.albumTitle} catalogNumber={s.catalogNumber} barcode={s.barcode} loading={s.loading} scannerOpen={scanner.open} scannerCaptured={scanner.captured} scannerStatus={scanner.status} scannerVideoRef={scanner.videoRef} onFieldChange={changeField} onSearch={actions.search} onClear={actions.clear} onOpenScanner={scanner.openScanner} onCloseScanner={scanner.closeScanner} />
         <p className="hint">{s.summary}</p>
         {s.results.length ? <>
           <div className="result-filter"><label>Country<select aria-label="Filter search results by country" value={s.countryFilter} disabled={s.availableCountries.length < 2} onChange={(event) => { s.setCountryFilter(event.target.value); s.setCurrentPage(1); }}><option value="">All countries</option>{s.availableCountries.map((country) => <option key={country} value={country}>{country}</option>)}</select></label></div>

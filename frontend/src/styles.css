@@ -1339,25 +1339,6 @@ button:focus-visible {
   margin: 0;
 }
 
-.catalog-number-voice-input {
-  display: flex;
-  gap: 0.45rem;
-  min-width: 0;
-}
-
-.catalog-number-voice-input input {
-  min-width: 0;
-  flex: 1;
-}
-
-.catalog-voice-button {
-  white-space: nowrap;
-}
-
-.catalog-voice-status {
-  margin: 0.45rem 0 0;
-}
-
 .search-section-divider {
   height: 1px;
   margin: 1.2rem 0;

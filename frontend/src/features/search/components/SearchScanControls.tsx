@@ -8,8 +8,6 @@ type SearchScanControlsProps = {
   catalogNumber: string;
   barcode: string;
   loading: boolean;
-  voiceListening: boolean;
-  voiceStatus: string;
   scannerOpen: boolean;
   scannerCaptured: boolean;
   scannerStatus: string;
@@ -17,15 +15,14 @@ type SearchScanControlsProps = {
   onFieldChange: (field: SearchField, value: string) => void;
   onSearch: () => void;
   onClear: () => void;
-  onVoiceToggle: () => void;
   onOpenScanner: () => void;
   onCloseScanner: () => void;
 };
 
 export function SearchScanControls({
   artist, albumTitle, catalogNumber, barcode, loading,
-  voiceListening, voiceStatus, scannerOpen, scannerCaptured, scannerStatus, scannerVideoRef, onFieldChange, onSearch, onClear,
-  onVoiceToggle, onOpenScanner, onCloseScanner,
+  scannerOpen, scannerCaptured, scannerStatus, scannerVideoRef, onFieldChange, onSearch, onClear,
+  onOpenScanner, onCloseScanner,
 }: SearchScanControlsProps) {
   const hasSearchCriteria = Boolean(artist.trim() || albumTitle.trim() || catalogNumber.trim() || barcode.trim());
   return <>
@@ -48,17 +45,13 @@ export function SearchScanControls({
       <div className="search-input-grid">
         <input value={artist} onChange={(event) => onFieldChange('artist', event.target.value)} placeholder="Artist" />
         <input value={albumTitle} onChange={(event) => onFieldChange('albumTitle', event.target.value)} placeholder="Album Title" />
-        <div className="catalog-number-voice-input">
-          <input value={catalogNumber} onChange={(event) => onFieldChange('catalogNumber', event.target.value)} placeholder="Catalog Number" aria-label="Catalog Number" />
-          <button type="button" className="secondary-button catalog-voice-button" onClick={onVoiceToggle} aria-label={voiceListening ? 'Stop catalog number voice entry' : 'Speak catalog number'} title={voiceListening ? 'Stop listening' : 'Speak catalog number'}>{voiceListening ? 'Stop Listening' : '🎙 Speak'}</button>
-        </div>
+        <input value={catalogNumber} onChange={(event) => onFieldChange('catalogNumber', event.target.value)} placeholder="Catalog Number" aria-label="Catalog Number" />
         <input value={barcode} onChange={(event) => onFieldChange('barcode', event.target.value)} placeholder="Barcode" />
       </div>
       <div className="search-actions">
         <button type="submit" disabled={loading || !hasSearchCriteria}>{loading ? 'Searching...' : 'Look Up'}</button>
         <button type="button" className="secondary-button" onClick={onClear} disabled={loading}>Clear</button>
       </div>
-      {voiceStatus ? <p className="hint catalog-voice-status" aria-live="polite">{voiceStatus}</p> : null}
     </form>
   </>;
 }
