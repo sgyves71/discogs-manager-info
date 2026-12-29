@@ -1526,6 +1526,11 @@ button:disabled {
   font-size: 0.85rem;
 }
 
+.result-pricing {
+  color: #a9ddd9;
+  font-size: 0.8rem;
+}
+
 .result-title {
   font-size: 1.05rem;
   line-height: 1.25;
