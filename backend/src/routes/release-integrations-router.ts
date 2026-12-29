@@ -15,7 +15,7 @@ export function createReleaseIntegrationsRouter({
   prisma, catalogEnrichment, discogsCoverLookup, isStageEnvironment, discogsToken,
   stageDiscogsReader, ebayClientId, ebayClientSecret, ebayMarketplaceId,
 }: {
-  prisma: Pick<PrismaClient, 'cdEntry'>;
+  prisma: Pick<PrismaClient, 'cdEntry' | 'discogsPriceSuggestion'>;
   catalogEnrichment: CatalogEnrichmentService;
   discogsCoverLookup: DiscogsCoverLookupService;
   isStageEnvironment: boolean;
@@ -26,6 +26,23 @@ export function createReleaseIntegrationsRouter({
   ebayMarketplaceId: string;
 }) {
   const router = Router();
+
+  async function withSavedPricing<T extends { id: number }>(results: T[]) {
+    if (!results.length) return results;
+    // One local query for the whole result set. Only expanded cards request live prices.
+    const records = await prisma.discogsPriceSuggestion.findMany({
+      where: { discogsId: { in: results.map(result => result.id) } },
+      select: {
+        discogsId: true, sourceDiscogsId: true, mint: true, nearMint: true, veryGoodPlus: true,
+        veryGood: true, goodPlus: true, good: true, fair: true, poor: true,
+      },
+    });
+    const status = new Map(records.map(({ discogsId, sourceDiscogsId, ...grades }) => [
+      discogsId,
+      Object.values(grades).some(value => value != null) ? (sourceDiscogsId ? 'similar' : 'direct') : 'empty',
+    ]));
+    return results.map(result => ({ ...result, savedPricing: status.get(result.id) }));
+  }
 
   router.get('/api/discogs/search', async (req, res) => {
     const query = String(req.query.q || '').trim();
@@ -41,14 +58,14 @@ export function createReleaseIntegrationsRouter({
 
     if (stageDiscogsReader) {
       try {
-        res.json(await stageDiscogsReader.search({ query, artist, releaseTitle, catalogNumber, barcode }));
+        res.json(await withSavedPricing(await stageDiscogsReader.search({ query, artist, releaseTitle, catalogNumber, barcode })));
       } catch {
         res.status(502).json({ error: 'Stage live-read search failed. Check the Discogs credential and service availability.' });
       }
       return;
     }
     if (isStageEnvironment) {
-      res.json(searchStageDiscogsReleases({ query, artist, title: releaseTitle, catalogNumber, barcode }));
+      res.json(await withSavedPricing(searchStageDiscogsReleases({ query, artist, title: releaseTitle, catalogNumber, barcode })));
       return;
     }
 
@@ -103,7 +120,7 @@ export function createReleaseIntegrationsRouter({
         catalogNumber,
         barcode,
       );
-      res.json(normalized);
+      res.json(await withSavedPricing(normalized));
     } catch (error) {
       console.error(error);
       res.status(502).json({ error: 'Unable to search Discogs right now.' });

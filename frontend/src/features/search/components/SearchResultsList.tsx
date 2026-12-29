@@ -1,7 +1,13 @@
 import { PriceList, PriceOptions } from '../../catalog/components/PriceOptions';
 import { useState } from 'react';
 
-type SearchRelease = { id: number; title: string; artist: string; year: number | null; country: string | null; label: string | null; format: string; thumb: string | null; coverImage: string | null; catalogNumber: string | null; barcode: string | null };
+import type { DiscogsResult as SearchRelease } from '../../../types';
+
+const savedPricingLabels = {
+  direct: 'Prices saved',
+  similar: 'Prices from a similar pressing',
+  empty: 'No prices at last check',
+};
 type ReleaseContext = { description: string | null; descriptionSource: 'release' | 'album' | 'artist' | null; genre: string | null; style: string | null };
 import type { DiscogsSuggestions } from '../../catalog/controllers/useCatalogDetailController';
 
@@ -47,6 +53,9 @@ export function SearchResultsList({
               {release.year ?? 'Year unknown'} &middot; {release.country || 'Country unknown'}
               {release.catalogNumber && <> &middot; {release.catalogNumber}</>}
             </span>
+            {includeDiscogsSuggestions && release.savedPricing && (
+              <span className="result-pricing">{savedPricingLabels[release.savedPricing]}</span>
+            )}
           </span>
           <span className="result-chevron" aria-hidden="true" />
         </button>

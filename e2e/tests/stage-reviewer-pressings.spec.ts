@@ -226,3 +226,22 @@ test('Switches to the priced pressing and saves its own release ID', async ({ pa
     await request.delete(`${process.env.E2E_API_URL}/api/cds/${entry.id}`);
   }
 });
+
+test('Shows saved pricing before expansion and checks only the selected pressing', async ({ page }) => {
+  const priceRequests: string[] = [];
+  page.on('request', request => {
+    if (request.url().endsWith('/price-suggestions')) priceRequests.push(request.url());
+  });
+  await page.goto('/');
+  await page.getByPlaceholder('Barcode', { exact: true }).fill(barcode);
+  await page.getByRole('button', { name: 'Look Up', exact: true }).click();
+  const cards = page.locator('.result-card');
+  await expect(cards.filter({ hasText: 'BWA-CD-014' })).toContainText('Prices from a similar pressing');
+  const original = cards.filter({ hasText: 'BWCD-014' });
+  await expect(original).toContainText('Prices saved');
+  expect(priceRequests).toHaveLength(0);
+  await original.click();
+  await expect(original).toContainText('9.25');
+  expect(priceRequests).toHaveLength(1);
+  expect(priceRequests[0]).toContain('/900121/price-suggestions');
+});
