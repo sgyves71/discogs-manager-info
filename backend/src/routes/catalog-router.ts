@@ -154,6 +154,10 @@ export function createCatalogRouter(
       title?: string; artist?: string; year?: number | null; country?: string | null; label?: string | null;
       format?: string | null; catalogNumber?: string | null; barcode?: string | null; mediaCondition?: string | null; notes?: string | null;
     };
+    const estimatedValue = req.body.estimatedValue;
+    if (estimatedValue != null && (!Number.isFinite(estimatedValue) || estimatedValue < 0)) {
+      return res.status(400).json({ error: 'Provide a non-negative estimate or leave it blank.' });
+    }
     const normalizedTitle = typeof title === 'string' ? cleanDiscogsText(title) : '';
     const normalizedArtist = typeof artist === 'string' ? stripDiscogsArtistDisambiguator(artist) : '';
     const normalizedYear = year == null ? null : Number(year);
@@ -177,6 +181,10 @@ export function createCatalogRouter(
           barcode: nullableText(barcode),
           mediaCondition: nullableText(mediaCondition),
           notes: nullableText(notes),
+          ...(estimatedValue !== undefined ? {
+            estimatedValue, estimatedValueIsManual: estimatedValue !== null,
+            estimatedValueReviewedAt: new Date(), valueLastCheckedAt: null,
+          } : {}),
         },
       });
       res.json(entry);

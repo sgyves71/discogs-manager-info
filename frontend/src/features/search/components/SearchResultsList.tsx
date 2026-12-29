@@ -14,7 +14,6 @@ type SearchResultsListProps = Pick<ReturnType<typeof import('../../catalog/contr
   releaseContext: ReleaseContext | null;
   releaseContextStatus: string;
   releaseCatalogInfoStatus: string;
-  includeDiscogsSuggestions: boolean;
   discogsSuggestions: DiscogsSuggestions | null;
   discogsSuggestionsStatus: string;
   onSelect: (release: SearchRelease) => void;
@@ -24,7 +23,7 @@ type SearchResultsListProps = Pick<ReturnType<typeof import('../../catalog/contr
 
 export function SearchResultsList({
   pricing, releases, selectedRelease, coverImages, releaseContext, releaseContextStatus, releaseCatalogInfoStatus,
-  includeDiscogsSuggestions, discogsSuggestions, discogsSuggestionsStatus,
+  discogsSuggestions, discogsSuggestionsStatus,
   onSelect, onEditAndAdd, formatDiscogsText,
 }: SearchResultsListProps) {
   const [expandedId, setExpandedId] = useState<number | null>(null);
@@ -32,8 +31,15 @@ export function SearchResultsList({
     if (pricing.completed) setExpandedId(null);
   }, [pricing.completed]);
 
+  const album = releases[0];
+  const sharedAlbum = releases.length > 1 && releases.every(release =>
+    release.artist === album.artist && release.title === album.title);
   return <div className="results-list">
-    {includeDiscogsSuggestions && pricing.progress && <p role="status">
+    {sharedAlbum && <header className="result-album">
+      <h2>{album.title}</h2>
+      <span>{album.artist}</span>
+    </header>}
+    {pricing.progress && <p role="status">
       {pricing.progress}
       {pricing.scanning && <button type="button" onClick={pricing.stop}>Stop checking</button>}
     </p>}
@@ -52,16 +58,16 @@ export function SearchResultsList({
           }}>
           {coverArt ? <img className="cover-thumbnail" src={coverArt} alt="" /> : <span className="cover-placeholder" aria-hidden="true">No cover</span>}
           <span className="result-content">
-            <span className="result-artist">{release.artist || 'Unknown artist'}</span>
-            <strong className="result-title">{release.title || 'Untitled release'}</strong>
+            {!sharedAlbum && <span className="result-artist">{release.artist || 'Unknown artist'}</span>}
+            <strong className="result-title">{sharedAlbum ? release.format : release.title || 'Untitled release'}</strong>
             <span className="result-meta">
               {release.year ?? 'Year unknown'} &middot; {release.country || 'Country unknown'}
               {release.catalogNumber && <> &middot; {release.catalogNumber}</>}
             </span>
-            {includeDiscogsSuggestions && !isSelected && vg && (
+            {!isSelected && vg && (
               <span className="result-pricing result-vg">VG Value: {formatDiscogsMarketPrice(vg.value, vg.currency)}</span>
             )}
-            {includeDiscogsSuggestions && !isSelected && pricing.misses.has(release.id) && (
+            {!isSelected && pricing.misses.has(release.id) && (
               <span className="result-pricing">No pricing suggestions</span>
             )}
           </span>
@@ -77,8 +83,7 @@ export function SearchResultsList({
             {releaseContext?.style ? <div><strong>Style:</strong> {releaseContext.style}</div> : null}
           </div>
           {releaseCatalogInfoStatus ? <p className="hint">{releaseCatalogInfoStatus}</p> : null}
-          {includeDiscogsSuggestions && (
-            <div className="price-suggestions" aria-live="polite">
+          <div className="price-suggestions" aria-live="polite">
               <strong>Discogs suggested selling prices</strong>
               {discogsSuggestionsStatus && <div>{discogsSuggestionsStatus}</div>}
               {pricing.failed && <button type="button" onClick={pricing.retry}>Retry</button>}
@@ -89,7 +94,6 @@ export function SearchResultsList({
               </>}
               {discogsSuggestions && <PriceList suggestions={discogsSuggestions} />}
             </div>
-          )}
           <div className="release-context-card" aria-live="polite">{releaseContextStatus ? <p>{releaseContextStatus}</p> : null}{releaseContext && releaseContext.descriptionSource !== 'artist' ? <div><strong>{releaseContext.descriptionSource === 'release' ? 'Release Notes' : releaseContext.descriptionSource === 'album' ? 'Album Notes' : 'Discogs Information'}</strong><p>{releaseContext.description ? formatDiscogsText(releaseContext.description) : 'Discogs does not provide release or album notes for this selection.'}</p></div> : null}</div>
           <button type="button" className="edit-add-button" onClick={onEditAndAdd}>Edit &amp; Add</button>
         </div>}

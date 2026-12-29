@@ -1,9 +1,9 @@
-import type { CdEntry, DiscogsReleaseTrack, YouTubeVideoMatch } from '../../../types';
+import type { DiscogsReleaseTrack, YouTubeVideoMatch } from '../../../types';
 import { releaseMediaApi } from '../api/release-media-api';
 import { trackDurationSeconds, trackKey, youtubeSearchUrl } from '../../../utils/catalog';
 import type { CatalogDetailController } from './useCatalogDetailController';
 
-export function useReleaseMediaController(detail: CatalogDetailController, setCollectionStatus: (value: string) => void) {
+export function useReleaseMediaController(detail: CatalogDetailController) {
   const {
     viewedEntry, showDetailImages, setShowDetailImages, detailImages, setDetailImages, setDetailImagesStatus,
     detailTracks, setDetailTracks, setDetailTracksStatus, setShowTracklist, setYouTubeStatus, setYouTubeCandidates,
@@ -21,16 +21,6 @@ export function useReleaseMediaController(detail: CatalogDetailController, setCo
       setDetailImages(data.images ?? []);
       setDetailImagesStatus(data.images?.length ? '' : 'Discogs does not provide additional images for this release.');
     } catch (error) { setDetailImagesStatus(error instanceof Error ? error.message : 'Unable to load release images.'); }
-  }
-
-  function openDiscogsRelease(item: CdEntry) {
-    const url = item.discogsUri ? `https://www.discogs.com${item.discogsUri}` : item.discogsId ? `https://www.discogs.com/release/${item.discogsId}` : null;
-    if (url) window.open(url, '_blank', 'noopener,noreferrer');
-  }
-
-  function openDiscogsMarketplace(item: CdEntry) {
-    if (!item.discogsId) { setCollectionStatus('This catalog entry does not have a Discogs release to search.'); return; }
-    window.open(`https://www.discogs.com/sell/release/${item.discogsId}`, '_blank', 'noopener,noreferrer');
   }
 
   async function loadReleaseTracks(): Promise<DiscogsReleaseTrack[]> {
@@ -77,5 +67,5 @@ export function useReleaseMediaController(detail: CatalogDetailController, setCo
     } catch (error) { setYouTubeStatus(error instanceof Error ? error.message : 'Unable to save this YouTube match.'); }
   }
 
-  return { loadDetailImages, openDiscogsRelease, openDiscogsMarketplace, loadReleaseTracks, openTracklist, openTrackOnYouTube, findYouTubeMatches, chooseYouTubeMatch };
+  return { loadDetailImages, loadReleaseTracks, openTracklist, openTrackOnYouTube, findYouTubeMatches, chooseYouTubeMatch };
 }

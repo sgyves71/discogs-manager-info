@@ -5,7 +5,7 @@ import { trackKey } from '../../../utils/catalog';
 import { personalMusicApi } from '../api/personal-music-api';
 import { useReleaseMediaController } from '../../catalog/controllers/useReleaseMediaController';
 
-type Dependencies = { setItems: Dispatch<SetStateAction<CdEntry[]>>; setCollectionStatus: (value: string) => void };
+type Dependencies = { setItems: Dispatch<SetStateAction<CdEntry[]>> };
 
 async function requestPersonalLocationSync(entryId: number, tracks: DiscogsReleaseTrack[], availableOnly = false) {
   const playableTracks = tracks.filter((track) => !track.isComposite);
@@ -17,7 +17,7 @@ async function requestPersonalLocationSync(entryId: number, tracks: DiscogsRelea
 }
 
 export function usePlaybackController(detail: CatalogDetailController, dependencies: Dependencies) {
-  const { setItems, setCollectionStatus } = dependencies;
+  const { setItems } = dependencies;
   const {
     viewedEntry, setViewedEntry, detailTracks, setPersonalTrackMatches, setPersonalMusicStatus,
     localAudioPlayer, setLocalAudioPlayer, showTracklist, setPersonalLocationSyncing, setPersonalAlbumMappingStatus,
@@ -26,7 +26,7 @@ export function usePlaybackController(detail: CatalogDetailController, dependenc
     setSelectedPersonalArtistFolderPath, setSelectedPersonalAlbumFolderPath, setPersonalAlbumValidation,
     setPersonalArtistFolders, setPersonalBrowsableAlbumFolders,
   } = detail;
-  const releaseMedia = useReleaseMediaController(detail, setCollectionStatus);
+  const releaseMedia = useReleaseMediaController(detail);
   const { loadReleaseTracks } = releaseMedia;
 
   const markLocalTracksFound = useCallback((entryId: number) => {

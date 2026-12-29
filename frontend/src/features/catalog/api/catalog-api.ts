@@ -31,8 +31,6 @@ export const catalogApi = {
   save: (payload: CatalogSaveBody, id?: number) =>
     fetch(id === undefined ? '/api/cds' : `/api/cds/${id}`, jsonRequest(id === undefined ? 'POST' : 'PATCH', payload)),
   remove: (id: number) => fetch(`/api/cds/${id}`, { method: 'DELETE' }),
-  updateValue: (id: number, estimatedValue: number | null) =>
-    fetch(`/api/cds/${id}/estimated-value`, jsonRequest('PATCH', { estimatedValue })),
-  updateDetails: (id: number, details: Omit<CatalogDetailsForm, 'year'> & { year: number | null }) =>
+  updateDetails: (id: number, details: Omit<CatalogDetailsForm, 'year' | 'estimatedValue'> & { year: number | null; estimatedValue?: number | null }) =>
     fetch(`/api/cds/${id}/details`, jsonRequest('PATCH', details)),
 };

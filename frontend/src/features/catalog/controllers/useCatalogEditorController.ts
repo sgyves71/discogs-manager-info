@@ -17,14 +17,10 @@ type Dependencies = {
   detail: Pick<CatalogDetailController,
     | 'viewedEntry'
     | 'setViewedEntry'
-    | 'setEditingEstimatedValue'
     | 'setEditingCatalogDetails'
     | 'catalogDetailsForm'
     | 'setCatalogDetailsForm'
     | 'setCatalogDetailsStatus'
-    | 'estimatedValueInput'
-    | 'setEstimatedValueInput'
-    | 'setEstimatedValueStatus'
   >;
   search: Pick<DiscogsSearchController,
     | 'selectedRelease'
@@ -47,7 +43,7 @@ type Dependencies = {
 export function useCatalogEditorController({ catalog, detail, search, suggestions, pricingSourceId, setActivePage }: Dependencies) {
   const { setItems, setTotal: setCollectionTotal, setRefreshToken: setCollectionRefresh, setStatus: setCollectionStatus } = catalog;
   const { selectedRelease, setSelectedRelease, setResults, setArtist: setSearchArtist, setAlbumTitle: setSearchAlbumTitle, setCatalogNumber: setSearchCatalogNumber, setBarcode: setSearchBarcode, setCatalogInfoStatus: setReleaseCatalogInfoStatus, setStatus, setHasSearched, setCurrentPage } = search;
-  const { viewedEntry, setViewedEntry, setEditingEstimatedValue, setEditingCatalogDetails, catalogDetailsForm, setCatalogDetailsForm, setCatalogDetailsStatus, estimatedValueInput, setEstimatedValueInput, setEstimatedValueStatus } = detail;
+  const { viewedEntry, setViewedEntry, setEditingCatalogDetails, catalogDetailsForm, setCatalogDetailsForm, setCatalogDetailsStatus } = detail;
   const [title, setTitle] = useState('');
   const [artist, setArtist] = useState('');
   const [notes, setNotes] = useState('');
@@ -199,40 +195,6 @@ export function useCatalogEditorController({ catalog, detail, search, suggestion
     }
   }
 
-  function beginEstimatedValueEdit() {
-    if (!viewedEntry) return;
-    setEstimatedValueInput(viewedEntry.estimatedValue != null ? String(viewedEntry.estimatedValue) : '');
-    setEstimatedValueStatus('');
-    setEditingEstimatedValue(true);
-  }
-
-  async function saveEstimatedValue() {
-    if (!viewedEntry || catalogSaveInFlightRef.current) return;
-    const trimmedValue = estimatedValueInput.trim();
-    const estimatedValue = trimmedValue === '' ? null : Number(trimmedValue);
-    if (estimatedValue !== null && (!Number.isFinite(estimatedValue) || estimatedValue < 0)) {
-      setEstimatedValueStatus('Enter a non-negative dollar amount, or leave the field blank to clear it.');
-      return;
-    }
-    catalogSaveInFlightRef.current = true;
-    setEstimatedValueStatus('Saving estimated value...');
-    setCatalogSaveAction('Updating estimated value…');
-    try {
-      const response = await catalogApi.updateValue(viewedEntry.id, estimatedValue);
-      const updated = await response.json() as CdEntry & { error?: string };
-      if (!response.ok) throw new Error(updated.error || 'Unable to save the estimated value.');
-      setViewedEntry(updated);
-      setItems((current) => current.map((item) => item.id === updated.id ? { ...item, estimatedValue: updated.estimatedValue, estimatedValueIsManual: updated.estimatedValueIsManual, estimatedValueReviewedAt: updated.estimatedValueReviewedAt, valueLastCheckedAt: updated.valueLastCheckedAt } : item));
-      setEditingEstimatedValue(false);
-      setEstimatedValueStatus(updated.estimatedValue != null ? 'Estimated value saved.' : 'Estimated value cleared.');
-    } catch (error) {
-      setEstimatedValueStatus(error instanceof Error ? error.message : 'Unable to save the estimated value.');
-    } finally {
-      catalogSaveInFlightRef.current = false;
-      setCatalogSaveAction(null);
-    }
-  }
-
   function beginCatalogDetailsEdit() {
     if (!viewedEntry) return;
     setCatalogDetailsForm({
@@ -245,6 +207,7 @@ export function useCatalogEditorController({ catalog, detail, search, suggestion
       catalogNumber: viewedEntry.catalogNumber || '',
       barcode: viewedEntry.barcode || '',
       mediaCondition: viewedEntry.mediaCondition || '',
+      estimatedValue: String(viewedEntry.estimatedValue ?? ''),
       notes: viewedEntry.notes || '',
     });
     setCatalogDetailsStatus('');
@@ -263,7 +226,13 @@ export function useCatalogEditorController({ catalog, detail, search, suggestion
     setCatalogDetailsStatus('Saving catalog details...');
     setCatalogSaveAction('Updating catalog details…');
     try {
-      const response = await catalogApi.updateDetails(viewedEntry.id, { ...catalogDetailsForm, year });
+      const raw = catalogDetailsForm.estimatedValue.trim();
+      const estimate = raw === '' ? null : Number(raw);
+      // Only send a changed estimate so ordinary metadata edits preserve its provenance.
+      const response = await catalogApi.updateDetails(viewedEntry.id, {
+        ...catalogDetailsForm, year,
+        estimatedValue: estimate === viewedEntry.estimatedValue ? undefined : estimate,
+      });
       const updated = await response.json() as CdEntry & { error?: string };
       if (!response.ok) throw new Error(updated.error || 'Unable to save catalog details.');
       setViewedEntry(updated);
@@ -286,6 +255,6 @@ export function useCatalogEditorController({ catalog, detail, search, suggestion
     entryBeingCorrected,setEntryBeingCorrected,catalogSaveAction,setCatalogSaveAction,
     catalogSaveError,setCatalogSaveError,catalogSaveInFlightRef,
     handleSave,beginMatchCorrection,cancelMatchCorrection,openEbaySearch,removeCatalogEntry,
-    beginEstimatedValueEdit,saveEstimatedValue,beginCatalogDetailsEdit,saveCatalogDetails,
+    beginCatalogDetailsEdit,saveCatalogDetails,
   };
 }

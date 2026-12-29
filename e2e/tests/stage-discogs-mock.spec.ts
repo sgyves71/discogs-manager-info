@@ -178,14 +178,13 @@ test.describe('Stage Discogs Mock', () => {
     });
 
     await page.goto('/');
-    await page.getByLabel('Include Discogs price suggestions').uncheck();
     await page.getByPlaceholder('Artist').fill('Stage Mock Artist');
     await page.getByPlaceholder('Album Title').fill('Mocked CD Album');
     await page.getByRole('button', { name: 'Look Up', exact: true }).click();
     await page.getByText('Mocked CD Album', { exact: true }).click();
     await expect(page.locator('.result-card.selected')).toContainText('Mock Records');
     expect(ebayRequests).toBe(0);
-    await expect(page.locator('.price-suggestions')).toHaveCount(0);
+    await expect(page.locator('.price-suggestions')).toContainText('No pricing suggestions found');
   });
 
   test('Reuses Loaded Search Release Details When a Card Is Selected Again', async ({ page }) => {

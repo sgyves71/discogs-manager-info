@@ -17,7 +17,7 @@ async function lookup(id: number, signal: AbortSignal): Promise<Prices> {
   };
 }
 
-export function useSearchPricing({ selectedRelease, results, detailsCache, loading }: Search, enabled: boolean) {
+export function useSearchPricing({ selectedRelease, results, detailsCache, loading }: Search) {
   const id = selectedRelease?.id;
   const [dismissed, setDismissed] = useState(false);
   const [scan, setScan] = useState<Scan | null>(null);
@@ -28,16 +28,16 @@ export function useSearchPricing({ selectedRelease, results, detailsCache, loadi
   const cache = detailsCache.current;
 
   useEffect(() => {
-    if (loading || !results.length || !enabled) {
+    if (loading || !results.length) {
       setDismissed(false);
       setScan(null);
       setFailure(undefined);
     }
     return () => { batch.current?.abort(); batch.current = null; };
-  }, [loading, results.length, enabled]);
+  }, [loading, results.length]);
 
   useEffect(() => {
-    if (!enabled || !id || loading || scan?.running || cache.get(id)?.suggestions) return;
+    if (!id || loading || scan?.running || cache.get(id)?.suggestions) return;
     const controller = new AbortController();
     setFailure(undefined);
     void lookup(id, controller.signal).then(prices => {
@@ -51,9 +51,9 @@ export function useSearchPricing({ selectedRelease, results, detailsCache, loadi
       if (!controller.signal.aborted) setFailure({ id, message: error.message });
     });
     return () => controller.abort();
-  }, [id, enabled, loading, retry, scan?.running, cache]);
+  }, [id, loading, retry, scan?.running, cache]);
 
-  const current = enabled && id ? cache.get(id)?.suggestions : undefined;
+  const current = id ? cache.get(id)?.suggestions : undefined;
   const failed = !current && failure?.id === id ? failure : undefined;
   const misses = new Set(results.filter(r => cache.get(r.id)?.suggestions?.stats.length === 0).map(r => r.id));
   const vgPrices = new Map<number, DiscogsSuggestions[number]>();
@@ -107,6 +107,6 @@ export function useSearchPricing({ selectedRelease, results, detailsCache, loadi
     },
     pricingSourceId: current?.pricingSourceId,
     discogsSearchSuggestions: current?.stats ?? null,
-    discogsSearchSuggestionsStatus: current?.status ?? failed?.message ?? (enabled && id ? 'Loading Discogs price suggestions...' : ''),
+    discogsSearchSuggestionsStatus: current?.status ?? failed?.message ?? (id ? 'Loading Discogs price suggestions...' : ''),
   };
 }

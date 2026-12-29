@@ -13,9 +13,8 @@ type ContextDetail = Pick<CatalogDetailController,
     | 'setDetailContext'
     | 'setDetailMusicBrainzContext'
     | 'setDetailStatus'
-    | 'setEditingEstimatedValue'
-    | 'setEstimatedValueInput'
-    | 'setEstimatedValueStatus'
+
+
     | 'setEditingCatalogDetails'
     | 'setCatalogDetailsForm'
     | 'setCatalogDetailsStatus'
@@ -49,7 +48,7 @@ export function useCatalogContextController(
   const { selectedRelease, detailsCache: searchReleaseDetailsCache } = search;
   const {
     viewedEntry, setDetailCoverImage, setDetailContext, setDetailMusicBrainzContext,
-    setDetailStatus, setEditingEstimatedValue, setEstimatedValueInput, setEstimatedValueStatus,
+    setDetailStatus,
     setEditingCatalogDetails, setCatalogDetailsForm, setCatalogDetailsStatus, setDetailImages,
     setDetailImagesStatus, setShowDetailImages, setDetailTracks, setDetailTracksStatus, setShowTracklist,
     setDetailActionMenuOpen, setYouTubeStatus, setYouTubeCandidates, setSavedYouTubeMatches,
@@ -60,7 +59,6 @@ export function useCatalogContextController(
   } = detail;
   // The catalog list may still hold an older snapshot after a background refresh.
   const recentContexts = useRef(new Map<number, { context: DiscogsReleaseContext; checkedAt: number }>());
-  const [includeDiscogsSuggestions, setIncludeDiscogsSuggestions] = useState(true);
   const [releaseContext, setReleaseContext] = useState<DiscogsReleaseContext | null>(null);
   const [releaseContextStatus, setReleaseContextStatus] = useState('');
 
@@ -110,9 +108,8 @@ export function useCatalogContextController(
       setDetailContext(null);
       setDetailMusicBrainzContext(null);
       setDetailStatus('');
-      setEditingEstimatedValue(false);
-      setEstimatedValueInput('');
-      setEstimatedValueStatus('');
+
+
       setEditingCatalogDetails(false);
       setCatalogDetailsForm(null);
       setCatalogDetailsStatus('');
@@ -145,9 +142,8 @@ export function useCatalogContextController(
     setDetailContext(null);
     setDetailMusicBrainzContext(null);
     setDetailStatus('');
-    setEditingEstimatedValue(false);
-    setEstimatedValueInput('');
-    setEstimatedValueStatus('');
+
+
     setEditingCatalogDetails(false);
     setCatalogDetailsForm(null);
     setCatalogDetailsStatus('');
@@ -248,7 +244,7 @@ export function useCatalogContextController(
   }
 
   return {
-    ...useSearchPricing(search, includeDiscogsSuggestions), switchPressing, includeDiscogsSuggestions, setIncludeDiscogsSuggestions,
+    ...useSearchPricing(search), switchPressing,
     releaseContext,setReleaseContext,releaseContextStatus,setReleaseContextStatus,
   };
 }

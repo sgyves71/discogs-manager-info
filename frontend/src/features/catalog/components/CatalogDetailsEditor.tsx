@@ -17,7 +17,7 @@ export function CatalogDetailsEditor({ value, mediaConditions, status, saving, o
   };
 
   return <form className="detail-section catalog-details-editor" onSubmit={onSave}>
-    <strong>Edit Catalog Details</strong>
+    <strong>Edit Release Data</strong>
     <div className="catalog-details-fields">
       <label>Artist<input value={value.artist} onChange={(event) => setField('artist', event.target.value)} /></label>
       <label>Album Title<input value={value.title} onChange={(event) => setField('title', event.target.value)} /></label>
@@ -28,6 +28,8 @@ export function CatalogDetailsEditor({ value, mediaConditions, status, saving, o
       <label>Catalog Number<input value={value.catalogNumber} onChange={(event) => setField('catalogNumber', event.target.value)} /></label>
       <label>Barcode<input value={value.barcode} onChange={(event) => setField('barcode', event.target.value)} /></label>
       <label>Media Condition<select value={value.mediaCondition} onChange={(event) => setField('mediaCondition', event.target.value)}><option value="">Not specified</option>{mediaConditions.map((condition) => <option key={condition} value={condition}>{condition}</option>)}</select></label>
+      <label>Estimated Value<input type="number" min="0" step="0.01" placeholder="Leave blank to clear"
+        value={value.estimatedValue} onChange={event => setField('estimatedValue', event.target.value)} /></label>
     </div>
     <label>Notes<textarea value={value.notes} onChange={(event) => setField('notes', event.target.value)} /></label>
     <div className="form-actions"><button type="submit" disabled={saving}>Save Details</button><button type="button" className="secondary-button" disabled={saving} onClick={onCancel}>Cancel</button></div>
