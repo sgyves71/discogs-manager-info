@@ -1,5 +1,5 @@
 import { catalogContextApi } from '../api/catalog-context-api';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { CatalogDetailController, DiscogsSuggestions, DiscogsReleaseContext, MusicBrainzCatalogContext } from './useCatalogDetailController';
 import type { DiscogsSearchController } from '../../search/controllers/useDiscogsSearchController';
 import type { DiscogsResult, SavedYouTubeTrackMatch } from '../../../types';
@@ -59,6 +59,8 @@ export function useCatalogContextController(
     setSelectedPersonalArtistFolderPath, setSelectedPersonalAlbumFolderPath, setPersonalAlbumValidation,
     setPersonalAlbumMappingStatus, setAlbumPlaybackNotFound,
   } = detail;
+  // The catalog list may still hold an older snapshot after a background refresh.
+  const recentContexts = useRef(new Map<number, { context: DiscogsReleaseContext; checkedAt: number }>());
   const [similar, setSimilar] = useState<SimilarPrices | null>(null);
   const [discogsSearchSuggestions, setDiscogsSearchSuggestions] = useState<DiscogsSuggestions | null>(null);
   const [discogsSearchSuggestionsStatus, setDiscogsSearchSuggestionsStatus] = useState('');
@@ -146,7 +148,7 @@ export function useCatalogContextController(
     setDetailCoverImage(null);
     setDetailContext(null);
     setDetailMusicBrainzContext(null);
-    setDetailStatus('Loading live Discogs, MusicBrainz, and eBay details...');
+    setDetailStatus('');
     setEditingEstimatedValue(false);
     setEstimatedValueInput('');
     setEstimatedValueStatus('');
@@ -175,7 +177,15 @@ export function useCatalogContextController(
     setAlbumPlaybackNotFound(false);
 
     const lookups: Promise<void>[] = [];
-    if (viewedEntry.artistSummary || viewedEntry.discogsNotes) {
+    const savedAt = Date.parse(viewedEntry.discogsContextUpdatedAt ?? '');
+    const recent = viewedEntry.discogsId ? recentContexts.current.get(viewedEntry.discogsId) : undefined;
+    const useRecent = recent && !(savedAt >= recent.checkedAt);
+    const checkedAt = useRecent ? recent.checkedAt : savedAt;
+    const age = Date.now() - checkedAt;
+    const fresh = age >= 0 && age < 24 * 60 * 60 * 1000;
+    if (useRecent) {
+      setDetailContext(recent.context);
+    } else if (viewedEntry.artistSummary || viewedEntry.discogsNotes) {
       setDetailContext({
         artistProfile: viewedEntry.artistSummary ?? null,
         description: viewedEntry.discogsNotes ?? null,
@@ -188,12 +198,22 @@ export function useCatalogContextController(
       setDetailCoverImage(catalogCoverUrl(viewedEntry));
     }
     if (viewedEntry.discogsId) {
-      lookups.push(
-        catalogContextApi.discogs(viewedEntry.discogsId, viewedEntry.id)
-          .then((response) => response.json() as Promise<DiscogsReleaseContext>)
-          .then((data) => { if (!cancelled) setDetailContext(data); })
-          .catch(() => undefined),
-      );
+      const releaseId = viewedEntry.discogsId;
+      if (!fresh) {
+        setDetailStatus('Refreshing Discogs details...');
+        lookups.push(
+          catalogContextApi.discogs(releaseId, viewedEntry.id)
+            .then(async response => {
+              if (!response.ok) throw new Error('Discogs context unavailable');
+              const data = await response.json() as DiscogsReleaseContext & { checkedAt: string };
+              const timestamp = Date.parse(data.checkedAt);
+              if (Number.isFinite(timestamp)) recentContexts.current.set(releaseId, { context: data, checkedAt: timestamp });
+              if (!cancelled) setDetailContext(data);
+            })
+            .catch(() => undefined)
+            .finally(() => { if (!cancelled) setDetailStatus(''); }),
+        );
+      }
       if (!viewedEntry.hasCover) {
         lookups.push(
           catalogContextApi.cover(viewedEntry.discogsId)
@@ -210,9 +230,7 @@ export function useCatalogContextController(
         .catch(() => undefined),
     );
 
-    void Promise.allSettled(lookups).then(() => {
-      if (!cancelled) setDetailStatus('');
-    });
+    void Promise.allSettled(lookups);
     return () => { cancelled = true; };
   }, [viewedEntry]);
 
