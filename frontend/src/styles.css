@@ -1,12 +1,31 @@
+@font-face {
+  font-family: Geist;
+  src: url('@fontsource-variable/geist/files/geist-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+button, input, select, textarea {
+  font-family: inherit;
+}
+
+h1, h2, h3 {
+  letter-spacing: -0.025em;
+}
+
+.result-pricing, .price-suggestions, .detail-grid, .catalog-statistic-card {
+  font-variant-numeric: tabular-nums;
+}
+
 :root {
-  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: Geist, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   color: #f6fafb;
-  background: #101d23;
+  background: #191b1e;
 }
 
 body {
   margin: 0;
-  background: #101d23;
+  background: #191b1e;
   min-height: 100vh;
 }
 
@@ -68,7 +87,7 @@ body {
   height: 100vh;
   padding: 1.5rem 1rem;
   border-right: 1px solid #48515a;
-  background: #101d23;
+  background: #191b1e;
   box-shadow: 8px 0 24px rgba(0, 0, 0, 0.16);
 }
 
@@ -84,14 +103,14 @@ body {
   flex-direction: column;
   align-items: flex-start;
   margin: 0 0 1.2rem;
-  color: #83f3e8;
+  color: #99d6ff;
   font-size: 1.05rem;
   font-weight: 750;
   letter-spacing: 0.04em;
 }
 
 .app-brand img {
-  filter: brightness(0) invert(88%) sepia(18%) saturate(790%) hue-rotate(115deg);
+  filter: brightness(0) invert(92%);
 }
 
 .app-brand small {
@@ -113,10 +132,10 @@ body {
 
 .app-nav button:hover:not(:disabled),
 .app-nav button.active {
-  border-color: #3d726f;
-  background: linear-gradient(180deg, #2b5359, #16373e);
+  border-color: #446b94;
+  background: linear-gradient(180deg, #28476c, #172f50);
   border-radius: 999px;
-  color: #83f3e8;
+  color: #99d6ff;
   box-shadow: inset 0 1px rgba(255, 255, 255, 0.12);
 }
 
@@ -128,8 +147,8 @@ h3 {
 }
 
 .card {
-  background: linear-gradient(145deg, #1b2e36, #14242c);
-  border: 1px solid #334950;
+  background: linear-gradient(145deg, #292c30, #222529);
+  border: 1px solid #3c4145;
   border-radius: 12px;
   padding: 1rem 1.25rem;
   margin-bottom: 1rem;
@@ -150,8 +169,8 @@ select {
   margin-bottom: 0.75rem;
   padding: 0.75rem;
   border-radius: 8px;
-  border: 1px solid #46616a;
-  background: #101d23;
+  border: 1px solid #505860;
+  background: #16181b;
   box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.42);
   color: #f4f7fa;
 }
@@ -163,16 +182,16 @@ textarea {
 
 button {
   padding: 0.75rem 1rem;
-  border: 1px solid #5ddcd1;
+  border: 1px solid #99d6ff;
   border-radius: 8px;
-  background: #195553;
+  background: #223f64;
   box-shadow: inset 0 1px rgba(255, 255, 255, 0.25), 0 3px 8px rgba(0, 0, 0, 0.24);
   color: #f4fffe;
   cursor: pointer;
 }
 
 button:hover:not(:disabled) {
-  background: #245c5d;
+  background: #294d75;
 }
 
 button:disabled {
@@ -193,35 +212,35 @@ button:disabled {
 
 .secondary-button {
   color: #e6f5f5;
-  border-color: #46616a;
-  background: #273e48;
+  border-color: #505860;
+  background: #2c3035;
 }
 
 .secondary-button:hover:not(:disabled) {
-  background: #38545c;
+  background: #324d70;
 }
 
 /* Rounded glass controls keep a solid base for legibility on dark panels. */
 button:where(:not(.result-summary, .danger-button, .secondary-button, .track-options-trigger, .row-menu-trigger, .detail-action-menu-trigger, .dialog-close-button, .app-nav button, .track-options-items button)) {
   border-radius: 999px;
-  border: 1px solid #81e9df;
+  border: 1px solid #99d6ff;
   color: #f4fffe;
   background:
-    radial-gradient(ellipse at 80% 0%, #cafffc80, transparent 32%),
-    linear-gradient(180deg, #33827e 0%, #195553 12%, #123b40 48%, #16565a 76%, #5ddcd1 100%);
-  box-shadow: inset 0 2px 2px #e4fffb99, inset 0 0 0 3px #83f3e834,
-    inset 0 -4px 6px #5ddcd190, 0 3px 0 #0c5457, 0 6px 0 #092e34,
-    0 9px 12px #0008, 0 8px 15px #40ded52e;
+    radial-gradient(ellipse at 80% 0%, #d6eeff80, transparent 32%),
+    linear-gradient(175deg, #416c97, #172f50 22%, #172f50 70%, #416c97);
+  box-shadow: inset 0 2px 2px #e4f5ff99, inset 0 0 0 3px #99d6ff34,
+    inset 0 -4px 6px #79bfff70, 0 3px 0 #1c456c, 0 6px 0 #0a1829,
+    0 9px 12px #0008, 0 8px 15px #5faeff2e;
   font-weight: 600;
   transition: filter 120ms, box-shadow 120ms, transform 120ms;
 }
 
 button.secondary-button, .collection-view-toggle button.secondary-button {
   border-radius: 999px;
-  background: linear-gradient(180deg, #43616b, #263d47 50%, #203740 78%, #33535b);
-  border-color: #65858b;
-  box-shadow: inset 0 2px 2px #ffffff55, inset 0 -3px 5px #74b8c14a,
-    0 3px 0 #1a333b, 0 5px 0 #0c2027, 0 8px 12px #0007;
+  background: linear-gradient(180deg, #3c5573, #23344e 50%, #192b41 78%, #344f70);
+  border-color: #607c9a;
+  box-shadow: inset 0 2px 2px #ffffff55, inset 0 -3px 5px #7eb5ea4a,
+    0 3px 0 #15263a, 0 5px 0 #091422, 0 8px 12px #0007;
 }
 
 button:hover:not(:disabled):not(.result-summary, .app-nav button) {
@@ -234,7 +253,7 @@ button:not(:disabled):active:not(.result-summary, .app-nav button) {
 }
 
 button:focus-visible {
-  outline: 2px solid #a6fff6;
+  outline: 2px solid #c2e6ff;
   outline-offset: 3px;
 }
 
@@ -247,18 +266,18 @@ button:focus-visible {
   padding: 0.45rem 0.7rem;
   border: 1px solid #4e5964;
   border-radius: 7px;
-  background: linear-gradient(145deg, #233941, #16272f);
-  box-shadow: inset 0 1px #b8fff51c, 0 3px 0 #0b1b22, 0 7px 12px #0004;
+  background: linear-gradient(145deg, #2c3035, #222529);
+  box-shadow: inset 0 1px #b8deff1c, 0 3px 0 #101215, 0 7px 12px #0004;
   cursor: pointer;
 }
 
 .collection-item:hover {
   border-color: #7199b3;
-  background: linear-gradient(145deg, #29434a, #1b343b);
+  background: linear-gradient(145deg, #363b41, #1c3551);
 }
 
 .collection-item:focus-visible {
-  outline: 2px solid #83f3e8;
+  outline: 2px solid #99d6ff;
   outline-offset: 2px;
 }
 
@@ -348,7 +367,7 @@ button:focus-visible {
 }
 
 .collection-view-toggle .is-active {
-  border-color: #81e9df;
+  border-color: #99d6ff;
 }
 
 .catalog-cover-grid {
@@ -364,7 +383,7 @@ button:focus-visible {
   min-width: 0;
   border: 1px solid #4e5964;
   border-radius: 9px;
-  background: linear-gradient(145deg, #233941, #16272f);
+  background: linear-gradient(145deg, #2c3035, #222529);
   box-shadow: inset 0 1px rgba(255, 255, 255, 0.035), 0 3px 8px rgba(0, 0, 0, 0.13);
   cursor: pointer;
   overflow: visible;
@@ -372,16 +391,16 @@ button:focus-visible {
 
 .catalog-cover-grid-item:hover {
   border-color: #7199b3;
-  background: linear-gradient(145deg, #29434a, #1b343b);
+  background: linear-gradient(145deg, #363b41, #1c3551);
 }
 
 .catalog-cover-grid-item[aria-pressed="true"] {
-  outline: 2px solid #38d4b8;
+  outline: 2px solid #99d6ff;
   outline-offset: 3px;
 }
 
 .catalog-cover-grid-item:focus-visible {
-  outline: 2px solid #83f3e8;
+  outline: 2px solid #99d6ff;
   outline-offset: 2px;
 }
 
@@ -478,7 +497,7 @@ button:focus-visible {
   padding: 0;
   border: 1px solid #64717c;
   border-radius: 7px;
-  background: linear-gradient(180deg, #43616b, #203740);
+  background: linear-gradient(180deg, #3c5573, #192b41);
   color: #e8edf2;
   cursor: pointer;
   font-size: 0;
@@ -486,8 +505,8 @@ button:focus-visible {
 }
 
 .row-menu-trigger[aria-expanded='true'] {
-  border-color: #83f3e8;
-  background: #245c5d;
+  border-color: #99d6ff;
+  background: #294d75;
 }
 
 .row-menu-items {
@@ -501,7 +520,7 @@ button:focus-visible {
   padding: 0.55rem;
   border: 1px solid #62717c;
   border-radius: 8px;
-  background: #1b2c34;
+  background: #24272b;
   box-shadow: 0 12px 24px rgba(0, 0, 0, 0.35);
 }
 
@@ -552,9 +571,9 @@ button:focus-visible {
   max-height: min(86vh, 900px);
   overflow: auto;
   padding: 1.25rem;
-  border: 1px solid #47777b;
+  border: 1px solid #515961;
   border-radius: 10px;
-  background: linear-gradient(135deg, #223942, #14262e);
+  background: linear-gradient(135deg, #2b2f33, #202327);
   box-shadow: inset 0 1px rgba(255, 255, 255, 0.05), 0 10px 24px rgba(0, 0, 0, 0.22);
 }
 
@@ -635,7 +654,7 @@ button:focus-visible {
   height: 164px;
   border-radius: 8px;
   border: 1px solid #7b8792;
-  background: #101d23;
+  background: #191b1e;
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.42);
   object-fit: cover;
 }
@@ -714,7 +733,7 @@ button:focus-visible {
   padding: 0;
   border: 1px solid #64717c;
   border-radius: 8px;
-  background: linear-gradient(180deg, #43616b, #203740);
+  background: linear-gradient(180deg, #3c5573, #192b41);
   color: #e8edf2;
   cursor: pointer;
   font-size: 1rem;
@@ -722,8 +741,8 @@ button:focus-visible {
 }
 
 .detail-quick-action:hover:not(:disabled) {
-  border-color: #83f3e8;
-  background: #245c5d;
+  border-color: #99d6ff;
+  background: #294d75;
 }
 
 .detail-action-menu-trigger {
@@ -734,7 +753,7 @@ button:focus-visible {
   padding: 0;
   border: 1px solid #64717c;
   border-radius: 8px;
-  background: linear-gradient(180deg, #43616b, #203740);
+  background: linear-gradient(180deg, #3c5573, #192b41);
   color: #e8edf2;
   cursor: pointer;
   font-size: 0;
@@ -742,8 +761,8 @@ button:focus-visible {
 }
 
 .detail-action-menu-trigger[aria-expanded='true'] {
-  border-color: #83f3e8;
-  background: #245c5d;
+  border-color: #99d6ff;
+  background: #294d75;
 }
 
 .detail-action-menu-items {
@@ -757,7 +776,7 @@ button:focus-visible {
   padding: 0.4rem;
   border: 1px solid #62717c;
   border-radius: 8px;
-  background: #1b2c34;
+  background: #24272b;
   box-shadow: 0 12px 24px rgba(0, 0, 0, 0.35);
 }
 
@@ -789,7 +808,7 @@ button:focus-visible {
   aspect-ratio: 1;
   border: 1px solid #61717e;
   border-radius: 6px;
-  background: #101d23;
+  background: #191b1e;
   object-fit: cover;
 }
 
@@ -808,9 +827,9 @@ button:focus-visible {
   max-height: min(82vh, 760px);
   overflow: auto;
   padding: 1.25rem;
-  border: 1px solid #47777b;
+  border: 1px solid #515961;
   border-radius: 10px;
-  background: linear-gradient(135deg, #223942, #14262e);
+  background: linear-gradient(135deg, #2b2f33, #202327);
   box-shadow: 0 16px 42px rgba(0, 0, 0, 0.45);
 }
 
@@ -847,7 +866,7 @@ button:focus-visible {
   padding: 0.5rem 0.6rem;
   border: 1px solid #48545e;
   border-radius: 6px;
-  background: #172b33;
+  background: #24272b;
 }
 
 .track-position,
@@ -893,8 +912,8 @@ button:focus-visible {
 }
 
 .tracklist .track-options-trigger[aria-expanded='true'] {
-  border-color: #83f3e8;
-  background: #245c5d;
+  border-color: #99d6ff;
+  background: #294d75;
 }
 
 .track-options-items {
@@ -908,7 +927,7 @@ button:focus-visible {
   padding: 0.45rem;
   border: 1px solid #62717c;
   border-radius: 8px;
-  background: #1b2c34;
+  background: #24272b;
   box-shadow: 0 12px 24px rgba(0, 0, 0, 0.4);
 }
 
@@ -953,7 +972,7 @@ button:focus-visible {
   padding: 0.55rem;
   border: 1px solid #48545e;
   border-radius: 6px;
-  background: #172b33;
+  background: #24272b;
 }
 
 .youtube-candidate button {
@@ -977,7 +996,7 @@ button:focus-visible {
   width: 84px;
   aspect-ratio: 16 / 9;
   border-radius: 4px;
-  background: #101d23;
+  background: #191b1e;
   object-fit: cover;
 }
 
@@ -1018,10 +1037,10 @@ button:focus-visible {
   align-items: center;
   width: min(460px, calc(100vw - 2.5rem));
   padding: 0.8rem;
-  border: 1px solid #47777b;
+  border: 1px solid #515961;
   border-radius: 8px;
-  background: #16262e;
-  box-shadow: inset 0 1px #b8fff51c, 0 4px 0 #0b1b22, 0 14px 30px #0007;
+  background: #24272b;
+  box-shadow: inset 0 1px #b8deff1c, 0 4px 0 #101215, 0 14px 30px #0007;
 }
 
 .local-audio-player span {
@@ -1038,7 +1057,7 @@ button:focus-visible {
   gap: 0.75rem;
   padding: 0.35rem 0.65rem;
   border-radius: 6px;
-  background: #0c1b20;
+  background: #15171a;
 }
 
 .playback-readout span {
@@ -1245,7 +1264,7 @@ button:focus-visible {
   padding: 0.7rem;
   border: 1px solid #48545e;
   border-radius: 7px;
-  background: #172b33;
+  background: #24272b;
 }
 
 .album-folder-result span,
@@ -1375,9 +1394,9 @@ button:focus-visible {
 .scanner-dialog {
   margin: 0.75rem 0;
   padding: 1rem;
-  border: 1px solid #5ddcd1;
+  border: 1px solid #99d6ff;
   border-radius: 8px;
-  background: #101d23;
+  background: #191b1e;
   text-align: center;
 }
 
@@ -1389,7 +1408,7 @@ button:focus-visible {
 }
 
 .scanner-frame {
-  --scan-color: #36e2c1;
+  --scan-color: #99d6ff;
   position: absolute;
   inset: 25% 7%;
   pointer-events: none;
@@ -1447,9 +1466,9 @@ button:focus-visible {
 .result-card {
   min-width: 0;
   border-radius: 10px;
-  background: #1b2c34;
-  border: 1px solid #334950;
-  box-shadow: inset 0 1px #ffffff0d, 0 4px 0 #0b1b22, 0 8px 12px #0003;
+  background: #24272b;
+  border: 1px solid #3c4145;
+  box-shadow: inset 0 1px #ffffff0d, 0 4px 0 #101215, 0 8px 12px #0003;
   color: #e8edf2;
 }
 
@@ -1472,7 +1491,7 @@ button:focus-visible {
 }
 
 .result-summary:focus-visible {
-  outline: 2px solid #83f3e8;
+  outline: 2px solid #99d6ff;
   outline-offset: 2px;
 }
 
@@ -1480,8 +1499,8 @@ button:focus-visible {
   width: 11px;
   height: 11px;
   justify-self: center;
-  border-right: 2px solid #83f3e8;
-  border-bottom: 2px solid #83f3e8;
+  border-right: 2px solid #99d6ff;
+  border-bottom: 2px solid #99d6ff;
   transform: translateY(-3px) rotate(45deg);
 }
 
@@ -1518,7 +1537,7 @@ button:focus-visible {
 
 .cover-thumbnail {
   border: 1px solid #68737e;
-  background: #101d23;
+  background: #191b1e;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.42);
   object-fit: cover;
 }
@@ -1552,7 +1571,7 @@ button:focus-visible {
 }
 
 .result-pricing.result-vg {
-  color: #a9ddd9;
+  color: #99d6ff;
 }
 
 .result-album h2 {
@@ -1562,7 +1581,7 @@ button:focus-visible {
 }
 
 .result-album span {
-  color: #a8bfc6;
+  color: #b2b8bc;
 }
 
 .result-title {
@@ -1586,7 +1605,7 @@ button:focus-visible {
 }
 
 .suggested-vg {
-  color: #83f3e8;
+  color: #99d6ff;
   font-weight: 650;
 }
 
@@ -1704,9 +1723,9 @@ button:focus-visible {
 }
 
 .result-card.selected {
-  border-color: #5ddcd1;
-  background: #1b2c34;
-  box-shadow: inset 0 0 0 1px #5ddcd1, 0 5px 12px #0005, 0 4px 16px #5ddcd11a;
+  border-color: #99d6ff;
+  background: #24272b;
+  box-shadow: inset 0 0 0 1px #99d6ff, 0 5px 12px #0005, 0 4px 16px #99d6ff1a;
 }
 
 .pagination {
@@ -1756,8 +1775,8 @@ button:focus-visible {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 0;
     padding: 0.35rem 0.25rem calc(0.35rem + env(safe-area-inset-bottom));
-    background: #101d23;
-    border-top: 1px solid #334950;
+    background: #191b1e;
+    border-top: 1px solid #3c4145;
   }
 
   .app-nav button {
@@ -2037,4 +2056,17 @@ button:focus-visible {
   color: #fff;
   text-align: center;
   font-size: 0.875rem;
+}
+
+.price-suggestions .suggested-vg {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0;
+}
+
+.price-suggestions .suggested-vg span {
+  font-size: 1.55rem;
+  color: #f6fafb;
 }

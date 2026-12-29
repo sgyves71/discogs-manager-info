@@ -4,7 +4,7 @@ import { formatDiscogsMarketPrice } from '../../../utils/catalog';
 
 export function PriceList({ suggestions }: { suggestions: DiscogsSuggestions }) {
   return <>{suggestions.map(({ condition, value, currency }) => (
-    <div key={condition} className={condition === 'Very Good (VG)' ? 'suggested-vg' : undefined}>{condition} &middot; {formatDiscogsMarketPrice(value, currency)}</div>
+    <div key={condition} className={condition === 'Very Good (VG)' ? 'suggested-vg' : undefined}>{condition} <span>{formatDiscogsMarketPrice(value, currency)}</span></div>
   ))}</>;
 }
 
