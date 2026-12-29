@@ -1,12 +1,10 @@
 import { catalogApi } from '../api/catalog-api';
-import { catalogContextApi } from '../api/catalog-context-api';
-import { useRef, useState, type Dispatch, type FormEvent, type SetStateAction } from 'react';
+import { useEffect, useRef, useState, type Dispatch, type FormEvent, type SetStateAction } from 'react';
 import type { CatalogController } from './useCatalogController';
-import type { CatalogDetailController } from './useCatalogDetailController';
+import type { CatalogDetailController, DiscogsSuggestions } from './useCatalogDetailController';
 import type { DiscogsSearchController } from '../../search/controllers/useDiscogsSearchController';
 import type { CdEntry } from '../../../types';
 import { cleanExternalSearchText } from '../../../utils/catalog';
-import type { EBayActiveListingStats } from './useCatalogDetailController';
 
 type ActivePage = 'search' | 'catalog' | 'library' | 'statistics';
 type Dependencies = {
@@ -41,23 +39,33 @@ type Dependencies = {
     | 'setHasSearched'
     | 'setCurrentPage'
   >;
+  pricingSourceId?: number;
+  suggestions: DiscogsSuggestions | null;
   setActivePage: Dispatch<SetStateAction<ActivePage>>;
 };
 
-export function useCatalogEditorController({ catalog, detail, search, setActivePage }: Dependencies) {
+export function useCatalogEditorController({ catalog, detail, search, suggestions, pricingSourceId, setActivePage }: Dependencies) {
   const { setItems, setTotal: setCollectionTotal, setRefreshToken: setCollectionRefresh, setStatus: setCollectionStatus } = catalog;
   const { selectedRelease, setSelectedRelease, setResults, setArtist: setSearchArtist, setAlbumTitle: setSearchAlbumTitle, setCatalogNumber: setSearchCatalogNumber, setBarcode: setSearchBarcode, setCatalogInfoStatus: setReleaseCatalogInfoStatus, setStatus, setHasSearched, setCurrentPage } = search;
   const { viewedEntry, setViewedEntry, setEditingEstimatedValue, setEditingCatalogDetails, catalogDetailsForm, setCatalogDetailsForm, setCatalogDetailsStatus, estimatedValueInput, setEstimatedValueInput, setEstimatedValueStatus } = detail;
   const [title, setTitle] = useState('');
   const [artist, setArtist] = useState('');
   const [notes, setNotes] = useState('');
-  const [mediaCondition, setMediaCondition] = useState('Very Good Plus (VG+)');
-  const [estimatedValueOverride, setEstimatedValueOverride] = useState('15.00');
-  const [hasEstimatedValueOverride, setHasEstimatedValueOverride] = useState(false);
+  const [mediaCondition, setMediaCondition] = useState('Very Good (VG)');
+  const [estimatedValueOverride, setEstimatedValueOverride] = useState<string | null>(null);
   const [entryBeingCorrected, setEntryBeingCorrected] = useState<CdEntry | null>(null);
   const [catalogSaveAction, setCatalogSaveAction] = useState<string | null>(null);
   const [catalogSaveError, setCatalogSaveError] = useState<string | null>(null);
   const catalogSaveInFlightRef = useRef(false);
+
+  // A deliberate blank is an override too. Only a different pressing resets it.
+  useEffect(() => {
+    setEstimatedValueOverride(entryBeingCorrected?.estimatedValueIsManual
+      ? String(entryBeingCorrected.estimatedValue ?? '') : null);
+  }, [selectedRelease?.id, entryBeingCorrected]);
+
+  const suggested = suggestions?.find(item => item.condition === mediaCondition);
+  const estimatedValue = estimatedValueOverride ?? suggested?.value.toFixed(2) ?? '';
 
   async function handleSave(event: FormEvent) {
     event.preventDefault();
@@ -79,7 +87,8 @@ export function useCatalogEditorController({ catalog, detail, search, setActiveP
       catalogNumber: selectedRelease?.catalogNumber ?? null,
       barcode: selectedRelease?.barcode ?? null,
       mediaCondition: mediaCondition || null,
-      estimatedValueOverride: hasEstimatedValueOverride && estimatedValueOverride.trim() ? Number(estimatedValueOverride) : null,
+      pricingSourceId,
+      estimatedValueOverride: estimatedValue.trim() ? Number(estimatedValue) : null,
       notes,
     };
 
@@ -96,9 +105,8 @@ export function useCatalogEditorController({ catalog, detail, search, setActiveP
         setTitle('');
         setArtist('');
         setNotes('');
-        setMediaCondition('Very Good Plus (VG+)');
-        setEstimatedValueOverride('15.00');
-        setHasEstimatedValueOverride(false);
+        setMediaCondition('Very Good (VG)');
+        setEstimatedValueOverride(null);
         setSearchArtist('');
         setSearchAlbumTitle('');
         setSearchCatalogNumber('');
@@ -135,9 +143,8 @@ export function useCatalogEditorController({ catalog, detail, search, setActiveP
     setTitle(item.title);
     setArtist(item.artist);
     setNotes(item.notes || '');
-    setMediaCondition(item.mediaCondition || 'Very Good Plus (VG+)');
-    setEstimatedValueOverride('15.00');
-    setHasEstimatedValueOverride(false);
+    setMediaCondition(item.mediaCondition || 'Very Good (VG)');
+    setEstimatedValueOverride(null);
     setSearchArtist(item.artist);
     setSearchAlbumTitle(item.title);
     setSearchCatalogNumber('');
@@ -159,31 +166,14 @@ export function useCatalogEditorController({ catalog, detail, search, setActiveP
     setStatus('Match correction cancelled.');
   }
 
-  async function openEbaySearch(item: CdEntry) {
-    setCollectionStatus('Finding the best matching eBay search...');
-    let searchMethod: EBayActiveListingStats['searchMethod'] = item.catalogNumber?.trim()
-      ? 'catalogNumber'
-      : 'artistTitle';
-    try {
-      const params = new URLSearchParams({ artist: item.artist, title: item.title });
-      if (item.catalogNumber) params.set('catalogNumber', item.catalogNumber);
-      const response = await catalogContextApi.ebay(params);
-      if (response.ok) {
-        const stats = await response.json() as EBayActiveListingStats;
-        searchMethod = stats.searchMethod;
-      }
-    } catch {
-      // If eBay is temporarily unavailable, retain the catalog-number-first default.
-    }
-
-    const searchTerms = searchMethod === 'catalogNumber' && item.catalogNumber?.trim()
-      ? item.catalogNumber.trim()
-      : [cleanExternalSearchText(item.artist), cleanExternalSearchText(item.title), 'CD'].filter(Boolean).join(' ');
+  function openEbaySearch(item: CdEntry) {
+    const searchTerms = item.catalogNumber?.trim() ||
+      [cleanExternalSearchText(item.artist), cleanExternalSearchText(item.title), 'CD'].filter(Boolean).join(' ');
     const searchUrl = new URL('https://www.ebay.com/sch/i.html');
     searchUrl.searchParams.set('_nkw', searchTerms);
     searchUrl.searchParams.set('_sacat', '176984');
     window.open(searchUrl.toString(), '_blank', 'noopener,noreferrer');
-    setCollectionStatus(searchMethod === 'catalogNumber'
+    setCollectionStatus(item.catalogNumber?.trim()
       ? 'Opened eBay using the catalog number match.'
       : 'Opened eBay using the artist and album fallback match.');
   }
@@ -292,7 +282,7 @@ export function useCatalogEditorController({ catalog, detail, search, setActiveP
 
   return {
     title,setTitle,artist,setArtist,notes,setNotes,mediaCondition,setMediaCondition,
-    estimatedValueOverride,setEstimatedValueOverride,hasEstimatedValueOverride,setHasEstimatedValueOverride,
+    estimatedValue,setEstimatedValueOverride,
     entryBeingCorrected,setEntryBeingCorrected,catalogSaveAction,setCatalogSaveAction,
     catalogSaveError,setCatalogSaveError,catalogSaveInFlightRef,
     handleSave,beginMatchCorrection,cancelMatchCorrection,openEbaySearch,removeCatalogEntry,

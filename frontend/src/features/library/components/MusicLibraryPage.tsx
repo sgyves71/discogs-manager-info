@@ -1,25 +1,23 @@
-import type { DiscogsCollectionSyncInfo, MarketStatsBackfill, MusicLibraryInfo } from '../../../types';
+import type { DiscogsCollectionSyncInfo, MusicLibraryInfo } from '../../../types';
 
 type MusicLibraryPageProps = {
   library: MusicLibraryInfo | null;
   libraryPath: string;
   libraryStatus: string;
   savingLibrary: boolean;
-  marketStatsBackfill: MarketStatsBackfill | null;
-  marketStatsBackfillStatus: string;
+
   discogsCollectionSync: DiscogsCollectionSyncInfo | null;
   discogsCollectionSyncStatus: string;
   onLibraryPathChange: (value: string) => void;
   onSaveLibrary: () => void;
   onScanLibrary: () => void;
-  onUpdateValuations: () => void;
   onSyncDiscogsCollection: () => void;
 };
 
 export function MusicLibraryPage({
-  library, libraryPath, libraryStatus, savingLibrary, marketStatsBackfill, marketStatsBackfillStatus,
+  library, libraryPath, libraryStatus, savingLibrary,
   discogsCollectionSync, discogsCollectionSyncStatus, onLibraryPathChange, onSaveLibrary, onScanLibrary,
-  onUpdateValuations, onSyncDiscogsCollection,
+  onSyncDiscogsCollection,
 }: MusicLibraryPageProps) {
   const sync = discogsCollectionSync?.sync;
   const syncRunning = sync?.status === 'running';
@@ -47,15 +45,6 @@ export function MusicLibraryPage({
       {library?.catalogLocationScan.status === 'scanning' ? <p className="hint">Step 2 of 2 — matching catalog: {library.catalogLocationScan.processed.toLocaleString()} / {library.catalogLocationScan.total.toLocaleString()} catalog albums checked · {library.catalogLocationScan.matched.toLocaleString()} new matches · {library.catalogLocationScan.alreadyMapped.toLocaleString()} already linked</p> : null}
       {library?.catalogLocationScan.status === 'complete' ? <p className="hint">Complete: {library.catalogLocationScan.processed.toLocaleString()} catalog albums checked · {library.catalogLocationScan.matched.toLocaleString()} new matches · {library.catalogLocationScan.alreadyMapped.toLocaleString()} existing links retained · {library.catalogLocationScan.unmatched.toLocaleString()} not found.</p> : null}
       {library?.catalogLocationScan.status === 'failed' ? <p className="hint">Catalog local-copy matching failed: {library.catalogLocationScan.error || 'Unknown error.'}</p> : null}
-    </div>
-    <div className="card music-library-card">
-      <h2>Catalog valuations</h2>
-      <p>Refresh Discogs Last Sold, Low, Median, and High values for every catalog entry with a Discogs release. The process runs in the background at a respectful pace.</p>
-      <div className="form-actions"><button type="button" onClick={onUpdateValuations} disabled={marketStatsBackfill?.status === 'running'}>{marketStatsBackfill?.status === 'running' ? 'Updating Valuations...' : 'Update Valuations'}</button></div>
-      {marketStatsBackfill?.status === 'running' ? <p className="hint">Progress: {marketStatsBackfill.processed.toLocaleString()} / {marketStatsBackfill.total.toLocaleString()} releases checked - {marketStatsBackfill.stored ?? 0} with market data - {marketStatsBackfill.skipped.toLocaleString()} unavailable</p> : null}
-      {marketStatsBackfill?.status === 'complete' ? <p className="hint">Last update complete: {marketStatsBackfill.processed.toLocaleString()} releases checked - {marketStatsBackfill.stored ?? 0} with market data - {marketStatsBackfill.skipped.toLocaleString()} unavailable.</p> : null}
-      {marketStatsBackfill?.status === 'failed' ? <p className="hint">Valuation update failed: {marketStatsBackfill.error || 'Unknown error.'}</p> : null}
-      {marketStatsBackfillStatus ? <p className="hint">{marketStatsBackfillStatus}</p> : null}
     </div>
     <div className="card music-library-card">
       <h2>Discogs Collection Sync</h2>

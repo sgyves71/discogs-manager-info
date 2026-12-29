@@ -103,3 +103,13 @@ export function getStageDiscogsTracklist(releaseId: number): DiscogsReleaseTrack
     { position: '2', title: 'Stage Song Two', duration: '4:05' },
   ];
 }
+
+export function stageSimilarPrices(id: number) {
+  return id === 900122 ? [{
+    release: reviewerPressings[0], id: 900121, score: 4, country: 'US', year: 1994, evidence: ['barcode'],
+    suggestions: [
+      ['Mint (M)', 20], ['Near Mint (NM or M-)', 17], ['Very Good Plus (VG+)', 13],
+      ['Very Good (VG)', 9.25], ['Good Plus (G+)', 6], ['Good (G)', 4], ['Fair (F)', 2], ['Poor (P)', 1],
+    ].map(([condition, value]) => ({ condition: String(condition), value: Number(value), currency: 'USD' })),
+  }] : [];
+}

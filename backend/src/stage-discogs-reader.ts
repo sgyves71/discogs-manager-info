@@ -1,5 +1,6 @@
+import { similarPrices } from './pressing-prices.js';
 ﻿import axios from 'axios';
-import { getDiscogsReleaseCatalogInfo, searchDiscogsReleases } from './discogs.js';
+import { getDiscogsReleaseCatalogInfo, getDiscogsPriceSuggestions, searchDiscogsReleases } from './discogs.js';
 
 interface StageDiscogsSearch {
   query: string;
@@ -21,6 +22,8 @@ export function createStageDiscogsReader(configuredToken?: string) {
       const results = await searchDiscogsReleases(query, token, get, artist, releaseTitle, catalogNumber, barcode, true);
       return results.map((result) => ({ ...result, thumb: null, coverImage: null }));
     },
+    priceSuggestions: (id: number) => getDiscogsPriceSuggestions(id, token, get),
+    similarPrices: (id: number) => similarPrices(id, token),
     catalogInfo: (releaseId: number) => getDiscogsReleaseCatalogInfo(releaseId, token, get),
   };
 }

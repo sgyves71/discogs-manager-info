@@ -22,12 +22,14 @@ Views receive typed state and actions. Controllers coordinate API requests. Brow
 - `useDiscogsSearchController` owns Discogs query state, result pagination, cover loading, search commands, release enrichment, and search caches.
 - `useCatalogController` owns catalog pagination, filters, style options, and statistics loading.
 - `useCatalogDetailController` owns catalog-detail and playback view state.
-- `useCatalogContextController` loads release context from Discogs and MusicBrainz, market data, eBay listings, and saved YouTube matches.
+- `useCatalogContextController` loads release context from Discogs and MusicBrainz, condition-based pricing, and saved YouTube matches.
 - `useCatalogEditorController` owns catalog add, correction, removal, and edit commands.
 - `useReleaseMediaController` owns Discogs images and tracklists plus YouTube discovery and selection.
 - `usePlaybackController` composes release media with local playback and personal-folder workflows. It checks available local matches when the tracklist opens.
-- `useMusicLibraryController` owns library configuration, scanning, polling, valuation updates, and Discogs collection synchronization.
+- `useMusicLibraryController` owns library configuration, scanning, polling, and Discogs collection synchronization.
 - `useBarcodeScanner` and `useCatalogNumberVoice` isolate browser-device lifecycles.
+
+CatalogPricing loads saved suggestions and offers a later lookup. PriceOptions renders the same candidate choices in search and catalog details.
 
 Shared domain contracts live in `types.ts`; pure catalog formatting and normalization functions live in `utils/catalog.ts`.
 Feature API modules own endpoint paths and request construction. They return typed data where the HTTP response can be handled uniformly. Some workflows still inspect the response to preserve their status-specific messages and fallbacks. The generic JSON transport helper lives in `api/http.ts`.

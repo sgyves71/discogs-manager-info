@@ -4,7 +4,7 @@ export const catalogContextApi = {
   cover: (id: number) => fetch(`/api/discogs/releases/${id}/cover`),
   musicBrainz: (artist: string, album: string) =>
     fetch(`/api/musicbrainz/context?${new URLSearchParams({ artist, album })}`),
-  ebay: (params: URLSearchParams) => fetch(`/api/ebay/active-listing-stats?${params}`),
   youtubeMatches: (id: number) => fetch(`/api/cds/${id}/youtube-track-matches`),
-  marketStats: (id: number) => fetch(`/api/discogs/releases/${id}/market-stats`),
+  similarPrices: (id: number) => fetch(`/api/discogs/releases/${id}/similar-prices`),
+  suggestions: (id: number) => fetch(`/api/discogs/releases/${id}/price-suggestions`),
 };

@@ -5,7 +5,7 @@ import { CatalogStatisticsService, type CatalogStatisticsRepository } from '../.
 function createRepository(entries: Array<{ style: string | null; year: number | null }>): CatalogStatisticsRepository {
   return {
     countEntries: async () => entries.length,
-    aggregateDiscogsMedian: async () => ({ count: 2, total: 38.5 }),
+    aggregateSuggestedPrice: async () => ({ count: 2, total: 38.5 }),
     aggregateEstimatedValue: async () => ({ count: entries.length, total: 60 }),
     findStatisticsEntries: async () => entries,
   };
@@ -21,7 +21,7 @@ test('CatalogStatisticsService Groups Styles and Decades Deterministically', asy
 
   const statistics = await service.getStatistics();
 
-  assert.deepEqual(statistics.discogsMedian, { count: 2, total: 38.5 });
+  assert.deepEqual(statistics.suggestedPrice, { count: 2, total: 38.5 });
   assert.deepEqual(statistics.styles, [
     { style: 'Heavy Metal', count: 2, percentage: 50 },
     { style: 'Hard Rock', count: 1, percentage: 25 },

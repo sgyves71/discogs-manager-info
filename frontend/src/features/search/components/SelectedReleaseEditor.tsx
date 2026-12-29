@@ -1,9 +1,13 @@
 import type { FormEventHandler, RefObject } from 'react';
 
+import type { DiscogsSuggestions } from '../../catalog/controllers/useCatalogDetailController';
+
 type SelectedRelease = { artist: string; title: string; year: number | null; format: string; label: string | null; catalogNumber: string | null; barcode: string | null };
 type ReleaseContext = { genre: string | null; style: string | null };
 
 type SelectedReleaseEditorProps = {
+  pricingSourceId?: number;
+  suggestions: DiscogsSuggestions | null;
   panelRef: RefObject<HTMLElement>;
   release: SelectedRelease | null;
   context: ReleaseContext | null;
@@ -25,7 +29,8 @@ type SelectedReleaseEditorProps = {
   onCancelCorrection: () => void;
 };
 
-export function SelectedReleaseEditor({ panelRef, release, context, title, artist, notes, mediaCondition, estimatedValue, mediaConditions, status, correcting, saving, onTitleChange, onArtistChange, onNotesChange, onMediaConditionChange, onEstimatedValueChange, onSave, onCancelCorrection }: SelectedReleaseEditorProps) {
+export function SelectedReleaseEditor({ pricingSourceId, suggestions, panelRef, release, context, title, artist, notes, mediaCondition, estimatedValue, mediaConditions, status, correcting, saving, onTitleChange, onArtistChange, onNotesChange, onMediaConditionChange, onEstimatedValueChange, onSave, onCancelCorrection }: SelectedReleaseEditorProps) {
+  const suggested = suggestions?.find(item => item.condition === mediaCondition);
   return <aside className="card selected-release-panel" ref={panelRef} tabIndex={-1}>
     <h2>Selected release</h2>
     {release ? <>
@@ -43,7 +48,14 @@ export function SelectedReleaseEditor({ panelRef, release, context, title, artis
         <label>Artist</label><input value={release.artist || artist} onChange={(event) => onArtistChange(event.target.value)} placeholder="Artist" />
         <label>Notes</label><textarea value={notes} onChange={(event) => onNotesChange(event.target.value)} placeholder="Condition, purchase details, etc." />
         <label>Media Condition</label><select value={mediaCondition} onChange={(event) => onMediaConditionChange(event.target.value)}><option value="">Not specified</option>{mediaConditions.map((condition) => <option key={condition} value={condition}>{condition}</option>)}</select>
-        <label>Estimated Value</label><input type="number" min="0" step="0.01" value={estimatedValue} onChange={(event) => onEstimatedValueChange(event.target.value)} placeholder="15.00" />
+        {pricingSourceId && <p className="hint">Prices from similar release #{pricingSourceId}. Your selected pressing stays the same.</p>}
+        {suggested && (
+          <button type="button" className="secondary-button" disabled={saving}
+            onClick={() => onEstimatedValueChange(suggested.value.toFixed(2))}>
+            Use Discogs suggestion &middot; {suggested.currency} {suggested.value.toFixed(2)}
+          </button>
+        )}
+        <label>Estimated Value</label><input type="number" min="0" step="0.01" value={estimatedValue} onChange={(event) => onEstimatedValueChange(event.target.value)} placeholder="Enter an estimate" />
         {status ? <p className="status">{status}</p> : null}
         {correcting ? <div className="form-actions"><button type="button" className="secondary-button" onClick={onCancelCorrection}>Cancel Release Change</button></div> : null}
         <div className="form-actions"><button type="submit" disabled={saving}>{correcting ? 'Apply Release Change' : 'Add to Catalog'}</button></div>

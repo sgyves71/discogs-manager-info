@@ -1,3 +1,5 @@
+import { stageSimilarPrices } from '../stage-discogs-fixture.js';
+import { similarPrices, rememberAlternatives } from '../pressing-prices.js';
 import type { StageDiscogsReader } from '../stage-discogs-reader.js';
 import { Router } from 'express';
 import type { PrismaClient } from '@prisma/client';
@@ -6,7 +8,6 @@ import { getMusicBrainzCatalogContext, searchMusicBrainz } from '../musicbrainz.
 import { getEbayActiveListingStats, getEbaySoldListingStats } from '../ebay.js';
 import type { CatalogEnrichmentService } from '../services/catalog-enrichment-service.js';
 import type { DiscogsCoverLookupService } from '../services/discogs-cover-lookup-service.js';
-import { fetchDiscogsMarketStats } from '../discogs-market-stats.js';
 import { getStageDiscogsCatalogInfo, getStageDiscogsContext, getStageDiscogsCover, getStageDiscogsImages, getStageDiscogsTracklist, searchStageDiscogsReleases } from '../stage-discogs-fixture.js';
 import { getStageMusicBrainzCatalogContext, searchStageMusicBrainz } from '../stage-musicbrainz-fixture.js';
 
@@ -238,16 +239,42 @@ export function createReleaseIntegrationsRouter({
       return;
     }
 
-    if (!discogsToken) {
+    if (isStageEnvironment && !stageDiscogsReader) {
+      const direct = stageSimilarPrices(900122).find(option => option.id === releaseId);
+      if (!direct) return res.json({ suggestions: [] });
+      rememberAlternatives(releaseId, [direct]);
+      return res.json({ suggestions: direct.suggestions, pricingSourceId: releaseId });
+    }
+    if (!stageDiscogsReader && !discogsToken) {
       res.status(503).json({ error: 'Discogs authentication is not configured.' });
       return;
     }
 
     try {
-      res.json({ suggestions: await getDiscogsPriceSuggestions(releaseId, discogsToken) });
+      const suggestions = await (stageDiscogsReader ? stageDiscogsReader.priceSuggestions(releaseId) : getDiscogsPriceSuggestions(releaseId, discogsToken));
+      if (suggestions.length) rememberAlternatives(releaseId, [{ id: releaseId, suggestions }]);
+      res.json({ suggestions, pricingSourceId: suggestions.length ? releaseId : null });
     } catch (error) {
       console.error('Discogs price-suggestion lookup failed:', error);
       res.status(502).json({ error: 'Discogs could not provide price suggestions. Complete Discogs Seller Settings if this continues.' });
+    }
+  });
+
+  router.get('/api/discogs/releases/:id/similar-prices', async (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isSafeInteger(id) || id <= 0) return res.status(400).json({ error: 'Invalid release ID.' });
+    if (isStageEnvironment && !stageDiscogsReader) {
+      const alternatives = stageSimilarPrices(id);
+      rememberAlternatives(id, alternatives);
+      return res.json({ alternatives });
+    }
+    if (!stageDiscogsReader && !discogsToken) return res.status(503).json({ error: 'Discogs authentication is not configured.' });
+    try {
+      const alternatives = await (stageDiscogsReader ? stageDiscogsReader.similarPrices(id) : similarPrices(id, discogsToken!));
+      rememberAlternatives(id, alternatives);
+      return res.json({ alternatives });
+    } catch {
+      return res.status(502).json({ error: 'Could not check similar pressings. Try again.' });
     }
   });
 
@@ -283,25 +310,6 @@ export function createReleaseIntegrationsRouter({
     } catch (error) {
       console.error('Discogs release-label lookup failed:', error);
       res.status(502).json({ error: 'Discogs could not provide release label information right now.' });
-    }
-  });
-
-  router.get('/api/discogs/releases/:id/market-stats', async (req, res) => {
-    const releaseId = Number(req.params.id);
-    if (!Number.isInteger(releaseId) || releaseId <= 0) {
-      res.status(400).json({ error: 'A valid Discogs release ID is required.' });
-      return;
-    }
-    if (isStageEnvironment) {
-      res.json({ lastSoldAt: null, low: null, median: null, high: null, currency: null });
-      return;
-    }
-    try {
-      const stats = await fetchDiscogsMarketStats(releaseId);
-      res.json({ ...stats, lastSoldAt: stats.lastSoldAt?.toISOString() ?? null });
-    } catch (error) {
-      console.error('Discogs market-statistics lookup failed:', error);
-      res.status(502).json({ error: 'Discogs sales history unavailable. View the release on Discogs for details.' });
     }
   });
 

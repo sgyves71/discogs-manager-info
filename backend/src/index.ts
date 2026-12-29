@@ -1,3 +1,4 @@
+import { suggestedPriceTotals } from './services/catalog-pricing.js';
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
@@ -75,13 +76,10 @@ const ebayClientId = process.env.EBAY_CLIENT_ID?.trim();
 const ebayClientSecret = process.env.EBAY_CLIENT_SECRET?.trim();
 const ebayMarketplaceId = process.env.EBAY_MARKETPLACE_ID?.trim() || 'EBAY_US';
 const youtubeApiKey = process.env.YOUTUBE_API_KEY?.trim();
-const catalogEnrichment = new CatalogEnrichmentService(prisma, discogsToken, isStageEnvironment);
+const catalogEnrichment = new CatalogEnrichmentService(prisma, discogsToken);
 const catalogStatistics = new CatalogStatisticsService({
   countEntries: () => prisma.cdEntry.count(),
-  aggregateDiscogsMedian: async () => {
-    const result = await prisma.cdEntry.aggregate({ where: { discogsMarketMedian: { not: null } }, _count: { discogsMarketMedian: true }, _sum: { discogsMarketMedian: true } });
-    return { count: result._count.discogsMarketMedian, total: result._sum.discogsMarketMedian ?? 0 };
-  },
+  aggregateSuggestedPrice: () => suggestedPriceTotals(prisma),
   aggregateEstimatedValue: async () => {
     const result = await prisma.cdEntry.aggregate({ where: { estimatedValue: { not: null } }, _count: { estimatedValue: true }, _sum: { estimatedValue: true } });
     return { count: result._count.estimatedValue, total: result._sum.estimatedValue ?? 0 };
@@ -98,7 +96,7 @@ app.use(cors());
 app.use(express.json());
 app.use('/api/music-library/playback', createPlaybackRouter(playbackQueueService));
 app.use('/api/catalog', createCatalogStatisticsRouter(catalogStatistics, prisma));
-app.use('/api', createCatalogEnrichmentRouter(catalogEnrichment, isStageEnvironment));
+app.use('/api', createCatalogEnrichmentRouter(catalogEnrichment));
 
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok' });

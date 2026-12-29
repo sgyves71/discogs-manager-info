@@ -4,10 +4,55 @@ const barcode = '0200000001018';
 const title = 'Night Crossing';
 const reissue = { discogsId: 900122, title, label: 'Breakwater Archive', catalogNumber: 'BWA-CD-014', barcode };
 
+test('An empty estimate stays null when no pricing source is chosen', async ({ page, request }) => {
+  await page.goto('/');
+  await page.getByPlaceholder('Barcode', { exact: true }).fill(barcode);
+  await page.getByRole('button', { name: 'Look Up', exact: true }).click();
+  const card = page.locator('.result-card').filter({ hasText: 'BWA-CD-014' });
+  await card.click();
+  await expect(card).toContainText('No pricing data for this release');
+  await card.getByRole('button', { name: 'Edit & Add' }).click();
+  const form = page.locator('#catalog-entry-form');
+  await expect(form.locator('input[type=number]')).toHaveValue('');
+  const saved = page.waitForResponse(r => r.url().endsWith('/api/cds') && r.request().method() === 'POST');
+  await form.getByRole('button', { name: 'Add to Catalog' }).click();
+  const entry = await (await saved).json();
+  try {
+    expect(entry).toMatchObject({ discogsId: 900122, estimatedValue: null, estimatedValueIsManual: false });
+    const api = process.env.E2E_API_URL;
+    await request.patch(api + '/api/cds/' + entry.id + '/estimated-value', { data: { estimatedValue: 18.75 } });
+    await page.reload();
+    await page.getByRole('button', { name: 'Catalog', exact: true }).click();
+    await page.getByText(title, { exact: true }).click();
+    const detail = page.getByRole('dialog', { name: /Details for Harbor Signals/ });
+    const pricing = detail.getByRole('region', { name: 'Discogs pricing' });
+    await expect(pricing).toContainText('No pricing data set.');
+    await pricing.getByRole('button', { name: 'Check prices for this release' }).click();
+    await pricing.getByRole('button', { name: 'Use prices from #900121' }).click();
+    await expect(pricing).toContainText('Prices from similar release #900121');
+    await expect(detail).toContainText('$18.75');
+    await page.reload();
+    await page.getByRole('button', { name: 'Catalog', exact: true }).click();
+    await page.getByText(title, { exact: true }).click();
+    await expect(pricing).toContainText('Prices from similar release #900121');
+    await expect(pricing).toContainText('9.25');
+    const sorted = await request.get(api + '/api/cds?sort=suggested-price-desc');
+    expect((await sorted.json()).items[0]).toMatchObject({ discogsId: 900122, suggestedPrice: 9.25, estimatedValue: 18.75 });
+  } finally {
+    await request.delete(`${process.env.E2E_API_URL}/api/cds/${entry.id}`);
+  }
+});
+
 test('Distinguishes two CD pressings with one barcode and saves the selected release', async ({ page, request }) => {
   const api = process.env.E2E_API_URL;
   let entryId: number | undefined;
   try {
+    await page.route('**/api/discogs/releases/900122/price-suggestions', route => route.fulfill({
+      json: { suggestions: [
+        { condition: 'Very Good (VG)', currency: 'USD', value: 24.7188 },
+        { condition: 'Near Mint (NM or M-)', currency: 'USD', value: 32.3246 },
+      ] },
+    }));
     await page.goto('/');
     await page.getByPlaceholder('Barcode', { exact: true }).fill(barcode);
     await page.getByRole('button', { name: 'Look Up', exact: true }).click();
@@ -37,9 +82,17 @@ test('Distinguishes two CD pressings with one barcode and saves the selected rel
     const form = page.locator('#catalog-entry-form');
     const notes = 'UK reissue with original booklet';
     const mediaCondition = 'Near Mint (NM or M-)';
+    await expect(selected).toContainText('24.72');
+    await expect(form.locator('input[type=number]')).toHaveValue('24.72');
     await form.locator('textarea').fill(notes);
     await form.locator('select').selectOption({ label: mediaCondition });
+    await expect(form.locator('input[type=number]')).toHaveValue('32.32');
     await form.locator('input[type=number]').fill('18.75');
+    await form.locator('select').selectOption({ label: 'Very Good (VG)' });
+    await expect(form.locator('input[type=number]')).toHaveValue('18.75');
+    await form.locator('select').selectOption({ label: mediaCondition });
+    await expect(form.getByRole('button', { name: /Use Discogs suggestion.*32.32/ })).toBeVisible();
+    await expect(form.locator('input[type=number]')).toHaveValue('18.75');
 
     const [created] = await Promise.all([
       page.waitForResponse((response) => new URL(response.url()).pathname === '/api/cds' &&
@@ -114,5 +167,62 @@ test('Finds and saves a CD without a barcode using its catalog number', async ({
       const removed = await request.delete(`${api}/api/cds/${entryId}`);
       expect(removed.status()).toBe(204);
     }
+  }
+});
+
+test('Uses a similar pressing for pricing without replacing the selected CD', async ({ page, request }) => {
+  await page.goto('/');
+  await page.getByPlaceholder('Barcode', { exact: true }).fill(barcode);
+  await page.getByRole('button', { name: 'Look Up', exact: true }).click();
+  const card = page.locator('.result-card').filter({ hasText: 'BWA-CD-014' });
+  await card.click();
+  await expect(card).toContainText('No pricing data for this release');
+  await page.route('**/similar-prices', async route => {
+    await page.waitForTimeout(300);
+    await route.continue();
+  });
+  await card.getByRole('button', { name: /Find similar/ }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Fetching value estimates' })).toBeVisible();
+  await expect(card).toContainText('9.25');
+  await card.getByRole('button', { name: 'Use prices from #900121' }).click();
+  await card.getByRole('button', { name: 'Edit & Add' }).click();
+  const form = page.locator('#catalog-entry-form');
+  await expect(form.locator('input[type=number]')).toHaveValue('9.25');
+  await expect(form).toContainText('900121');
+  const saved = page.waitForResponse(r => r.url().endsWith('/api/cds') && r.request().method() === 'POST');
+  await form.getByRole('button', { name: 'Add to Catalog' }).click();
+  const response = await saved;
+  expect(response.status()).toBe(201);
+  const entry = await response.json();
+  try {
+    expect(entry).toMatchObject({ discogsId: 900122, estimatedValue: 9.25 });
+    expect(response.request().postDataJSON()).toMatchObject({ pricingSourceId: 900121 });
+  } finally {
+    await request.delete(`${process.env.E2E_API_URL}/api/cds/${entry.id}`);
+  }
+});
+
+test('Switches to the priced pressing and saves its own release ID', async ({ page, request }) => {
+  await page.goto('/');
+  await page.getByPlaceholder('Barcode', { exact: true }).fill(barcode);
+  await page.getByRole('button', { name: 'Look Up', exact: true }).click();
+  const card = page.locator('.result-card').filter({ hasText: 'BWA-CD-014' });
+  await card.click();
+  await card.getByRole('button', { name: /Find similar/ }).click();
+  await card.getByRole('button', { name: 'Switch to release #900121' }).click();
+  const selected = page.locator('.result-card.selected');
+  await expect(selected).toContainText('BWCD-014');
+  await selected.getByRole('button', { name: 'Edit & Add' }).click();
+  const form = page.locator('#catalog-entry-form');
+  await expect(form.locator('input[type=number]')).toHaveValue('9.25');
+  const saved = page.waitForResponse(r => r.url().endsWith('/api/cds') && r.request().method() === 'POST');
+  await form.getByRole('button', { name: 'Add to Catalog' }).click();
+  const response = await saved;
+  expect(response.status()).toBe(201);
+  const entry = await response.json();
+  try {
+    expect(entry).toMatchObject({ discogsId: 900121, estimatedValue: 9.25 });
+  } finally {
+    await request.delete(`${process.env.E2E_API_URL}/api/cds/${entry.id}`);
   }
 });

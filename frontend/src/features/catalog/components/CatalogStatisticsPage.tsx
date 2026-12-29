@@ -18,7 +18,7 @@ export function CatalogStatisticsPage({ statistics, status, formatPrice, onSelec
       <div className="catalog-statistics-section-content">
         <div className="catalog-statistics-grid">
           <section className="card catalog-statistic-card"><span>Catalog Entries</span><strong>{statistics ? statistics.totalEntries.toLocaleString() : '—'}</strong></section>
-          <section className="card catalog-statistic-card"><span>Discogs Median Total</span><strong>{statistics ? formatPrice(statistics.discogsMedian.total, 'USD') : '—'}</strong><small>{statistics ? `${statistics.discogsMedian.count.toLocaleString()} releases with a known Discogs median` : 'Loading…'}</small></section>
+          <section className="card catalog-statistic-card"><span>Suggested Price Total</span><strong>{statistics ? formatPrice(statistics.suggestedPrice.total, 'USD') : '—'}</strong><small>{statistics ? `${statistics.suggestedPrice.count.toLocaleString()} releases with a known suggested price` : 'Loading…'}</small></section>
           <section className="card catalog-statistic-card"><span>Estimated Value Total</span><strong>{statistics ? formatPrice(statistics.estimatedValue.total, 'USD') : '—'}</strong><small>{statistics ? `${statistics.estimatedValue.count.toLocaleString()} releases with an estimated value` : 'Loading…'}</small></section>
         </div>
       </div>

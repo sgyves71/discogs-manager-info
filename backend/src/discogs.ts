@@ -26,7 +26,7 @@ function retryDelayMilliseconds(error: unknown, attempt: number): number {
   return 1_000 * (2 ** attempt);
 }
 
-async function requestDiscogs<T>(request: () => Promise<T>): Promise<T> {
+export async function requestDiscogs<T>(request: () => Promise<T>): Promise<T> {
   for (let attempt = 0; ; attempt += 1) {
     await waitForDiscogsSlot();
 
@@ -475,7 +475,7 @@ export async function getDiscogsPriceSuggestions(
   });
 }
 
-function authenticatedDiscogsHeaders(token: string) {
+export function authenticatedDiscogsHeaders(token: string) {
   return {
     Authorization: `Discogs token=${token}`,
     'User-Agent': 'DiscogsManager/0.1 +http://localhost',

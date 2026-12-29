@@ -105,3 +105,18 @@ model PersonalTrackMatch {
 
   @@unique([cdEntryId, trackKey])
 }
+
+model DiscogsPriceSuggestion {
+  sourceDiscogsId Int?
+  discogsId Int @id
+  currency String?
+  mint Float?
+  nearMint Float?
+  veryGoodPlus Float?
+  veryGood Float?
+  goodPlus Float?
+  good Float?
+  fair Float?
+  poor Float?
+  checkedAt DateTime
+}

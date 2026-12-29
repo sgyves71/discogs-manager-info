@@ -13,11 +13,15 @@ type CatalogSaveBody = {
   catalogNumber: string | null;
   barcode: string | null;
   mediaCondition: string | null;
+  pricingSourceId?: number;
   estimatedValueOverride: number | null;
   notes: string;
 };
 
 export const catalogApi = {
+  pricing: (id: number) => fetch(`/api/cds/${id}/pricing`),
+  savePricing: (id: number, discogsId: number, pricingSourceId: number) =>
+    fetch(`/api/cds/${id}/pricing`, jsonRequest('PUT', { discogsId, pricingSourceId })),
   list: (params: URLSearchParams): Promise<{ items?: CdEntry[]; total?: number }> =>
     fetch(`/api/cds?${params}`).then((response) => response.json()),
   styles: (): Promise<{ styles?: string[] }> =>

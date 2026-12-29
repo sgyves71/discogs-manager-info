@@ -5,7 +5,7 @@ export type CatalogStatisticsEntry = {
 
 export type CatalogStatistics = {
   totalEntries: number;
-  discogsMedian: { count: number; total: number };
+  suggestedPrice: { count: number; total: number };
   estimatedValue: { count: number; total: number };
   styles: Array<{ style: string; count: number; percentage: number }>;
   decades: Array<{ decade: string; count: number; percentage: number }>;
@@ -13,7 +13,7 @@ export type CatalogStatistics = {
 
 export type CatalogStatisticsRepository = {
   countEntries(): Promise<number>;
-  aggregateDiscogsMedian(): Promise<{ count: number; total: number }>;
+  aggregateSuggestedPrice(): Promise<{ count: number; total: number }>;
   aggregateEstimatedValue(): Promise<{ count: number; total: number }>;
   findStatisticsEntries(): Promise<CatalogStatisticsEntry[]>;
 };
@@ -22,16 +22,16 @@ export class CatalogStatisticsService {
   constructor(private readonly repository: CatalogStatisticsRepository) {}
 
   async getStatistics(): Promise<CatalogStatistics> {
-    const [totalEntries, discogsMedian, estimatedValue, entries] = await Promise.all([
+    const [totalEntries, suggestedPrice, estimatedValue, entries] = await Promise.all([
       this.repository.countEntries(),
-      this.repository.aggregateDiscogsMedian(),
+      this.repository.aggregateSuggestedPrice(),
       this.repository.aggregateEstimatedValue(),
       this.repository.findStatisticsEntries(),
     ]);
 
     return {
       totalEntries,
-      discogsMedian,
+      suggestedPrice,
       estimatedValue,
       styles: this.buildStyleDistribution(entries, totalEntries),
       decades: this.buildDecadeDistribution(entries, totalEntries),

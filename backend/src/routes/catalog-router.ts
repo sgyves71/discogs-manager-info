@@ -1,3 +1,5 @@
+import { pricedPage } from '../services/catalog-pricing.js';
+import { pricingSnapshot } from '../pressing-prices.js';
 import { Router } from 'express';
 import path from 'node:path';
 import type { PrismaClient } from '@prisma/client';
@@ -42,24 +44,24 @@ export function createCatalogRouter(
     });
     if (style) filters.push({ style: { contains: style } });
     const where = filters.length ? { AND: filters } : undefined;
-    const orderBy = sort === 'discogs-median-desc'
-      ? [{ discogsMarketMedian: 'desc' as const }, { artistSortName: 'asc' as const }, { title: 'asc' as const }]
-      : sort === 'estimated-value-desc'
+    const prices = sort === 'suggested-price-desc' ? await pricedPage(prisma, query, style, page, pageSize) : null;
+    const orderBy = sort === 'estimated-value-desc'
         ? [{ estimatedValue: 'desc' as const }, { artistSortName: 'asc' as const }, { title: 'asc' as const }]
         : [{ artistSortName: 'asc' as const }, { artist: 'asc' as const }, { title: 'asc' as const }];
 
     const [items, total] = await prisma.$transaction([
       prisma.cdEntry.findMany({
-        where,
+        where: prices ? { id: { in: prices.map(row => row.id) } } : where,
         orderBy,
-        skip: (page - 1) * pageSize,
+        skip: prices ? 0 : (page - 1) * pageSize,
         take: pageSize,
         include: { _count: { select: { personalTrackMatches: true } } },
       }),
       prisma.cdEntry.count({ where }),
     ]);
+    const ordered = prices ? prices.map(row => ({ ...items.find(item => item.id === row.id)!, suggestedPrice: row.suggestedPrice, suggestedCurrency: 'USD' })) : items;
     res.json({
-      items: items.map(({ coverImageData, coverImageMimeType, _count, ...item }) => ({
+      items: ordered.map(({ coverImageData, coverImageMimeType, _count, ...item }) => ({
         ...item,
         hasCover: Boolean(item.personalAlbumFolderPath || coverImageData && coverImageMimeType),
         hasLocalTrackMatches: _count.personalTrackMatches > 0,
@@ -98,6 +100,34 @@ export function createCatalogRouter(
     }
     res.setHeader('Cache-Control', 'private, max-age=86400');
     res.type(entry.coverImageMimeType).send(entry.coverImageData);
+  });
+
+  router.get('/api/cds/:id/pricing', async (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isSafeInteger(id) || id <= 0) return res.sendStatus(400);
+    const entry = await prisma.cdEntry.findUnique({ where: { id }, select: { discogsId: true } });
+    if (!entry) return res.sendStatus(404);
+    const prices = entry.discogsId
+      ? await prisma.discogsPriceSuggestion.findUnique({ where: { discogsId: entry.discogsId } })
+      : null;
+    res.json(prices);
+  });
+
+  router.put('/api/cds/:id/pricing', async (req, res) => {
+    const id = Number(req.params.id);
+    const { discogsId, pricingSourceId } = req.body;
+    if (![id, discogsId, pricingSourceId].every(n => Number.isSafeInteger(n) && n > 0)) return res.sendStatus(400);
+    const snapshot = pricingSnapshot(discogsId, pricingSourceId);
+    if (!snapshot) return res.status(409).json({ error: 'Pricing selection expired. Check prices again.' });
+    const prices = await prisma.$transaction(async transaction => {
+      const entry = await transaction.cdEntry.findFirst({ where: { id, discogsId }, select: { id: true } });
+      if (!entry) return null;
+      return transaction.discogsPriceSuggestion.upsert({
+        where: { discogsId }, create: { discogsId, ...snapshot }, update: snapshot,
+      });
+    });
+    if (!prices) return res.status(409).json({ error: 'The selected release changed. Reopen the catalog entry.' });
+    res.json(prices);
   });
 
   router.patch('/api/cds/:id/estimated-value', async (req, res) => {
@@ -186,11 +216,16 @@ export function createCatalogRouter(
       }
     }
 
+    const source = req.body?.pricingSourceId;
+    const snapshot = source && discogsId ? pricingSnapshot(discogsId, source) : null;
+    if (source != null && !snapshot) {
+      return res.status(409).json({ error: 'Pricing selection expired. Check similar pressings again.' });
+    }
     const hasManualEstimatedValue = typeof estimatedValueOverride === 'number'
       && Number.isFinite(estimatedValueOverride)
       && estimatedValueOverride >= 0;
-    const normalizedMediaCondition = mediaCondition?.trim() || 'Very Good Plus (VG+)';
-    let estimatedValue: number | null = hasManualEstimatedValue ? estimatedValueOverride : 15;
+    const normalizedMediaCondition = mediaCondition?.trim() || 'Very Good (VG)';
+    const estimatedValue = hasManualEstimatedValue ? estimatedValueOverride : null;
     let valueLastCheckedAt: Date | null = null;
     let releaseLabel = label?.trim() || null;
     let releaseCatalogNumber = catalogNumber?.trim() || null;
@@ -208,26 +243,33 @@ export function createCatalogRouter(
     }
 
 
-    const created = await prisma.cdEntry.create({
-      data: {
-        title,
-        artist: normalizedArtist,
-        artistSortName: catalogArtistSortName(normalizedArtist),
-        year: year ?? null,
-        country: country ?? null,
-        label: releaseLabel,
-        format: format ?? null,
-        discogsId: discogsId ?? null,
-        discogsUri: discogsUri ?? null,
-        catalogNumber: releaseCatalogNumber,
-        barcode: releaseBarcode,
-        mediaCondition: normalizedMediaCondition,
-        estimatedValue,
-        estimatedValueIsManual: hasManualEstimatedValue,
-        estimatedValueReviewedAt: hasManualEstimatedValue ? new Date() : null,
-        valueLastCheckedAt,
-        notes: notes ?? null,
-      },
+    const created = await prisma.$transaction(async transaction => {
+      if (snapshot && discogsId) {
+        await transaction.discogsPriceSuggestion.upsert({
+          where: { discogsId }, create: { discogsId, ...snapshot }, update: snapshot,
+        });
+      }
+      return transaction.cdEntry.create({
+        data: {
+          title,
+          artist: normalizedArtist,
+          artistSortName: catalogArtistSortName(normalizedArtist),
+          year: year ?? null,
+          country: country ?? null,
+          label: releaseLabel,
+          format: format ?? null,
+          discogsId: discogsId ?? null,
+          discogsUri: discogsUri ?? null,
+          catalogNumber: releaseCatalogNumber,
+          barcode: releaseBarcode,
+          mediaCondition: normalizedMediaCondition,
+          estimatedValue,
+          estimatedValueIsManual: hasManualEstimatedValue,
+          estimatedValueReviewedAt: hasManualEstimatedValue ? new Date() : null,
+          valueLastCheckedAt,
+          notes: notes ?? null,
+        },
+      });
     });
     let hasCover = false;
     if (discogsId) {
@@ -241,11 +283,7 @@ export function createCatalogRouter(
       } catch (error) {
         console.error('Catalog Discogs context save failed:', error);
       }
-      try {
-        await catalogEnrichment.refreshMarketStats(created.id, discogsId);
-      } catch (error) {
-        console.error('Catalog market-statistics refresh failed:', error);
-      }
+
     }
     const storedEntry = await prisma.cdEntry.findUnique({ where: { id: created.id } });
     res.status(201).json({ ...(storedEntry ?? created), coverImageData: undefined, coverImageMimeType: undefined, hasCover });
@@ -282,10 +320,15 @@ export function createCatalogRouter(
       return;
     }
 
+    const source = req.body?.pricingSourceId;
+    const snapshot = source && discogsId ? pricingSnapshot(discogsId, source) : null;
+    if (source != null && !snapshot) {
+      return res.status(409).json({ error: 'Pricing selection expired. Check similar pressings again.' });
+    }
     const hasManualEstimatedValue = typeof estimatedValueOverride === 'number'
       && Number.isFinite(estimatedValueOverride) && estimatedValueOverride >= 0;
-    const normalizedMediaCondition = mediaCondition?.trim() || 'Very Good Plus (VG+)';
-    let estimatedValue: number | null = hasManualEstimatedValue ? estimatedValueOverride : 15;
+    const normalizedMediaCondition = mediaCondition?.trim() || 'Very Good (VG)';
+    const estimatedValue = hasManualEstimatedValue ? estimatedValueOverride : null;
     let valueLastCheckedAt: Date | null = null;
     let releaseLabel = label?.trim() || null;
     let releaseCatalogNumber = catalogNumber?.trim() || null;
@@ -303,6 +346,11 @@ export function createCatalogRouter(
 
     const releaseChanged = existing.discogsId !== discogsId;
     const updated = await prisma.$transaction(async (transaction) => {
+      if (snapshot && discogsId) {
+        await transaction.discogsPriceSuggestion.upsert({
+          where: { discogsId }, create: { discogsId, ...snapshot }, update: snapshot,
+        });
+      }
       if (releaseChanged) {
         await transaction.personalTrackMatch.deleteMany({ where: { cdEntryId: entryId } });
         await transaction.youTubeTrackMatch.deleteMany({ where: { cdEntryId: entryId } });
@@ -349,11 +397,7 @@ export function createCatalogRouter(
     } catch (error) {
       console.error('Corrected catalog Discogs context save failed:', error);
     }
-    try {
-      await catalogEnrichment.refreshMarketStats(updated.id, discogsId);
-    } catch (error) {
-      console.error('Corrected catalog market-statistics refresh failed:', error);
-    }
+
     const storedEntry = await prisma.cdEntry.findUnique({ where: { id: updated.id } });
     res.json({ ...(storedEntry ?? updated), coverImageData: undefined, coverImageMimeType: undefined, hasCover });
   });

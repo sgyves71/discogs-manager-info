@@ -1,6 +1,6 @@
 import { musicLibraryApi } from '../api/music-library-api';
 import { useEffect, useRef, useState } from 'react';
-import type { DiscogsCollectionSync, DiscogsCollectionSyncInfo, MarketStatsBackfill, MusicLibraryInfo } from '../../../types';
+import type { DiscogsCollectionSync, DiscogsCollectionSyncInfo, MusicLibraryInfo } from '../../../types';
 
 type ActivePage = 'search' | 'catalog' | 'library' | 'statistics';
 const DEFAULT_LIBRARY_PATH = 'H:\\Music\\Rips';
@@ -13,8 +13,6 @@ export function useMusicLibraryController(activePage: ActivePage) {
   const [scanError, setScanError] = useState('');
   const libraryRequest = useRef(0);
   const [savingLibrary, setSavingLibrary] = useState(false);
-  const [marketStatsBackfill, setMarketStatsBackfill] = useState<MarketStatsBackfill | null>(null);
-  const [marketStatsBackfillStatus, setMarketStatsBackfillStatus] = useState('');
   const [discogsCollectionSync, setDiscogsCollectionSync] = useState<DiscogsCollectionSyncInfo | null>(null);
   const [discogsCollectionSyncStatus, setDiscogsCollectionSyncStatus] = useState('');
 
@@ -34,15 +32,6 @@ export function useMusicLibraryController(activePage: ActivePage) {
         if (!cancelled) setLibraryStatus('Unable to load the local music-library settings.');
       }
     };
-    const loadMarketStatsBackfill = async () => {
-      try {
-        const response = await musicLibraryApi.getValuationProgress();
-        const data = await response.json() as MarketStatsBackfill;
-        if (!cancelled) setMarketStatsBackfill(data);
-      } catch {
-        if (!cancelled) setMarketStatsBackfillStatus('Unable to load valuation-update progress.');
-      }
-    };
     const loadDiscogsCollectionSync = async () => {
       try {
         const response = await musicLibraryApi.getCollectionSync();
@@ -54,7 +43,7 @@ export function useMusicLibraryController(activePage: ActivePage) {
     };
     const loadAll = () => {
       void loadLibrary();
-      if (activePage === 'library') { void loadMarketStatsBackfill(); void loadDiscogsCollectionSync(); }
+      if (activePage === 'library') { void loadDiscogsCollectionSync(); }
     };
     loadAll();
     const interval = window.setInterval(loadAll, 1500);
@@ -117,17 +106,6 @@ export function useMusicLibraryController(activePage: ActivePage) {
     }
   };
 
-  const startMarketStatsBackfill = async () => {
-    if (!window.confirm('Update valuations visits each cataloged Discogs release page one at a time. It may take around 30 minutes for a full collection, but you can keep using the app while it runs. Start the update now?')) return;
-    setMarketStatsBackfillStatus('Starting valuation update...');
-    try {
-      const response = await musicLibraryApi.startValuation();
-      const data = await response.json() as MarketStatsBackfill & { error?: string };
-      if (!response.ok) throw new Error(data.error || 'Unable to start the valuation update.');
-      setMarketStatsBackfill(data); setMarketStatsBackfillStatus('Valuation update started. You can leave this page while it runs.');
-    } catch (error) { setMarketStatsBackfillStatus(error instanceof Error ? error.message : 'Unable to start the valuation update.'); }
-  };
-
   const startDiscogsCollectionSync = async () => {
     if (!discogsCollectionSync) return;
     if (!window.confirm(`Sync your catalog to Discogs? The app will check your Discogs Collection first, then add only missing releases. It will never remove anything from Discogs. Up to ${discogsCollectionSync.pending.toLocaleString()} release${discogsCollectionSync.pending === 1 ? '' : 's'} may be added.`)) return;
@@ -143,9 +121,9 @@ export function useMusicLibraryController(activePage: ActivePage) {
 
   return {
     library, setLibrary, libraryPath, setLibraryPath, libraryStatus, setLibraryStatus,
-    savingLibrary, setSavingLibrary, marketStatsBackfill, setMarketStatsBackfill,
-    marketStatsBackfillStatus, setMarketStatsBackfillStatus, discogsCollectionSync,
+    savingLibrary, setSavingLibrary,
+    discogsCollectionSync,
     setDiscogsCollectionSync, discogsCollectionSyncStatus, setDiscogsCollectionSyncStatus,
-    saveLibrary, scanLibrary, localScan, scanning, startMarketStatsBackfill, startDiscogsCollectionSync,
+    saveLibrary, scanLibrary, localScan, scanning, startDiscogsCollectionSync,
   };
 }

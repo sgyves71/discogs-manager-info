@@ -60,10 +60,38 @@ test.describe('Stage Discogs Mock', () => {
     await expect(page.getByText(/synthetic artist used only for repeatable automated testing/i)).toHaveCount(0);
   });
 
-  test('Shows a failed sales lookup and still lets the user add the release', async ({ page }) => {
-    await page.route('**/api/discogs/releases/900101/market-stats', (route) => route.fulfill({
+  test('Keeps pricing visible when the release details arrive later', async ({ page }) => {
+    let priceRequests = 0;
+    let releaseDetails!: () => void;
+    const pending = new Promise<void>(resolve => { releaseDetails = resolve; });
+    await page.route('**/api/discogs/releases/900101/catalog-info', async route => {
+      await pending;
+      await route.continue();
+    });
+    await page.route('**/api/discogs/releases/900101/price-suggestions', route => {
+      priceRequests++;
+      return route.fulfill({ json: { suggestions: [{ condition: 'Very Good (VG)', value: 9.25, currency: 'USD' }] } });
+    });
+    await page.goto('/');
+    await page.getByPlaceholder('Artist').fill('Stage Mock Artist');
+    await page.getByPlaceholder('Album Title').fill('Mocked CD Album');
+    await page.getByRole('button', { name: 'Look Up', exact: true }).click();
+    await page.getByText('Mocked CD Album', { exact: true }).click();
+    const card = page.locator('.result-card.selected');
+    try {
+      await expect(card).toContainText('9.25');
+    } finally {
+      releaseDetails();
+    }
+    await expect(card).toContainText('MOCK-CD-001');
+    await expect(card).toContainText('9.25');
+    expect(priceRequests).toBe(1);
+  });
+
+  test('Shows a failed price suggestion lookup and still lets the user add the release', async ({ page }) => {
+    await page.route('**/api/discogs/releases/900101/price-suggestions', (route) => route.fulfill({
       status: 502,
-      json: { error: 'Discogs sales history unavailable. View the release on Discogs for details.' },
+      json: { error: 'Discogs price suggestions unavailable. View the release on Discogs for details.' },
     }));
     await page.goto('/');
     await page.getByPlaceholder('Artist').fill('Stage Mock Artist');
@@ -71,8 +99,9 @@ test.describe('Stage Discogs Mock', () => {
     await page.getByRole('button', { name: 'Look Up', exact: true }).click();
     await page.getByText('Mocked CD Album', { exact: true }).click();
     const selectedResult = page.locator('.result-card.selected');
-    await expect(selectedResult).toContainText('Discogs sales history unavailable.');
-    await expect(selectedResult).not.toContainText('No sales data was returned.');
+    await expect(selectedResult).toContainText('Discogs price suggestions unavailable.');
+    await expect(selectedResult).not.toContainText('No pricing data for this release.');
+    await expect(selectedResult.getByRole('button', { name: /Find similar/ })).toHaveCount(0);
     await expect(selectedResult.getByRole('button', { name: 'Edit & Add', exact: true })).toBeEnabled();
   });
 
@@ -124,7 +153,7 @@ test.describe('Stage Discogs Mock', () => {
     await expect(page.getByRole('button', { name: 'Scan Barcode', exact: true })).toBeEnabled();
   });
 
-  test('Skips eBay Values When the Search Toggle Is Off', async ({ page }) => {
+  test('Does not request eBay prices during a search', async ({ page }) => {
     let ebayRequests = 0;
     await page.route('**/api/ebay/active-listing-stats?**', async (route) => {
       ebayRequests += 1;
@@ -132,8 +161,7 @@ test.describe('Stage Discogs Mock', () => {
     });
 
     await page.goto('/');
-    await page.getByLabel('Include Current eBay Auction Values').uncheck();
-    await page.getByLabel('Include Discogs Market Statistics').uncheck();
+    await page.getByLabel('Include Discogs price suggestions').uncheck();
     await page.getByPlaceholder('Artist').fill('Stage Mock Artist');
     await page.getByPlaceholder('Album Title').fill('Mocked CD Album');
     await page.getByRole('button', { name: 'Look Up', exact: true }).click();
