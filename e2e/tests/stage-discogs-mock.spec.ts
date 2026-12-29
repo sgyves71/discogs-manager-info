@@ -26,6 +26,23 @@ test.describe('Stage Discogs Mock', () => {
     expect(await tracklist.json()).toMatchObject({ tracks: [expect.objectContaining({ title: 'Stage Song One' }), expect.objectContaining({ title: 'Stage Song Two' })] });
   });
 
+  test('A second client reuses saved context without changing its timestamp', async ({ request }) => {
+    const created = await request.post(apiUrl + '/api/cds', {
+      data: { artist: 'Stage Mock Artist', title: 'Mocked CD Album', discogsId: 900101 },
+    });
+    expect(created.status()).toBe(201);
+    const { id } = await created.json();
+    try {
+      const url = apiUrl + '/api/discogs/releases/900101/context?cdEntryId=' + id;
+      const first = await (await request.get(url)).json();
+      expect(first.checkedAt).toBeTruthy();
+      const second = await (await request.get(url)).json();
+      expect(second).toEqual(first);
+    } finally {
+      await request.delete(apiUrl + '/api/cds/' + id);
+    }
+  });
+
   test('Returns No Results for an Unrecognized Search', async ({ request }) => {
     const response = await request.get(`${apiUrl}/api/discogs/search?artist=Unrecognized%20Stage%20Artist`);
     await expect(response).toBeOK();

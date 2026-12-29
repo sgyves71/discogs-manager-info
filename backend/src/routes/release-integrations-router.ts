@@ -1,3 +1,4 @@
+import type { DiscogsReleaseContext } from '../discogs.js';
 import { stageSimilarPrices } from '../stage-discogs-fixture.js';
 import { similarPrices, rememberAlternatives } from '../pressing-prices.js';
 import type { StageDiscogsReader } from '../stage-discogs-reader.js';
@@ -330,54 +331,63 @@ export function createReleaseIntegrationsRouter({
     }
   });
 
+  const contextRequests = new Map<number, Promise<DiscogsReleaseContext>>();
+  const contextLifetimeMs = 24 * 60 * 60 * 1000;
+
   router.get('/api/discogs/releases/:id/context', async (req, res) => {
     const releaseId = Number(req.params.id);
     const cdEntryId = Number(req.query.cdEntryId);
-    if (!Number.isInteger(releaseId) || releaseId <= 0) {
-      res.status(400).json({ error: 'A valid Discogs release ID is required.' });
-      return;
-    }
-
-    if (isStageEnvironment) {
-      const context = getStageDiscogsContext(releaseId);
-      if (!context) {
-        res.status(404).json({ error: 'Stage Discogs release not found.' });
-        return;
-      }
-      if (Number.isInteger(cdEntryId) && cdEntryId > 0) {
-        await prisma.cdEntry.updateMany({
-          where: { id: cdEntryId, discogsId: releaseId },
-          data: { artistSummary: context.artistProfile, discogsNotes: context.description, discogsNotesSource: context.descriptionSource, discogsContextUpdatedAt: new Date(), genre: context.genre, style: context.style },
-        });
-      }
-      res.json(context);
-      return;
-    }
-
-    if (!discogsToken) {
-      res.status(503).json({ error: 'Discogs authentication is not configured.' });
-      return;
+    if (!Number.isSafeInteger(releaseId) || releaseId <= 0) {
+      return res.status(400).json({ error: 'A valid Discogs release ID is required.' });
     }
 
     try {
-      const context = await getDiscogsReleaseContext(releaseId, discogsToken);
-      if (Number.isInteger(cdEntryId) && cdEntryId > 0) {
+      const where = { id: cdEntryId, discogsId: releaseId };
+      const entry = Number.isSafeInteger(cdEntryId) && cdEntryId > 0
+        ? await prisma.cdEntry.findFirst({
+          where, select: { artistSummary: true, discogsNotes: true, discogsNotesSource: true,
+            discogsContextUpdatedAt: true, genre: true, style: true },
+        }) : null;
+      const age = entry?.discogsContextUpdatedAt ? Date.now() - entry.discogsContextUpdatedAt.getTime() : Infinity;
+      if (entry && age >= 0 && age < contextLifetimeMs) {
+        return res.json({
+          artistProfile: entry.artistSummary, description: entry.discogsNotes,
+          descriptionSource: entry.discogsNotesSource, genre: entry.genre, style: entry.style,
+          checkedAt: entry.discogsContextUpdatedAt,
+        });
+      }
+
+      let context: DiscogsReleaseContext;
+      if (isStageEnvironment) {
+        const fixture = getStageDiscogsContext(releaseId);
+        if (!fixture) return res.status(404).json({ error: 'Stage Discogs release not found.' });
+        context = fixture;
+      } else {
+        if (!discogsToken) return res.status(503).json({ error: 'Discogs authentication is not configured.' });
+        let pending = contextRequests.get(releaseId);
+        if (!pending) {
+          pending = getDiscogsReleaseContext(releaseId, discogsToken).finally(() => contextRequests.delete(releaseId));
+          contextRequests.set(releaseId, pending);
+        }
+        context = await pending;
+      }
+
+      const checkedAt = new Date();
+      if (entry) {
+        // A correction or a concurrent refresh may have changed this row during the lookup.
         await prisma.cdEntry.updateMany({
-          where: { id: cdEntryId, discogsId: releaseId },
+          where: { ...where, discogsContextUpdatedAt: entry.discogsContextUpdatedAt },
           data: {
-            artistSummary: context.artistProfile,
-            discogsNotes: context.description,
-            discogsNotesSource: context.descriptionSource,
-            discogsContextUpdatedAt: new Date(),
-            genre: context.genre,
-            style: context.style,
+            artistSummary: context.artistProfile, discogsNotes: context.description,
+            discogsNotesSource: context.descriptionSource, discogsContextUpdatedAt: checkedAt,
+            genre: context.genre, style: context.style,
           },
         });
       }
-      res.json(context);
+      return res.json({ ...context, checkedAt });
     } catch (error) {
       console.error('Discogs release context lookup failed:', error);
-      res.status(502).json({ error: 'Discogs could not provide release information right now.' });
+      return res.status(502).json({ error: 'Discogs could not provide release information right now.' });
     }
   });
 

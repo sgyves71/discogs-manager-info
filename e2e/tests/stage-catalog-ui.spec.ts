@@ -5,6 +5,39 @@ const isStage = process.env.E2E_STAGE === 'true';
 test.describe('Stage Catalog User Interface', () => {
   test.skip(!isStage, 'Catalog UI fixture coverage runs only against the disposable Stage database.');
 
+  for (const mode of ['recent', 'stale', 'failed'] as const) {
+    test('Catalog context handles a ' + mode + ' snapshot', async ({ page }) => {
+      let requests = 0;
+      const checkedAt = new Date(Date.now() - (mode === 'recent' ? 1 : 25) * 3600000).toISOString();
+      await page.route(/\/api\/cds\?.*/, route => route.fulfill({ json: {
+        items: [{ id: 73, discogsId: 900101, artist: 'Test Artist', title: 'Context Album',
+          discogsNotes: 'Saved release notes', discogsNotesSource: 'release', discogsContextUpdatedAt: checkedAt }],
+        total: 1, page: 1, pageSize: 24,
+      } }));
+      await page.route('**/api/musicbrainz/context?**', route => route.fulfill({ json: {} }));
+      await page.route('**/api/discogs/releases/900101/context?**', route => {
+        requests++;
+        return mode === 'failed' ? route.fulfill({ status: 502, json: { error: 'Unavailable' } })
+          : route.fulfill({ json: { description: 'Updated release notes', descriptionSource: 'release',
+            checkedAt: new Date().toISOString() } });
+      });
+      await page.goto('/');
+      await page.getByRole('button', { name: 'Catalog', exact: true }).click();
+      const album = page.getByText('Context Album', { exact: true });
+      const detail = page.getByRole('dialog', { name: /Details for Test Artist/ });
+      await album.click();
+      await expect(detail).toContainText(mode === 'stale' ? 'Updated release notes' : 'Saved release notes');
+      await expect(detail).not.toContainText('Refreshing Discogs details');
+      if (mode === 'stale') {
+        await detail.getByRole('button', { name: 'Close catalog details' }).click();
+        await expect(detail).toBeHidden();
+        await album.click();
+        await expect(detail).toContainText('Updated release notes');
+      }
+      expect(requests).toBe(mode === 'recent' ? 0 : 1);
+    });
+  }
+
   test('Filters the Catalog by Artist Name', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('button', { name: 'Catalog', exact: true }).click();
