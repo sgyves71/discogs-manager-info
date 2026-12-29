@@ -60,6 +60,34 @@ test.describe('Stage Discogs Mock', () => {
     await expect(page.getByText(/synthetic artist used only for repeatable automated testing/i)).toHaveCount(0);
   });
 
+  test('Keeps pricing visible when the release details arrive later', async ({ page }) => {
+    let priceRequests = 0;
+    let releaseDetails!: () => void;
+    const pending = new Promise<void>(resolve => { releaseDetails = resolve; });
+    await page.route('**/api/discogs/releases/900101/catalog-info', async route => {
+      await pending;
+      await route.continue();
+    });
+    await page.route('**/api/discogs/releases/900101/price-suggestions', route => {
+      priceRequests++;
+      return route.fulfill({ json: { suggestions: [{ condition: 'Very Good (VG)', value: 9.25, currency: 'USD' }] } });
+    });
+    await page.goto('/');
+    await page.getByPlaceholder('Artist').fill('Stage Mock Artist');
+    await page.getByPlaceholder('Album Title').fill('Mocked CD Album');
+    await page.getByRole('button', { name: 'Look Up', exact: true }).click();
+    await page.getByText('Mocked CD Album', { exact: true }).click();
+    const card = page.locator('.result-card.selected');
+    try {
+      await expect(card).toContainText('9.25');
+    } finally {
+      releaseDetails();
+    }
+    await expect(card).toContainText('MOCK-CD-001');
+    await expect(card).toContainText('9.25');
+    expect(priceRequests).toBe(1);
+  });
+
   test('Shows a failed price suggestion lookup and still lets the user add the release', async ({ page }) => {
     await page.route('**/api/discogs/releases/900101/price-suggestions', (route) => route.fulfill({
       status: 502,

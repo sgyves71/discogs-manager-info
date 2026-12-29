@@ -104,7 +104,7 @@ export function useCatalogContextController(
       });
 
     return () => { cancelled = true; };
-  }, [selectedRelease]);
+  }, [selectedRelease?.id]);
 
   useEffect(() => {
     if (!viewedEntry) {
@@ -262,7 +262,7 @@ export function useCatalogContextController(
         if (!cancelled) setDiscogsSearchSuggestionsStatus(error instanceof Error ? error.message : 'Unable to load Discogs price suggestions.');
       });
     return () => { cancelled = true; };
-  }, [includeDiscogsSuggestions, selectedRelease]);
+  }, [includeDiscogsSuggestions, selectedRelease?.id]);
 
 
   useEffect(() => setSimilar(null), [selectedRelease?.id, includeDiscogsSuggestions]);

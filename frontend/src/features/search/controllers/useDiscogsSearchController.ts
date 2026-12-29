@@ -93,8 +93,9 @@ export function useDiscogsSearchController() {
 
   const selectRelease = async (release: DiscogsResult) => {
     if (selectedRelease?.id === release.id) return;
-    const cached = detailsCache.current.get(release.id);
-    if (cached?.catalogInfoLoaded) { setSelectedRelease(cached.release); setCatalogInfoStatus('Release-specific label, catalog number, and barcode loaded from this search.'); return; }
+    const cached = detailsCache.current.get(release.id) ?? { release };
+    detailsCache.current.set(release.id, cached);
+    if (cached.catalogInfoLoaded) { setSelectedRelease(cached.release); setCatalogInfoStatus('Release-specific label, catalog number, and barcode loaded from this search.'); return; }
     setSelectedRelease(release); setCatalogInfoStatus('Loading release-specific label, catalog number, and barcode...');
     try {
       const response = await releaseSearchApi.catalogInfo(release.id);
@@ -102,8 +103,11 @@ export function useDiscogsSearchController() {
       if (!response.ok) throw new Error(data.error || 'Unable to load release-specific information.');
       const enriched = { ...release, label: data.label ?? release.label, catalogNumber: data.catalogNumber ?? release.catalogNumber, barcode: data.barcode ?? null };
       setResults((current) => current.map((item) => item.id === release.id ? enriched : item));
-      if (cached) { cached.release = enriched; cached.catalogInfoLoaded = true; } else detailsCache.current.set(release.id, { release: enriched, catalogInfoLoaded: true });
-      setSelectedRelease((current) => current?.id === release.id ? enriched : current); setCatalogInfoStatus('Release-specific label, catalog number, and barcode loaded.');
+      if (detailsCache.current.get(release.id) !== cached) return;
+      cached.release = enriched;
+      cached.catalogInfoLoaded = true;
+      setSelectedRelease((current) => current?.id === release.id ? enriched : current);
+      setCatalogInfoStatus('Release-specific label, catalog number, and barcode loaded.');
     } catch (error) { setCatalogInfoStatus(error instanceof Error ? `${error.message} Showing the search-result details instead.` : 'Unable to load release-specific information. Showing the search-result details instead.'); }
   };
 

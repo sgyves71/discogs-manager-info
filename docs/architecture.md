@@ -39,7 +39,7 @@ flowchart LR
         IIS -->|"/api proxy · port 3100"| PAPI["Express · Windows service"]
         PAPI --> PPrisma["Prisma"]
         PPrisma --> PDB[("Personal SQLite · dev.db")]
-        PAPI --> External["Discogs, MusicBrainz, eBay, YouTube"]
+        PAPI --> External["Discogs, MusicBrainz, YouTube"]
         PAPI --> Media["Personal music library"]
         PBrowser -->|Watch link| YouTube["YouTube in a new tab"]
         PDB -->|SQLite online backup| Snapshot[("Verified local snapshot")]
@@ -59,7 +59,17 @@ flowchart LR
 
 In production, IIS serves the built React app and proxies API traffic to Express. The backend requires explicit production mode and uses the personal SQLite database. The [IIS runbook](local-iis-deployment.md) covers deployment and verified local backups.
 
-Mock Stage uses Discogs and MusicBrainz fixtures and a simulated Discogs collection. Both Stage modes clear production credentials. The optional live-read launcher uses a separate token for Discogs search and release details. The [Stage runbook](../e2e/README.md) explains how to run the offline suite.
+Mock Stage uses Discogs and MusicBrainz fixtures and a simulated Discogs collection. Both Stage modes clear production credentials. The optional live-read launcher uses a separate token for Discogs search, release details and price suggestions. The [Stage runbook](../e2e/README.md) explains how to run the offline suite.
+
+## Pricing a pressing
+
+The search card requests release metadata, context and prices independently. The [search controller](../frontend/src/features/search/controllers/useDiscogsSearchController.ts) merges results by release ID. A metadata response can update the label and barcode without clearing the displayed prices or issuing another lookup. [The browser test](../e2e/tests/stage-discogs-mock.spec.ts) holds back the metadata until pricing is visible.
+
+Discogs Seller Settings are required for suggested selling prices. A successful empty response offers a search for similar pressings. A failed request displays an error. The [matching service](../backend/src/pressing-prices.ts) checks up to four candidates from the first page of CD versions for the same master. Candidates must share the disc count, a catalog number and either a barcode or a matrix marking. It ranks matches by matrix, barcode, country and year.
+
+The collector can keep the selected pressing and use another release's prices, or switch to that release. The server verifies the selected quote against its 30-minute cache and saves up to eight grades in DiscogsPriceSuggestion. Missing grades stay null. The sourceDiscogsId identifies a borrowed price. A blank estimate stays null. [Catalog details](../frontend/src/features/catalog/components/CatalogPricing.tsx) can resolve missing prices later without changing a manual estimate.
+
+The catalog sort and statistics use USD suggestions for the recorded media condition. Search eBay opens a separate tab from the catalog using the catalog number or artist and album. The app no longer refreshes sales history or requests eBay prices while browsing.
 
 ## How a track gets its Play button
 
