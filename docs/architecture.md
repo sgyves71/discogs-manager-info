@@ -30,32 +30,42 @@ Prefer classes for workflows that own state and coordinate dependencies. Prefer 
 
 ## Production and Stage topology
 
-This diagram describes the application on `main`. The [public showcase](https://sgyves71.github.io/discogs-manager-info/) is a static GitHub Pages site. The home installation has its own release schedule.
+The diagram describes the application on `main`. The [public showcase](https://sgyves71.github.io/discogs-manager-info/) is a static GitHub Pages site. The home installation has its own release schedule.
+
+**Stage uses a separate SQLite database and synthetic records.** Tests can edit and delete entries without touching the personal collection. Blue identifies the client, teal the application services, purple the data stores and amber the integrations or fixtures.
 
 ```mermaid
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Arial, sans-serif","fontSize":"17px","lineColor":"#52677C","primaryTextColor":"#142D46","clusterBkg":"#F5F8FC","clusterBorder":"#9AAFC4","edgeLabelBackground":"#FFFFFF","actorBkg":"#E3F1FF","actorBorder":"#3975A8","actorTextColor":"#113D63","actorLineColor":"#9AAFC4","noteBkgColor":"#E2F5F1","noteBorderColor":"#258075","noteTextColor":"#124C45"}}}%%
 flowchart LR
-    subgraph Production
-        PBrowser["Browser on home network"] -->|HTTPS| IIS["IIS serves the React build"]
-        IIS -->|"/api proxy · port 3100"| PAPI["Express · Windows service"]
-        PAPI --> PPrisma["Prisma"]
-        PPrisma --> PDB[("Personal SQLite · dev.db")]
-        PAPI --> External["Discogs, MusicBrainz, YouTube"]
-        PAPI --> Media["Personal music library"]
-        PBrowser -->|Watch link| YouTube["YouTube in a new tab"]
-        PDB -->|SQLite online backup| Snapshot[("Verified local snapshot")]
+    subgraph Production["Production · Personal collection"]
+        PBrowser["Phone or desktop browser"] -->|HTTPS| IIS["IIS · React app"]
+        IIS -->|API · port 3100| PAPI["Express · Windows service"]
+        PAPI --> PDB[("Personal SQLite · dev.db")]
+        PAPI --> External["Discogs · MusicBrainz · YouTube"]
+        PAPI --> Media["Local music files"]
+        PDB --> Snapshot[("Verified backup")]
     end
 
-    subgraph Stage["Mock Stage in Docker or local development"]
-        Tester["Reviewer or Playwright"] -->|Loopback 5174| Vite["Vite serves the React app"]
-        Vite -->|"/api proxy · loopback 3101"| SAPI["Express · Stage mode"]
+    subgraph Stage["Mock Stage · Disposable test data"]
+        Tester["Reviewer or Playwright"] -->|Loopback 5174| Vite["Vite · React app"]
+        Vite -->|API · loopback 3101| SAPI["Express · Stage mode"]
         Tester -.->|Direct API checks| SAPI
-        SAPI --> SPrisma["Prisma"]
-        SPrisma --> SDB[("Synthetic SQLite · stage.db")]
+        SAPI --> SDB[("Synthetic SQLite · stage.db")]
         SAPI --> Fixtures["Discogs and MusicBrainz fixtures"]
         SAPI --> Library["Synthetic library index"]
-        Tester -.->|Playback tests| MockYT["Playwright intercepts YouTube requests"]
     end
+
+    classDef client fill:#E3F1FF,stroke:#3975A8,color:#113D63,stroke-width:1.5px
+    classDef service fill:#E2F5F1,stroke:#258075,color:#124C45,stroke-width:1.5px
+    classDef data fill:#F1EBFC,stroke:#7659A4,color:#452B6B,stroke-width:1.5px
+    classDef decision fill:#FFF1D8,stroke:#AA6A11,color:#603800,stroke-width:1.5px
+    class PBrowser,Tester client
+    class IIS,PAPI,Vite,SAPI service
+    class PDB,SDB,Snapshot,Media,Library data
+    class External,Fixtures decision
 ```
+
+Both environments use Prisma to access SQLite. The browser opens YouTube watch links directly. Playwright intercepts those requests in the playback tests.
 
 In production, IIS serves the built React app and proxies API traffic to Express. The backend requires explicit production mode and uses the personal SQLite database. The [IIS runbook](local-iis-deployment.md) covers deployment and verified local backups.
 
@@ -71,16 +81,16 @@ In catalog details, **Check prices for this release** tries the saved pressing f
 
 The collector can keep the selected pressing and use another release's prices, or review that release as a replacement. The server verifies the selected quote against its 30-minute cache and saves up to eight grades in DiscogsPriceSuggestion. Missing grades stay null. The sourceDiscogsId identifies a borrowed price. A blank estimate stays null. [Catalog details](../frontend/src/features/catalog/components/CatalogPricing.tsx) can resolve missing prices later without changing a manual estimate.
 
-The suggested-price sort and totals use USD suggestions for the recorded media condition. Statistics report the collector?s estimates separately. Search eBay opens a separate tab from the catalog using the catalog number or artist and album. The app no longer refreshes sales history or requests eBay prices while browsing.
+The suggested-price sort and totals use USD suggestions for the recorded media condition. Statistics report the collector’s estimates separately. Search eBay opens a separate tab from the catalog using the catalog number or artist and album. The app no longer refreshes sales history or requests eBay prices while browsing.
 
 ## Editing an entry or correcting its pressing
 
-A local catalog ID identifies the collector?s record. A Discogs release ID identifies the pressing. The [catalog editor](../frontend/src/features/catalog/controllers/useCatalogEditorController.ts) sends different requests depending on what changes.
+A local catalog ID identifies the collector’s record. A Discogs release ID identifies the pressing. The [catalog editor](../frontend/src/features/catalog/controllers/useCatalogEditorController.ts) sends different requests depending on what changes.
 
 - **Edit Release Data** sends `PATCH /api/cds/:id/details` to update the existing entry. The form sends an estimate only when the collector changes it. The Discogs association stays in place.
 - **Change Discogs Release** opens a [dialog over the catalog](../frontend/src/features/search/components/SearchPage.tsx). It starts a lookup from the saved barcode, or uses artist and title with a CD filter when the barcode is blank. The collector can filter by country, inspect a pressing and cancel without saving. Choosing **Use this release** sends `PATCH /api/cds/:id`.
 
-The [catalog router](../backend/src/routes/catalog-router.ts) checks for a duplicate release before updating the local row. The editor carries forward the collector?s notes, condition and manual estimate. When the release ID changes, the transaction clears local and YouTube track matches, resets Discogs sync to `NOT_SYNCED` and clears the old cover and context. The server then attempts to load the replacement?s cover and context. The [correction tests](../e2e/tests/stage-reviewer-pressings.spec.ts) reopen the album after a reload to verify the saved change.
+The [catalog router](../backend/src/routes/catalog-router.ts) checks for a duplicate release before updating the local row. The editor carries forward the collector’s notes, condition and manual estimate. When the release ID changes, the transaction clears local and YouTube track matches, resets Discogs sync to `NOT_SYNCED` and clears the old cover and context. The server then attempts to load the replacement’s cover and context. The [correction tests](../e2e/tests/stage-reviewer-pressings.spec.ts) reopen the album after a reload to verify the saved change.
 
 ## How a track gets its Play button
 
@@ -91,20 +101,34 @@ The [catalog router](../backend/src/routes/catalog-router.ts) checks for a dupli
 
 ## Stage checks before tests run
 
+**What protects the collection?** Playwright runs only after the API and the browser proxy identify the same synthetic Stage instance. Invalid configuration stops startup earlier.
+
 ```mermaid
-flowchart TD
-    Reset["Reset and seed while Stage is stopped"] --> Path["Check canonical Stage DB path and sidecars"]
-    Path --> Seed["Apply schema and seed synthetic records"]
-    Seed --> Launch["Launch Stage backend"] --> Env["Load dotenv and validate effective mode, DB, host and port"]
-    Env --> Alias["Validate Stage database path and sidecars"]
-    Alias --> Prisma["Construct Prisma with the resolved Stage path"]
-    Prisma --> Identity["Stage identity reports seeded fixture and runtime instance"]
-    Identity --> Direct["Probe direct API"]
-    Identity --> Proxy["Probe through the Vite proxy"]
-    Direct --> Compare{"Expected fixture and same runtime instance?"}
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Arial, sans-serif","fontSize":"17px","lineColor":"#52677C","primaryTextColor":"#142D46","clusterBkg":"#F5F8FC","clusterBorder":"#9AAFC4","edgeLabelBackground":"#FFFFFF","actorBkg":"#E3F1FF","actorBorder":"#3975A8","actorTextColor":"#113D63","actorLineColor":"#9AAFC4","noteBkgColor":"#E2F5F1","noteBorderColor":"#258075","noteTextColor":"#124C45"}}}%%
+flowchart TB
+    Reset["Check the Stage database path and sidecars"] --> Seed["Apply schema and seed synthetic records"]
+    Seed --> Launch["Validate mode, database, host and port"]
+    Launch --> Alias["Recheck the database path before Prisma starts"]
+    Alias --> Identity["Read the fixture and runtime identity"]
+    Identity --> Direct["Direct API"]
+    Identity --> Proxy["Vite proxy"]
+    Direct --> Compare{"Same Stage instance and expected fixture?"}
     Proxy --> Compare
     Compare -->|Yes| Run["Run Playwright"]
-    Compare -->|No| Abort["Abort before tests"]
+    Compare -->|No| Abort["Stop before tests"]
+
+    classDef client fill:#E3F1FF,stroke:#3975A8,color:#113D63,stroke-width:1.5px
+    classDef service fill:#E2F5F1,stroke:#258075,color:#124C45,stroke-width:1.5px
+    classDef data fill:#F1EBFC,stroke:#7659A4,color:#452B6B,stroke-width:1.5px
+    classDef decision fill:#FFF1D8,stroke:#AA6A11,color:#603800,stroke-width:1.5px
+    classDef success fill:#DCF4E5,stroke:#278052,color:#114C30,stroke-width:2px
+    classDef stop fill:#FDE8E5,stroke:#AD4639,color:#782820,stroke-width:2px
+    class Reset,Seed data
+    class Launch,Alias,Identity service
+    class Direct,Proxy client
+    class Compare decision
+    class Run success
+    class Abort stop
 ```
 
 An unsafe database path or effective configuration stops startup before Prisma construction. Reset and seed check the path before opening or deleting SQLite files. Playwright uses the fixture and runtime identity together to check that the browser and API tests reach the same Stage application.
@@ -117,40 +141,44 @@ The [summary script](../scripts/ci-summary.mjs) groups results by priority and s
 
 ## Demo 1 request and data flow
 
+**What proves the duplicate was rejected?** The first save returns 201. The second returns 409. A separate catalog read confirms that the original edits survived and only one row exists.
+
 ```mermaid
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Arial, sans-serif","fontSize":"17px","lineColor":"#52677C","primaryTextColor":"#142D46","clusterBkg":"#F5F8FC","clusterBorder":"#9AAFC4","edgeLabelBackground":"#FFFFFF","actorBkg":"#E3F1FF","actorBorder":"#3975A8","actorTextColor":"#113D63","actorLineColor":"#9AAFC4","noteBkgColor":"#E2F5F1","noteBorderColor":"#258075","noteTextColor":"#124C45"}}}%%
 sequenceDiagram
     actor Reviewer
-    participant UI as React in browser
-    participant API as Express Stage API
+    participant UI as Browser
+    participant API as Express
     participant Fixture as Discogs fixture
-    participant DB as Stage SQLite via Prisma
+    participant DB as Stage SQLite
 
-    Reviewer->>UI: Look up and select release 900101
-    UI->>API: Search and request release details
-    API->>Fixture: Resolve release and catalog metadata
-    Fixture-->>API: Original CD and catalog number
-    API-->>UI: Display selectable result
+    Reviewer->>UI: Select release 900101
+    UI->>API: Search and load release details
+    API->>Fixture: Resolve pressing
+    Fixture-->>API: CD and catalog number
+    API-->>UI: Show the result
 
-    Reviewer->>UI: Edit & Add, then Add to Catalog
-    UI->>API: POST /api/cds
-    API->>DB: Find existing row by Discogs release ID
-    DB-->>API: No existing row
-    API->>DB: Insert catalog entry
-    API-->>UI: 201 Created
+    rect rgb(224, 245, 237)
+        Reviewer->>UI: Edit & Add, then save
+        UI->>API: POST /api/cds
+        API->>DB: Check release ID and insert one entry
+        API-->>UI: 201 Created
+        Reviewer->>UI: Edit title, notes and estimate
+        UI->>API: PATCH /api/cds/:id/details
+        API->>DB: Update the same local entry
+        API-->>UI: 200 OK
+    end
 
-    Reviewer->>UI: Edit title, notes and estimate in Edit Release Data
-    UI->>API: PATCH /api/cds/:id/details
-    API->>DB: Update the same local entry
-    API-->>UI: 200 with edited details
+    rect rgb(255, 239, 222)
+        Reviewer->>UI: Add the same pressing again
+        UI->>API: POST /api/cds
+        API->>DB: Look up release 900101
+        DB-->>API: Existing edited entry
+        API-->>UI: 409 Conflict
+        UI-->>Reviewer: Show duplicate warning
+    end
 
-    Reviewer->>UI: Add the original release again
-    UI->>API: POST /api/cds with release 900101
-    API->>DB: Find existing row by Discogs release ID
-    DB-->>API: Return the edited row
-    API-->>UI: 409 Conflict with duplicate message
-    UI-->>Reviewer: Show the error and OK button
-
-    Note over API,DB: The test reads the catalog again and checks for one edited row.
+    Note over API,DB: A fresh read confirms one entry with the edits intact.
 ```
 
 The Discogs release ID identifies the pressing. The local entry ID identifies the row being edited. The demonstrated duplicate check is sequential. The schema currently has no unique constraint on Discogs release ID. See the [Demo 1 verification record](demo-one.md).
