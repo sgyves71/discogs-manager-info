@@ -35,7 +35,7 @@ The diagram describes the application on `main`. The [public showcase](https://s
 **Stage uses a separate SQLite database and synthetic records.** Tests can edit and delete entries without touching the personal collection. Blue identifies the client, teal the application services, purple the data stores and amber the integrations or fixtures.
 
 ```mermaid
-%%{init: {"theme":"base","themeVariables":{"fontFamily":"Arial, sans-serif","fontSize":"17px","lineColor":"#52677C","primaryTextColor":"#142D46","clusterBkg":"#F5F8FC","clusterBorder":"#9AAFC4","edgeLabelBackground":"#FFFFFF","actorBkg":"#E3F1FF","actorBorder":"#3975A8","actorTextColor":"#113D63","actorLineColor":"#9AAFC4","noteBkgColor":"#E2F5F1","noteBorderColor":"#258075","noteTextColor":"#124C45"}}}%%
+%%{init: {"theme":"base","darkMode":true,"themeVariables":{"fontFamily":"Arial, sans-serif","fontSize":"17px","textColor":"#FFFFFF","signalColor":"#F3F7FF","signalTextColor":"#FFFFFF","lineColor":"#A9C7E6","primaryTextColor":"#FFFFFF","clusterBkg":"#182635","clusterBorder":"#6385AC","edgeLabelBackground":"#182635","actorBkg":"#124A85","actorBorder":"#4294E5","actorTextColor":"#FFFFFF","actorLineColor":"#9AAFC4","noteBkgColor":"#124A85","noteBorderColor":"#4294E5","noteTextColor":"#FFFFFF"}}}%%
 flowchart LR
     subgraph Production["Production · Personal collection"]
         PBrowser["Phone or desktop browser"] -->|HTTPS| IIS["IIS · React app"]
@@ -55,10 +55,12 @@ flowchart LR
         SAPI --> Library["Synthetic library index"]
     end
 
-    classDef client fill:#E3F1FF,stroke:#3975A8,color:#113D63,stroke-width:1.5px
-    classDef service fill:#E2F5F1,stroke:#258075,color:#124C45,stroke-width:1.5px
-    classDef data fill:#F1EBFC,stroke:#7659A4,color:#452B6B,stroke-width:1.5px
-    classDef decision fill:#FFF1D8,stroke:#AA6A11,color:#603800,stroke-width:1.5px
+    classDef client fill:#124A85,stroke:#4294E5,color:#FFFFFF,stroke-width:1.5px
+    classDef service fill:#005C59,stroke:#26AE9F,color:#FFFFFF,stroke-width:1.5px
+    classDef data fill:#523590,stroke:#A588E0,color:#FFFFFF,stroke-width:1.5px
+    classDef decision fill:#854500,stroke:#F3A344,color:#FFFFFF,stroke-width:1.5px
+    style Production fill:#182635,stroke:#6385AC,color:#FFFFFF
+    style Stage fill:#182635,stroke:#6385AC,color:#FFFFFF
     class PBrowser,Tester client
     class IIS,PAPI,Vite,SAPI service
     class PDB,SDB,Snapshot,Media,Library data
@@ -104,7 +106,7 @@ The [catalog router](../backend/src/routes/catalog-router.ts) checks for a dupli
 **What protects the collection?** Playwright runs only after the API and the browser proxy identify the same synthetic Stage instance. Invalid configuration stops startup earlier.
 
 ```mermaid
-%%{init: {"theme":"base","themeVariables":{"fontFamily":"Arial, sans-serif","fontSize":"17px","lineColor":"#52677C","primaryTextColor":"#142D46","clusterBkg":"#F5F8FC","clusterBorder":"#9AAFC4","edgeLabelBackground":"#FFFFFF","actorBkg":"#E3F1FF","actorBorder":"#3975A8","actorTextColor":"#113D63","actorLineColor":"#9AAFC4","noteBkgColor":"#E2F5F1","noteBorderColor":"#258075","noteTextColor":"#124C45"}}}%%
+%%{init: {"theme":"base","darkMode":true,"themeVariables":{"fontFamily":"Arial, sans-serif","fontSize":"17px","textColor":"#FFFFFF","signalColor":"#F3F7FF","signalTextColor":"#FFFFFF","lineColor":"#A9C7E6","primaryTextColor":"#FFFFFF","clusterBkg":"#182635","clusterBorder":"#6385AC","edgeLabelBackground":"#182635","actorBkg":"#124A85","actorBorder":"#4294E5","actorTextColor":"#FFFFFF","actorLineColor":"#9AAFC4","noteBkgColor":"#124A85","noteBorderColor":"#4294E5","noteTextColor":"#FFFFFF"}}}%%
 flowchart TB
     Reset["Check the Stage database path and sidecars"] --> Seed["Apply schema and seed synthetic records"]
     Seed --> Launch["Validate mode, database, host and port"]
@@ -117,12 +119,13 @@ flowchart TB
     Compare -->|Yes| Run["Run Playwright"]
     Compare -->|No| Abort["Stop before tests"]
 
-    classDef client fill:#E3F1FF,stroke:#3975A8,color:#113D63,stroke-width:1.5px
-    classDef service fill:#E2F5F1,stroke:#258075,color:#124C45,stroke-width:1.5px
-    classDef data fill:#F1EBFC,stroke:#7659A4,color:#452B6B,stroke-width:1.5px
-    classDef decision fill:#FFF1D8,stroke:#AA6A11,color:#603800,stroke-width:1.5px
-    classDef success fill:#DCF4E5,stroke:#278052,color:#114C30,stroke-width:2px
-    classDef stop fill:#FDE8E5,stroke:#AD4639,color:#782820,stroke-width:2px
+    classDef client fill:#124A85,stroke:#4294E5,color:#FFFFFF,stroke-width:1.5px
+    classDef service fill:#005C59,stroke:#26AE9F,color:#FFFFFF,stroke-width:1.5px
+    classDef data fill:#523590,stroke:#A588E0,color:#FFFFFF,stroke-width:1.5px
+    classDef decision fill:#854500,stroke:#F3A344,color:#FFFFFF,stroke-width:1.5px
+    classDef success fill:#08613C,stroke:#3DB77B,color:#FFFFFF,stroke-width:2px
+    classDef stop fill:#942F33,stroke:#F47D79,color:#FFFFFF,stroke-width:2px
+    linkStyle default stroke:#6483A3,stroke-width:2px
     class Reset,Seed data
     class Launch,Alias,Identity service
     class Direct,Proxy client
@@ -144,21 +147,23 @@ The [summary script](../scripts/ci-summary.mjs) groups results by priority and s
 **What proves the duplicate was rejected?** The first save returns 201. The second returns 409. A separate catalog read confirms that the original edits survived and only one row exists.
 
 ```mermaid
-%%{init: {"theme":"base","themeVariables":{"fontFamily":"Arial, sans-serif","fontSize":"17px","lineColor":"#52677C","primaryTextColor":"#142D46","clusterBkg":"#F5F8FC","clusterBorder":"#9AAFC4","edgeLabelBackground":"#FFFFFF","actorBkg":"#E3F1FF","actorBorder":"#3975A8","actorTextColor":"#113D63","actorLineColor":"#9AAFC4","noteBkgColor":"#E2F5F1","noteBorderColor":"#258075","noteTextColor":"#124C45"}}}%%
+%%{init: {"theme":"base","darkMode":true,"themeVariables":{"fontFamily":"Arial, sans-serif","fontSize":"17px","textColor":"#FFFFFF","signalColor":"#F3F7FF","signalTextColor":"#FFFFFF","lineColor":"#A9C7E6","primaryTextColor":"#FFFFFF","clusterBkg":"#182635","clusterBorder":"#6385AC","edgeLabelBackground":"#182635","actorBkg":"#124A85","actorBorder":"#4294E5","actorTextColor":"#FFFFFF","actorLineColor":"#9AAFC4","noteBkgColor":"#124A85","noteBorderColor":"#4294E5","noteTextColor":"#FFFFFF"}}}%%
 sequenceDiagram
-    actor Reviewer
+    participant Reviewer
     participant UI as Browser
     participant API as Express
     participant Fixture as Discogs fixture
     participant DB as Stage SQLite
 
-    Reviewer->>UI: Select release 900101
-    UI->>API: Search and load release details
-    API->>Fixture: Resolve pressing
-    Fixture-->>API: CD and catalog number
-    API-->>UI: Show the result
+    rect rgb(23, 55, 92)
+        Reviewer->>UI: Select release 900101
+        UI->>API: Search and load release details
+        API->>Fixture: Resolve pressing
+        Fixture-->>API: CD and catalog number
+        API-->>UI: Show the result
+    end
 
-    rect rgb(224, 245, 237)
+    rect rgb(5, 82, 56)
         Reviewer->>UI: Edit & Add, then save
         UI->>API: POST /api/cds
         API->>DB: Check release ID and insert one entry
@@ -169,7 +174,7 @@ sequenceDiagram
         API-->>UI: 200 OK
     end
 
-    rect rgb(255, 239, 222)
+    rect rgb(119, 56, 8)
         Reviewer->>UI: Add the same pressing again
         UI->>API: POST /api/cds
         API->>DB: Look up release 900101
