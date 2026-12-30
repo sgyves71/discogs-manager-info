@@ -19,5 +19,10 @@ async function findTests(directory) {
 const testFiles = await findTests(testRoot);
 if (!testFiles.length) throw new Error('No backend unit tests were found.');
 
-const runner = spawn(process.execPath, ['--import', 'tsx', '--test', ...testFiles], { cwd: root, stdio: 'inherit' });
+const reporters = process.env.CI_TEST_RESULTS ? [
+  '--test-reporter=spec', '--test-reporter-destination=stdout',
+  '--test-reporter=./scripts/ci-node-reporter.mjs',
+  '--test-reporter-destination=' + process.env.CI_TEST_RESULTS,
+] : [];
+const runner = spawn(process.execPath, ['--import', 'tsx', '--test', ...reporters, ...testFiles], { cwd: root, stdio: 'inherit' });
 runner.on('exit', (code) => { process.exitCode = code ?? 1; });

@@ -8,7 +8,13 @@ export default defineConfig({
   workers: 1,
   forbidOnly: Boolean(process.env.CI),
   retries: 0,
-  reporter: [['list'], ['html', { open: 'never' }]],
+  reporter: [
+    ['list'],
+    ['html', { open: 'never' }],
+    ...(process.env.CI_TEST_RESULTS
+      ? [['json', { outputFile: process.env.CI_TEST_RESULTS }] as const]
+      : []),
+  ],
   use: {
     baseURL: process.env.E2E_APP_URL || 'https://localhost:5173',
     ignoreHTTPSErrors: true,

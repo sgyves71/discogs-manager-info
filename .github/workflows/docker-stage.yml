@@ -17,35 +17,55 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.18.0'
+          package-manager-cache: false
       - name: Build the Stage image
         run: docker build -f Dockerfile.stage -t discogs-stage .
       - name: Run backend and database safety checks
         run: |
-          docker run --rm --init --network none --entrypoint npm discogs-stage run test:unit
-          docker run --rm --init --network none --entrypoint node discogs-stage --test scripts/tests/stage-safety.test.mjs
+          docker run --init --network none --name backend -e CI_TEST_RESULTS=/tmp/backend.jsonl --entrypoint npm discogs-stage run test:unit
+          docker run --init --network none --name safety --entrypoint node discogs-stage --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/ci-node-reporter.mjs --test-reporter-destination=/tmp/safety.jsonl scripts/tests/stage-safety.test.mjs
       - name: Run Playwright against the isolated app
-        run: docker run --init --network none --name stage-suite discogs-stage
+        run: docker run --init --network none --name stage-suite -e CI_TEST_RESULTS=/tmp/stage-suite.json discogs-stage
       - name: Verify catalog integrity on a fresh database
-        run: docker run --init --network none --name stage-one discogs-stage stage-demo-one.spec.ts
+        run: docker run --init --network none --name stage-one -e CI_TEST_RESULTS=/tmp/stage-one.json discogs-stage stage-demo-one.spec.ts
       - name: Verify timeout recovery on a fresh database
-        run: docker run --init --network none --name stage-two discogs-stage stage-demo-two.spec.ts
+        run: docker run --init --network none --name stage-two -e CI_TEST_RESULTS=/tmp/stage-two.json discogs-stage stage-demo-two.spec.ts
       - name: Collect reports and failure diagnostics
         if: always()
         run: |
-          for container in stage-suite stage-one stage-two; do
+          mkdir -p diagnostics
+          for container in backend safety stage-suite stage-one stage-two; do
             if ! docker container inspect "$container" >/dev/null 2>&1; then continue; fi
             target="diagnostics/$container"
             mkdir -p "$target"
             docker logs "$container" > "$target/stage.log" 2>&1
+            if [[ "$container" == backend || "$container" == safety ]]; then
+              docker cp "$container:/tmp/$container.jsonl" diagnostics/ || echo "No Node results produced"
+              docker rm "$container"
+              continue
+            fi
+            docker cp "$container:/tmp/$container.json" diagnostics/ || echo "No Playwright JSON produced"
             docker cp "$container:/app/e2e/playwright-report" "$target/" || echo "No HTML report produced"
             docker cp "$container:/app/e2e/test-results" "$target/" || echo "No test results produced"
             docker rm "$container"
           done
-      - name: Publish Playwright evidence
+      - name: Summarize tests and build inventory
         if: always()
+        run: node scripts/ci-summary.mjs diagnostics docker
+      - name: Publish test evidence
+        if: always()
+        id: evidence
         uses: actions/upload-artifact@v7
         with:
           name: docker-stage-diagnostics
           path: diagnostics/
           retention-days: 7
           if-no-files-found: warn
+      - name: Link the inventory
+        if: always() && steps.evidence.outputs.artifact-url != ''
+        env:
+          REPORT_URL: ${{ steps.evidence.outputs.artifact-url }}
+        run: echo "[Download the inventory and diagnostics]($REPORT_URL)" >> "$GITHUB_STEP_SUMMARY"
