@@ -29,7 +29,9 @@ Views receive typed state and actions. Controllers coordinate API requests. Brow
 - `useMusicLibraryController` owns library configuration, scanning, polling, and Discogs collection synchronization.
 - `useBarcodeScanner` isolates the camera lifecycle.
 
-CatalogPricing loads saved suggestions and offers a later lookup. PriceOptions renders the same candidate choices in search and catalog details.
+During capture, `useSearchPricing` checks the selected pressing and can check the remaining results one at a time. Search cards use `PriceList` to show suggestions. In catalog details, `CatalogPricing` loads saved suggestions and offers a fresh lookup. Only catalog details use `PriceOptions` to borrow prices or review a replacement pressing.
+
+The correction dialog reuses the search results and country filter. The editor applies a replacement to the existing entry and returns to its details. See the [catalog request flows](../../docs/architecture.md#editing-an-entry-or-correcting-its-pressing).
 
 Shared domain contracts live in `types.ts`; pure catalog formatting and normalization functions live in `utils/catalog.ts`.
 Feature API modules own endpoint paths and request construction. They return typed data where the HTTP response can be handled uniformly. Some workflows still inspect the response to preserve their status-specific messages and fallbacks. The generic JSON transport helper lives in `api/http.ts`.
