@@ -6,7 +6,7 @@
 
 [<img src="assets/playback.webp" width="160" alt="Open the DiscKeeper showcase and watch the phone demo">](https://sgyves71.github.io/discogs-manager-info/)
 
-Watch the 80-second phone demo of Fates Warning?s *Perfect Symmetry*. Compare two pressings, check Discogs price suggestions, save the CD and play a local track. Then explore the Playwright tests and Docker workflow.
+Watch the 80-second phone demo of Fates Warning’s *Perfect Symmetry*. Compare two pressings, check Discogs price suggestions, save the CD and play a local track. Then explore the Playwright tests and Docker workflow.
 
 DiscKeeper is a local-first application for cataloging a CD collection. It associates physical CDs with specific Discogs releases, supports barcode lookup and catalog corrections, and keeps the collection database and music files on the owner's computer.
 
@@ -39,7 +39,7 @@ docker run --rm --init --network none discogs-stage stage-demo-one.spec.ts
 docker run --rm --init --network none discogs-stage stage-demo-two.spec.ts
 ```
 
-For the CI results, open the [Docker Stage workflow](https://github.com/sgyves71/discogs-manager-info/actions/workflows/docker-stage.yml) and download the `docker-stage-diagnostics` artifact from a recent run and open `test-inventory.html` for the searchable list of test results. The download also includes Playwright reports and logs. GitHub retains these artifacts for seven days.
+For CI results, open a recent [Docker Stage run](https://github.com/sgyves71/discogs-manager-info/actions/workflows/docker-stage.yml). Download `docker-stage-diagnostics` and open `test-inventory.html` for a searchable list of test results. The download also includes Playwright reports and logs. GitHub retains these artifacts for seven days.
 
 ## What you can do
 
@@ -51,15 +51,16 @@ For the CI results, open the [Docker Stage workflow](https://github.com/sgyves71
 
 ## Engineering evidence
 
+[Start with the documentation guide](docs/README.md) for the architecture, demos and runbooks.
+
 | Evidence | What to look for |
 | --- | --- |
 | [Architecture](docs/architecture.md) | Follow the UI, API, and database boundaries. See how Stage validates the database path and confirms that direct API calls and browser traffic reach the same backend. |
 | [Demo 1: Catalog workflow](docs/demo-one.md) | Find and save a release, edit it, reject a duplicate with HTTP 409, and read the catalog again to verify one corrected record. |
-| [Demo 2: Discogs sync recovery](e2e/README.md#demo-2-discogs-sync-recovery) | A fixture times out before adding a release. Verify the saved failure, retry from the UI, and confirm the same record syncs without adding a second copy. |
+| [Demo 2: Discogs sync recovery](docs/demo-two.md) | A fixture times out before adding a release. Verify the saved failure, retry from the UI, and confirm the same record syncs without adding a second copy. |
+| [Demo 3: Catalog integrity gate](docs/demo-three.md) | Follow a controlled regression from a failed browser test through diagnosis, repair and a passing run. |
 | [Passing Windows CI run](https://github.com/sgyves71/discogs-manager-info/actions/runs/45317291925) | Both demos run in separate Windows jobs with fresh databases. Each job runs the build, backend tests, and Stage safety checks. |
 | [Controlled CI failure](https://github.com/sgyves71/discogs-manager-info/actions/runs/45295006017) | An intentionally incorrect assertion fails on a separate branch. GitHub still collects the Playwright report, trace, and Stage logs. Artifacts have a seven-day retention period. |
-
-[Demo 3: Catalog integrity gate](docs/demo-three.md) shows an application regression caught by the unchanged browser test, the repair, and the evidence generated from both hosted runs.
 
 ## A real integration defect
 

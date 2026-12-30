@@ -1,5 +1,7 @@
 # Demo 1 · Find, add, edit, and reject a duplicate
 
+[Documentation guide](README.md) · [Playwright test](../e2e/tests/stage-demo-one.spec.ts) · [Demo 2](demo-two.md)
+
 See the [architecture and request-flow diagrams](architecture.md) for the production and Stage boundaries and the calls made during this walkthrough.
 
 ## Reviewer journey
@@ -20,7 +22,11 @@ Use the [Stage runbook](../e2e/README.md). Reset while Stage is stopped. The syn
 
 Unit and service checks cover data interpretation and integration behavior with fixtures. The existing API suite covers required fields, defaults, editing, status codes and deletion. The browser journey exercises the real Stage UI/API path and asserts the saved state via a separate request after the duplicate attempt. A separate read-only SQLite check verified that teardown left only the two seed records.
 
-## Hosted Windows CI evidence (November 23, 2026)
+## Historical evidence
+
+These dated results describe the builds tested at the time. For current results, use the [CI inventory](README.md#run-the-tests).
+
+### Hosted Windows CI evidence (November 23, 2026)
 
 | Run | Verified outcome |
 | --- | --- |
@@ -29,7 +35,7 @@ Unit and service checks cover data interpretation and integration behavior with 
 
 For the passing run, follow the add, edit, duplicate rejection, and API persistence steps in the report. For the controlled failure, open the failing assertion and compare its expected status with the API response. The failure was confined to a separate test branch. Both runs used synthetic Stage data and confirmed that direct API calls and the frontend proxy reached the same seeded instance before running the browser test. Run links document the result. Artifacts remain available within the workflow's seven-day retention period.
 
-## Verified baseline · November 18, 2026
+### Verified baseline · November 18, 2026
 
 Reviewed branch `agent/playback-library-solid-refactor` at `49a8aa8`. The IIS page and proxied health endpoint returned 200, as did the direct running API health endpoint. Production checks were limited to those HTTP responses. The development and Stage ports were initially available. No personal UI workflow or previous-release parity was verified.
 
@@ -55,7 +61,7 @@ Used a temporary source copy on Windows with Node 24.18.0, npm 11.16.0, and exis
 
 Baseline artifacts retained locally include the console log and Playwright HTML output with failure evidence. The focused demo has a separate HTML report. The personal services stayed running. Command policy blocked cleanup of the temporary Stage listeners, so Stage remained running at handoff. CI, deployment, and external account writes were outside the verification run.
 
-## Stage regression follow-up
+### Stage regression follow-up
 
 The organization refactor was verified in a disposable checkout on alternate loopback ports. A clean build contained zero compiled tests. All 39 backend unit tests and the focused Demo 1 browser test passed. The full Stage suite reproduced the same 34 passes and seven failures above with zero retries. A separate Stage sync request completed through the injected fixture client, and a read-only SQLite check confirmed both synthetic results persisted.
 

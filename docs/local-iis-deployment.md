@@ -1,6 +1,6 @@
 # Local IIS Deployment
 
-This runbook makes Discogs Manager available after VS Code and development terminals are closed. It remains a private home-network application: IIS serves the built frontend, and a local Node service owns the API and SQLite catalog.
+This runbook makes DiscKeeper available after VS Code and development terminals are closed. It remains a private home-network application: IIS serves the built frontend, and a local Node service owns the API and SQLite catalog.
 
 ## Intended Topology
 
@@ -13,7 +13,7 @@ IIS HTTPS site on <your-lan-ip>:443
   - /api reverse proxy to 127.0.0.1:3100
         |
         v
-Discogs Manager Node backend Windows service
+DiscKeeper Node backend Windows service
   - backend/dist/index.js
   - backend/prisma/dev.db
 ```
