@@ -39,7 +39,7 @@ docker run --rm --init --network none discogs-stage stage-demo-one.spec.ts
 docker run --rm --init --network none discogs-stage stage-demo-two.spec.ts
 ```
 
-For the CI results, open the [Docker Stage workflow](https://github.com/sgyves71/discogs-manager-info/actions/workflows/docker-stage.yml) and download the `docker-stage-diagnostics` artifact from a recent run for the HTML report and logs. GitHub retains these artifacts for seven days.
+For the CI results, open the [Docker Stage workflow](https://github.com/sgyves71/discogs-manager-info/actions/workflows/docker-stage.yml) and download the `docker-stage-diagnostics` artifact from a recent run and open `test-inventory.html` for the searchable list of test results. The download also includes Playwright reports and logs. GitHub retains these artifacts for seven days.
 
 ## What you can do
 

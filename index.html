@@ -47,7 +47,7 @@
     .coverage { margin-top: 28px; }
     .coverage li { margin: 10px 0; }
     .coverage ul { padding-left: 1.4em; max-width: 80ch; }
-    #evidence + p, #automation + p, #automation + p + p { max-width: 76ch; }
+    #evidence + p, #automation + p, #automation + p + p, #automation + p + p + p { max-width: 76ch; }
     pre { padding: 20px; overflow-x: auto; background: #172529; color: #fff; border-radius: 8px; font: 15px/1.65 Consolas, monospace; }
     footer { border-top: 1px solid #cacdc7; }
     @media (max-width: 800px) {
@@ -160,8 +160,9 @@
     </section>
     <section aria-labelledby="automation">
       <h2 id="automation">What runs on every pull request?</h2>
-      <p>GitHub Actions builds the app, checks the backend and database safeguards, then runs Playwright in Docker. Each run starts with a fresh SQLite database and no external network access. I use the real API to save a choice and intercept YouTube so the same test works offline.</p>
-      <p>When a test fails, the workflow collects the report and server logs. I can use the Playwright trace to compare the click in the browser with the API response and see where they part ways.</p>
+      <p>Every pull request runs two GitHub Actions workflows. Docker builds DiscKeeper and runs backend, database safety and Playwright tests with a fresh SQLite database and no external network access. Two Windows jobs independently verify catalog integrity and recovery from a Discogs timeout.</p>
+      <p>Each job summarizes results by priority and suite. The searchable inventory links each test to its source. When a check fails, I use the Playwright trace and server logs to compare the browser action with the API response.</p>
+      <p>In the linked Docker run, all 121 checks passed. That includes 48 backend tests, four safety checks, 67 Playwright tests and two demos. Download <strong>docker-stage-diagnostics</strong> and open <strong>test-inventory.html</strong> to explore the results. GitHub keeps the download for seven days.</p>
         <div class="actions">
           <details id="run">
           <summary class="primary">Run the tests in Docker</summary>
@@ -173,8 +174,9 @@
       <pre><code>docker run --rm --init --network none discogs-stage catalog-api.spec.ts stage-catalog-mutations.spec.ts stage-personal-playback.spec.ts</code></pre>
 
           </details>
-          <a href="https://github.com/sgyves71/discogs-manager-info/actions/runs/52636301505">View the run with 67 passing Playwright tests</a>
-          <a href="https://github.com/sgyves71/discogs-manager-info/blob/main/.github/workflows/docker-stage.yml">Read the CI workflow</a>
+          <a href="https://github.com/sgyves71/discogs-manager-info/actions/runs/52677578668">View all 121 passing checks</a>
+          <a href="https://github.com/sgyves71/discogs-manager-info/blob/main/.github/workflows/docker-stage.yml">Docker workflow</a>
+          <a href="https://github.com/sgyves71/discogs-manager-info/blob/main/.github/workflows/ci.yml">Windows workflow</a>
         </div>
         <p class="stack">TypeScript · React · Express · SQLite · Playwright · Docker · GitHub Actions</p>
       <div class="actions">
