@@ -141,7 +141,9 @@ export function useCatalogEditorController({ catalog, detail, search, suggestion
     setNotes(item.notes || '');
     setMediaCondition(item.mediaCondition || 'Very Good (VG)');
     setEstimatedValueOverride(null);
-    const barcode = item.barcode?.trim() ?? '';
+    // Discogs can store several barcode descriptions in this field. Only search a single UPC/EAN.
+    const storedBarcode = item.barcode?.trim() ?? '';
+    const barcode = /^(?:[0-9]{8}|[0-9]{12,13})$/.test(storedBarcode) ? storedBarcode : '';
     setSearchBarcode(barcode);
     setSearchArtist(barcode ? '' : item.artist);
     setSearchAlbumTitle(barcode ? '' : item.title);

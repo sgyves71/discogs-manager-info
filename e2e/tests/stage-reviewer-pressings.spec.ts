@@ -259,12 +259,16 @@ test('A full price check reveals all pages and countries with every card collaps
 // Reserve these mock releases for correction tests so preview records can coexist.
 const correctionBarcode = '0200000001049';
 const correctionTitle = 'Tidal Maps';
-for (const lookup of ['barcode', 'artist and title']) {
+for (const { lookup, storedBarcode } of [
+  { lookup: 'barcode', storedBarcode: correctionBarcode },
+  { lookup: 'artist and title', storedBarcode: null },
+  { lookup: 'artist and title with Discogs barcode descriptions', storedBarcode: '0 7559-61780-2 0, 075596178020' },
+]) {
   test(`Corrects a pressing by ${lookup} and preserves the collector's data @release-correction`, async ({ page, request }) => {
     const api = process.env.E2E_API_URL;
     const created = await request.post(api + '/api/cds', { data: {
       ...reissue, title: correctionTitle, discogsId: 900142, catalogNumber: 'BWA-CD-041',
-      barcode: lookup === 'barcode' ? correctionBarcode : null, artist: 'Quiet Meridian', notes: 'Keep the booklet',
+      barcode: storedBarcode, artist: 'Quiet Meridian', notes: 'Keep the booklet',
       mediaCondition: 'Very Good Plus (VG+)', estimatedValueOverride: 18.75,
     } });
     expect(created.status()).toBe(201);
