@@ -44,7 +44,7 @@ Start from a freshly seeded Stage database and a newly started Stage backend, th
 npm run test:e2e:stage -- --demo-two
 ```
 
-The test creates synthetic release `900199`. The Stage Discogs client times out on its first add before modifying the simulated collection. The test checks the saved `FAILED` record and the visible timeout feedback, retries from the Music Library page, and checks the same catalog record is now `SYNCED`. A third sync confirms the fixture collection already contains the release and adds nothing. The test deletes its temporary catalog record.
+See the [Demo 2 walkthrough](../docs/demo-two.md) for the expected API responses, browser feedback and saved sync states.
 
 Restart and reseed between runs. The fixture collection and one-time timeout live in the Stage backend process, and the sync processes the whole synthetic catalog. Demo 2 runs separately from the Chromium regression suite.
 

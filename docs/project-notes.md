@@ -1,4 +1,6 @@
-# Discogs Manager — Project Notes
+# Historical project notes
+
+> **Archive.** These notes preserve decisions from earlier versions of DiscKeeper, formerly Discogs Manager. Some entries describe superseded behavior, including sales scraping, default estimates and cover storage. For current behavior and setup, start with the [documentation guide](README.md).
 
 This document records durable product and technical decisions made during development.
 
