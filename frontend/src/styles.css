@@ -2076,6 +2076,14 @@ button:focus-visible {
   width: min(680px, 100%);
 }
 
+.correction-dialog .result-filter {
+  position: sticky;
+  top: -1rem;
+  z-index: 3;
+  padding: 0.5rem 3rem 0.75rem 0;
+  background: #20262c;
+}
+
 .correction-dialog > .secondary-button {
   margin-top: 1rem;
 }

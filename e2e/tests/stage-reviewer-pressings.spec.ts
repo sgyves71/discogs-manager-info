@@ -294,6 +294,15 @@ for (const { lookup, storedBarcode } of [
       await expect(detail).toContainText('Release #900142');
       await detail.getByRole('button', { name: 'Change Discogs Release' }).click();
       await expect(dialog.locator('.result-card')).toHaveCount(2);
+      const country = dialog.getByRole('combobox', { name: 'Filter search results by country' });
+      await country.selectOption('US');
+      await expect(dialog.locator('.result-card')).toHaveCount(1);
+      await expect(dialog.locator('.result-card')).toContainText('BWCD-041');
+      await country.selectOption('UK');
+      await expect(dialog.locator('.result-card')).toHaveCount(1);
+      await expect(dialog.locator('.result-card')).toContainText('BWA-CD-041');
+      await country.selectOption({ label: 'All countries' });
+      await expect(dialog.locator('.result-card')).toHaveCount(2);
       await dialog.locator('.result-card').filter({ hasText: 'BWA-CD-041' }).click();
       await expect(dialog.getByRole('button', { name: 'Current release', exact: true })).toBeDisabled();
       const original = dialog.locator('.result-card').filter({ hasText: 'BWCD-041' });
