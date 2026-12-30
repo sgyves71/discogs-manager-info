@@ -32,15 +32,26 @@ jobs:
       - name: Build and type-check
         run: npm.cmd run build
       - name: Backend tests and test type-check
-        run: npm.cmd run test:unit
+        run: |
+          New-Item -ItemType Directory -Force ci-stage-logs | Out-Null
+          $env:CI_TEST_RESULTS = "$pwd/ci-stage-logs/backend.jsonl"
+          npm.cmd run test:unit
       - name: Stage safety tests
-        run: node --test scripts/tests/stage-safety.test.mjs
+        run: node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/ci-node-reporter.mjs --test-reporter-destination=ci-stage-logs/safety.jsonl scripts/tests/stage-safety.test.mjs
       - name: Install Chromium
         run: npm.cmd run install:browsers --workspace e2e
       - name: Verify demo on synthetic Stage
-        run: ./scripts/verify-ci-stage.ps1 -Demo ${{ matrix.demo }}
+        run: |
+          $env:CI_TEST_RESULTS = "$pwd/ci-stage-logs/stage-${{ matrix.demo }}.json"
+          ./scripts/verify-ci-stage.ps1 -Demo ${{ matrix.demo }}
+      - name: Summarize tests and build inventory
+        if: always()
+        run: |
+          New-Item -ItemType Directory -Force ci-stage-logs | Out-Null
+          node scripts/ci-summary.mjs ci-stage-logs ${{ matrix.demo }}
       - name: Upload Stage diagnostics
         if: always()
+        id: evidence
         uses: actions/upload-artifact@v7
         with:
           name: stage-demo-${{ matrix.demo }}
@@ -50,3 +61,8 @@ jobs:
             ci-stage-logs/
             e2e/playwright-report/
             e2e/test-results/
+      - name: Link the inventory
+        if: always() && steps.evidence.outputs.artifact-url != ''
+        env:
+          REPORT_URL: ${{ steps.evidence.outputs.artifact-url }}
+        run: Add-Content -Encoding UTF8 $env:GITHUB_STEP_SUMMARY "[Download the inventory and diagnostics]($env:REPORT_URL)"

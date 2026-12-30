@@ -37,6 +37,7 @@
 !scripts/create-stage-db.mjs
 !scripts/seed-stage-db.mjs
 !scripts/run-backend-unit-tests.mjs
+!scripts/ci-node-reporter.mjs
 !scripts/tests/
 !scripts/tests/stage-safety.test.mjs
 !scripts/verify-container-stage.mjs
