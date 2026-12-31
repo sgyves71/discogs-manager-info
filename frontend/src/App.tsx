@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { DiscogsManagerApplication } from './DiscogsManagerApplication';
 
 export default function App() {
-  const [discogsMode, setDiscogsMode] = useState<'mock' | 'live-read'>();
+  const [discogsMode, setDiscogsMode] = useState<'mock' | 'live-read' | 'demo'>();
   useEffect(() => {
     const controller = new AbortController();
     void (async () => {
@@ -10,7 +10,7 @@ export default function App() {
       if (!response.ok) return;
       const identity = await response.json();
       if (identity.environment === 'stage' && (identity.discogsMode === 'mock' || identity.discogsMode === 'live-read')) {
-        setDiscogsMode(identity.discogsMode);
+        setDiscogsMode(identity.fixture === 'demo-catalog-v1' ? 'demo' : identity.discogsMode);
       }
     })().catch(() => {});
     return () => controller.abort();
@@ -20,7 +20,7 @@ export default function App() {
     <>
       {discogsMode && (
         <p className="stage-mode">
-          {discogsMode === 'live-read' ? 'Stage - Live Discogs search and release metadata' : 'Stage - Mocked Discogs'}
+          {discogsMode === 'demo' ? 'Demo - Fictional collection and simulated Discogs' : discogsMode === 'live-read' ? 'Stage - Live Discogs search and release metadata' : 'Stage - Mocked Discogs'}
         </p>
       )}
       <DiscogsManagerApplication />

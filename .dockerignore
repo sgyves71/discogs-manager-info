@@ -36,6 +36,12 @@
 !scripts/stage-safety.*
 !scripts/create-stage-db.mjs
 !scripts/seed-stage-db.mjs
+!scripts/seed-demo-catalog.mjs
+!demo/
+!demo/albums.json
+!demo/fixtures/
+!demo/fixtures/*.jpg
+!demo/fixtures/*.mp3
 !scripts/run-backend-unit-tests.mjs
 !scripts/ci-node-reporter.mjs
 !scripts/tests/

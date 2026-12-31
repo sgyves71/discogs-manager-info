@@ -2,7 +2,7 @@ import { existsSync, readFileSync, writeFileSync, appendFileSync } from 'node:fs
 import path from 'node:path';
 
 const [directory, mode] = process.argv.slice(2);
-const suites = ['backend', 'safety', ...(mode === 'docker' ? ['stage-suite', 'stage-one', 'stage-two'] : ['stage-' + mode])];
+const suites = ['backend', 'safety', ...(mode === 'docker' ? ['stage-suite', 'stage-one', 'stage-two', 'stage-catalog'] : ['stage-' + mode])];
 
 function priority({ file, title }) {
   if (file.includes('stage-safety')) return 'Stage safeguards';

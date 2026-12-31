@@ -104,8 +104,13 @@ app.get('/api/health', (_req, res) => {
 
 if (stageConfig) {
   const instance = randomUUID();
+  const demo = stageConfig.discogsMode === 'mock' && process.env.STAGE_DEMO_CATALOG === '1';
   app.get('/api/stage/identity', async (_req, res) => {
     try {
+      if (demo) {
+        res.json({ environment: 'stage', fixture: 'demo-catalog-v1', instance, discogsMode: 'mock' });
+        return;
+      }
       const fixtures = await prisma.cdEntry.count({
         where: { artist: 'Stage Artist', discogsId: { in: [900001, 900002] } },
       });

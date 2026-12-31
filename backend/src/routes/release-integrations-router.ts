@@ -1,4 +1,5 @@
 import type { DiscogsReleaseContext } from '../discogs.js';
+import { demoAlbum } from '../demo-catalog.js';
 import { stageSimilarPrices } from '../stage-discogs-fixture.js';
 import { similarPrices, rememberAlternatives } from '../pressing-prices.js';
 import type { StageDiscogsReader } from '../stage-discogs-reader.js';
@@ -244,7 +245,7 @@ export function createReleaseIntegrationsRouter({
     }
 
     if (isStageEnvironment && !stageDiscogsReader) {
-      const direct = stageSimilarPrices(900122).find(option => option.id === releaseId);
+      const direct = demoAlbum(releaseId) ?? stageSimilarPrices(900122).find(option => option.id === releaseId);
       if (!direct) return res.json({ suggestions: [] });
       rememberAlternatives(releaseId, [direct]);
       return res.json({ suggestions: direct.suggestions, pricingSourceId: releaseId });
