@@ -24,3 +24,5 @@ backend/.env.stage
 backend/prisma/stage.db
 backend/prisma/stage.db-journal
 e2e/live-test-results/
+
+backend/prisma/manual-*.db

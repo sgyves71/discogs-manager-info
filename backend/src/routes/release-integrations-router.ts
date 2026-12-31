@@ -13,13 +13,14 @@ import { getStageDiscogsCatalogInfo, getStageDiscogsContext, getStageDiscogsCove
 import { getStageMusicBrainzCatalogContext, searchStageMusicBrainz } from '../stage-musicbrainz-fixture.js';
 
 export function createReleaseIntegrationsRouter({
-  prisma, catalogEnrichment, discogsCoverLookup, isStageEnvironment, discogsToken,
+  prisma, catalogEnrichment, discogsCoverLookup, isStageEnvironment, manual = false, discogsToken,
   stageDiscogsReader, ebayClientId, ebayClientSecret, ebayMarketplaceId,
 }: {
   prisma: Pick<PrismaClient, 'cdEntry'>;
   catalogEnrichment: CatalogEnrichmentService;
   discogsCoverLookup: DiscogsCoverLookupService;
   isStageEnvironment: boolean;
+  manual?: boolean;
   discogsToken?: string;
   stageDiscogsReader?: StageDiscogsReader;
   ebayClientId?: string;
@@ -49,7 +50,7 @@ export function createReleaseIntegrationsRouter({
       }
       return;
     }
-    if (isStageEnvironment) {
+    if (isStageEnvironment && !manual) {
       res.json(searchStageDiscogsReleases({ query, artist, title: releaseTitle, catalogNumber, barcode }));
       return;
     }
@@ -164,7 +165,7 @@ export function createReleaseIntegrationsRouter({
       return;
     }
 
-    if (isStageEnvironment) {
+    if (isStageEnvironment && !manual) {
       res.json({ coverImage: getStageDiscogsCover(releaseId) });
       return;
     }
@@ -188,7 +189,7 @@ export function createReleaseIntegrationsRouter({
       res.status(400).json({ error: 'A valid Discogs release ID is required.' });
       return;
     }
-    if (isStageEnvironment) {
+    if (isStageEnvironment && !manual) {
       const images = getStageDiscogsImages(releaseId);
       if (!images) {
         res.status(404).json({ error: 'Stage Discogs release not found.' });
@@ -215,7 +216,7 @@ export function createReleaseIntegrationsRouter({
       res.status(400).json({ error: 'A valid Discogs release ID is required.' });
       return;
     }
-    if (isStageEnvironment) {
+    if (isStageEnvironment && !manual) {
       const tracks = getStageDiscogsTracklist(releaseId);
       if (!tracks) {
         res.status(404).json({ error: 'Stage Discogs release not found.' });
@@ -243,7 +244,7 @@ export function createReleaseIntegrationsRouter({
       return;
     }
 
-    if (isStageEnvironment && !stageDiscogsReader) {
+    if (isStageEnvironment && !manual && !stageDiscogsReader) {
       const direct = stageSimilarPrices(900122).find(option => option.id === releaseId);
       if (!direct) return res.json({ suggestions: [] });
       rememberAlternatives(releaseId, [direct]);
@@ -267,7 +268,7 @@ export function createReleaseIntegrationsRouter({
   router.get('/api/discogs/releases/:id/similar-prices', async (req, res) => {
     const id = Number(req.params.id);
     if (!Number.isSafeInteger(id) || id <= 0) return res.status(400).json({ error: 'Invalid release ID.' });
-    if (isStageEnvironment && !stageDiscogsReader) {
+    if (isStageEnvironment && !manual && !stageDiscogsReader) {
       const alternatives = stageSimilarPrices(id);
       rememberAlternatives(id, alternatives);
       return res.json({ alternatives });
@@ -296,7 +297,7 @@ export function createReleaseIntegrationsRouter({
       }
       return;
     }
-    if (isStageEnvironment) {
+    if (isStageEnvironment && !manual) {
       const info = getStageDiscogsCatalogInfo(releaseId);
       if (!info) {
         res.status(404).json({ error: 'Stage Discogs release not found.' });
@@ -344,7 +345,7 @@ export function createReleaseIntegrationsRouter({
       }
 
       let context: DiscogsReleaseContext;
-      if (isStageEnvironment) {
+      if (isStageEnvironment && !manual) {
         const fixture = getStageDiscogsContext(releaseId);
         if (!fixture) return res.status(404).json({ error: 'Stage Discogs release not found.' });
         context = fixture;
