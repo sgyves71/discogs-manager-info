@@ -57,5 +57,5 @@ function DistributionList({ entries, onSelect }: { entries: DistributionEntry[];
 
 function DistributionBar({ entry, index }: { entry: DistributionEntry; index: number }) {
   const color = CHART_COLORS[index % CHART_COLORS.length];
-  return <><div className="style-distribution-label"><span className="genre-legend-swatch" style={{ backgroundColor: color }} aria-hidden="true" /><strong>{entry.name}</strong><span>{entry.percentage.toFixed(1)}% · {entry.count.toLocaleString()} CDs</span></div><div className="style-distribution-bar-track"><span className="style-distribution-bar" style={{ width: `${entry.percentage}%`, backgroundColor: color }} /></div></>;
+  return <><div className="style-distribution-label"><span className="genre-legend-swatch" style={{ backgroundColor: color }} aria-hidden="true" /><strong>{entry.name}</strong><span>{entry.percentage.toFixed(1)}% · {entry.count.toLocaleString()} {entry.count === 1 ? "CD" : "CDs"}</span></div><div className="style-distribution-bar-track"><span className="style-distribution-bar" style={{ width: `${entry.percentage}%`, backgroundColor: color }} /></div></>;
 }
