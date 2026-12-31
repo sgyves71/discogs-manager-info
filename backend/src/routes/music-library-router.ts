@@ -4,6 +4,7 @@ import path from 'node:path';
 import { createReadStream, promises as fs } from 'node:fs';
 import type { PrismaClient } from '@prisma/client';
 import { contentTypeForAudioFile, pathIsWithinRoot } from '../music-library.js';
+import { MusicFolderBrowser } from '../services/music-folder-browser.js';
 import { MusicLibraryScanService } from '../services/music-library-scan-service.js';
 import { PersonalTrackMatchService } from '../services/personal-track-match-service.js';
 
@@ -19,8 +20,12 @@ function sendMatchResult(
   res.status(status[result.kind]).json({ error: result.error });
 }
 
-export function createMusicLibraryRouter(prisma: PrismaClient, discogsToken?: string, scans = new MusicLibraryScanService(prisma)) {
+export function createMusicLibraryRouter(prisma: PrismaClient, discogsToken?: string, scans?: MusicLibraryScanService) {
   const router = Router();
+  const mountedRoot = process.env.MUSIC_LIBRARY_ROOT;
+  const browser = mountedRoot && process.env.ATTACHED_DRIVE_PICKER === '1'
+    ? new MusicFolderBrowser(mountedRoot) : undefined;
+  const libraryScans = scans ?? new MusicLibraryScanService(prisma, browser?.available.bind(browser));
   const trackMatches = new PersonalTrackMatchService(prisma);
 
   const playbackDiagnostics: { at: string; trackId: number; method: string; range: string | null; status: number; contentRange: string | null; userAgent: string | null }[] = [];
@@ -47,21 +52,39 @@ export function createMusicLibraryRouter(prisma: PrismaClient, discogsToken?: st
     const trackCount = library ? await prisma.musicLibraryTrack.count({ where: { libraryId: library.id } }) : 0;
     res.json({
       rootPath: library?.rootPath ?? null,
+      folderPicker: Boolean(browser),
+      available: !browser || !library || await browser.available(library.rootPath),
       lastScannedAt: library?.lastScannedAt ?? null,
       trackCount,
-      scan: scans.libraryScan,
-      catalogLocationScan: scans.catalogLocationScan,
+      scan: libraryScans.libraryScan,
+      catalogLocationScan: libraryScans.catalogLocationScan,
     });
+  });
+
+  router.get('/api/music-library/browse', async (req, res) => {
+    if (!browser) return res.sendStatus(404);
+    if (req.query.path !== undefined && typeof req.query.path !== 'string') return res.sendStatus(400);
+    try {
+      res.json(await browser.list(req.query.path));
+    } catch {
+      res.status(400).json({ error: 'Folder unavailable. Reconnect the drive and refresh.' });
+    }
   });
 
   router.put('/api/music-library', async (req, res, next) => {
     const requestedPath = String(req.body?.rootPath || '').trim();
+    if (!browser && mountedRoot && path.resolve(requestedPath) !== mountedRoot) {
+      return res.status(400).json({ error: 'Use the mounted music folder ' + mountedRoot + '.' });
+    }
     if (!requestedPath || !path.isAbsolute(requestedPath)) {
       res.status(400).json({ error: 'Choose an absolute folder path for your music library.' });
       return;
     }
+    if (browser && !await browser.available(requestedPath)) {
+      return res.status(400).json({ error: 'Choose a folder on an available local drive.' });
+    }
     try {
-      const result = await scans.changeFolder(path.resolve(requestedPath));
+      const result = await libraryScans.changeFolder(path.resolve(requestedPath));
       if (result.kind === 'updated') {
         res.json({ rootPath: result.rootPath, lastScannedAt: result.lastScannedAt });
         return;
@@ -74,7 +97,7 @@ export function createMusicLibraryRouter(prisma: PrismaClient, discogsToken?: st
 
   router.post('/api/music-library/scan', async (_req, res, next) => {
     try {
-      const result = await scans.startLibraryScan();
+      const result = await libraryScans.startLibraryScan();
       if (result.kind === 'accepted') {
         res.status(202).json({ scan: result.scan });
         return;
@@ -193,7 +216,7 @@ export function createMusicLibraryRouter(prisma: PrismaClient, discogsToken?: st
 
   router.post('/api/music-library/catalog-personal-locations/scan', async (_req, res, next) => {
     try {
-      const result = await scans.startCatalogLocationScan();
+      const result = await libraryScans.startCatalogLocationScan();
       if (result.kind === 'accepted') {
         res.status(202).json({ scan: result.scan });
         return;
@@ -242,6 +265,8 @@ export function createMusicLibraryRouter(prisma: PrismaClient, discogsToken?: st
       return;
     }
     try {
+      if (browser && (!await browser.available(libraryTrack.library.rootPath) ||
+        await fs.realpath(libraryTrack.filePath) !== libraryTrack.filePath)) return res.sendStatus(404);
       const fileStats = await fs.stat(libraryTrack.filePath);
       const fileSize = fileStats.size;
       const range = req.headers.range;

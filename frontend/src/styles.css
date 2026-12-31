@@ -221,7 +221,7 @@ button:disabled {
 }
 
 /* Rounded glass controls keep a solid base for legibility on dark panels. */
-button:where(:not(.result-summary, .danger-button, .secondary-button, .track-options-trigger, .row-menu-trigger, .detail-action-menu-trigger, .dialog-close-button, .app-nav button, .track-options-items button, .style-distribution-entry)) {
+button:where(:not(.result-summary, .danger-button, .secondary-button, .track-options-trigger, .row-menu-trigger, .detail-action-menu-trigger, .dialog-close-button, .app-nav button, .track-options-items button, .style-distribution-entry, .music-folder-row)) {
   border-radius: 999px;
   border: 1px solid #99d6ff;
   color: #f4fffe;
@@ -1016,6 +1016,34 @@ button:focus-visible {
 
 .music-library-card {
   max-width: 760px;
+}
+
+.music-folder-picker {
+  overflow-wrap: anywhere;
+}
+
+.music-folder-picker ul {
+  list-style: none;
+  padding: 0;
+  max-height: 40vh;
+  overflow-y: auto;
+}
+
+.music-folder-row {
+  display: block;
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  text-align: left;
+  padding: 0.7rem 0.5rem;
+  border-bottom: 1px solid #51606b;
+}
+
+.music-folder-row span {
+  float: right;
+  color: #99d6ff;
 }
 
 .music-library-summary {

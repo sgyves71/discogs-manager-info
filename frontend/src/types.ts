@@ -33,6 +33,8 @@ export type CdEntry = {
 };
 
 export type MusicLibraryInfo = {
+  folderPicker?: boolean;
+  available?: boolean;
   rootPath: string | null;
   lastScannedAt: string | null;
   trackCount: number;

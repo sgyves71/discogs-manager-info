@@ -1,0 +1,62 @@
+name: disckeeper
+services:
+  api:
+    build:
+      context: .
+      target: api
+    image: disckeeper-api:local
+    user: "${DISCKEEPER_UID:-1000}:${DISCKEEPER_GID:-1000}"
+    env_file: ./deploy/ubuntu/services.env
+    environment:
+      HOME: /tmp
+      MUSIC_LIBRARY_ROOT: /music
+      ATTACHED_DRIVE_PICKER: ${DISCKEEPER_DRIVE_PICKER:-0}
+    volumes:
+      - type: bind
+        source: ${DISCKEEPER_DATA:?Set DISCKEEPER_DATA}
+        target: /app/backend/prisma
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${DISCKEEPER_MUSIC:?Set DISCKEEPER_MUSIC}
+        target: /music
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /media/${DISCKEEPER_USER:-unused}
+        target: /drives/desktop
+        read_only: true
+        bind:
+          propagation: ${DISCKEEPER_PROPAGATION:-rprivate}
+      - type: bind
+        source: /run/media/${DISCKEEPER_USER:-unused}
+        target: /drives/runtime
+        read_only: true
+        bind:
+          propagation: ${DISCKEEPER_PROPAGATION:-rprivate}
+    restart: unless-stopped
+    init: true
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3100/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  web:
+    build:
+      context: .
+      target: web
+    image: disckeeper-web:local
+    environment:
+      DISCKEEPER_HOST: ${DISCKEEPER_HOST:?Set DISCKEEPER_HOST}
+    ports:
+      - "${DISCKEEPER_BIND:-127.0.0.1}:${DISCKEEPER_PORT:-443}:443"
+    volumes:
+      - certificates:/data
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+    init: true
+volumes:
+  certificates:

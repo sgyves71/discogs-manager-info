@@ -26,5 +26,7 @@ backend/prisma/stage.db-journal
 e2e/live-test-results/
 
 backend/prisma/manual-*.db
+deploy/ubuntu/services.env
+deploy/ubuntu/host.env
 backend/prisma/.discogs-token*
 backend/prisma/.discogs-setup-code
