@@ -1,5 +1,7 @@
 import { pricedPage } from '../services/catalog-pricing.js';
 import { pricingSnapshot } from '../pressing-prices.js';
+import { getMusicBrainzCatalogContext } from '../musicbrainz.js';
+import { getStageMusicBrainzCatalogContext } from '../stage-musicbrainz-fixture.js';
 import { Router } from 'express';
 import path from 'node:path';
 import type { PrismaClient } from '@prisma/client';
@@ -18,6 +20,21 @@ export function createCatalogRouter(
   discogsToken?: string,
 ) {
   const router = Router();
+
+  async function captureMusicBrainz(entry: { id: number; artist: string; title: string; discogsId: number | null }) {
+    const criteria = { artist: entry.artist, album: entry.title };
+    try {
+      const context = process.env.APP_ENV === 'stage'
+        ? getStageMusicBrainzCatalogContext(criteria)
+        : await getMusicBrainzCatalogContext(criteria);
+      await prisma.cdEntry.updateMany({
+        where: { id: entry.id, discogsId: entry.discogsId },
+        data: { musicBrainzContext: JSON.stringify(context) },
+      });
+    } catch {
+      console.error('MusicBrainz capture failed.');
+    }
+  }
 
   function findDuplicateRelease(discogsId: number, excludingEntryId?: number) {
     return prisma.cdEntry.findFirst({
@@ -194,6 +211,9 @@ export function createCatalogRouter(
   });
 
   router.post('/api/cds', async (req, res) => {
+    if (process.env.APP_ENV !== 'stage' && req.body?.discogsId && !discogsToken) {
+      return res.status(503).json({ error: 'Connect Discogs before saving a release.' });
+    }
     const { title, artist, year, country, label, format, discogsId, discogsUri, catalogNumber, barcode, mediaCondition, estimatedValueOverride, notes } = req.body as {
       title?: string;
       artist?: string;
@@ -246,7 +266,7 @@ export function createCatalogRouter(
         releaseCatalogNumber = releaseInfo.catalogNumber ?? releaseCatalogNumber;
         releaseBarcode = releaseInfo.barcode;
       } catch (error) {
-        console.error('Discogs release-label lookup failed:', error);
+        console.error('Discogs release-label lookup failed:');
       }
     }
 
@@ -279,20 +299,22 @@ export function createCatalogRouter(
         },
       });
     });
+    const musicBrainz = captureMusicBrainz(created);
     let hasCover = false;
     if (discogsId) {
       try {
         hasCover = await catalogEnrichment.storeCover(created.id, discogsId);
       } catch (error) {
-        console.error('Catalog cover thumbnail save failed:', error);
+        console.error('Catalog cover save failed.');
       }
       try {
         await catalogEnrichment.storeContext(created.id, discogsId);
       } catch (error) {
-        console.error('Catalog Discogs context save failed:', error);
+        console.error('Catalog Discogs context save failed.');
       }
 
     }
+    await musicBrainz;
     const storedEntry = await prisma.cdEntry.findUnique({ where: { id: created.id } });
     res.status(201).json({ ...(storedEntry ?? created), coverImageData: undefined, coverImageMimeType: undefined, hasCover });
   });
@@ -322,6 +344,9 @@ export function createCatalogRouter(
       return;
     }
 
+    if (process.env.APP_ENV !== 'stage' && !discogsToken) {
+      return res.status(503).json({ error: 'Connect Discogs before changing releases.' });
+    }
     const existingDiscogsEntry = await findDuplicateRelease(discogsId, entryId);
     if (existingDiscogsEntry) {
       res.status(409).json({ error: duplicateReleaseError });
@@ -348,7 +373,7 @@ export function createCatalogRouter(
         releaseCatalogNumber = releaseInfo.catalogNumber ?? releaseCatalogNumber;
         releaseBarcode = releaseInfo.barcode;
       } catch (error) {
-        console.error('Discogs corrected release-label lookup failed:', error);
+        console.error('Discogs corrected release-label lookup failed:');
       }
     }
 
@@ -382,6 +407,7 @@ export function createCatalogRouter(
           discogsNotes: null,
           discogsNotesSource: null,
           discogsContextUpdatedAt: null,
+          musicBrainzContext: null,
           discogsLastSoldAt: null,
           discogsMarketLow: null,
           discogsMarketMedian: null,
@@ -393,17 +419,18 @@ export function createCatalogRouter(
       });
     });
     let hasCover = Boolean(updated.coverImageData && updated.coverImageMimeType);
-    if (!hasCover || existing.discogsId !== discogsId) {
+    if (releaseChanged) {
       try {
         hasCover = await catalogEnrichment.storeCover(updated.id, discogsId);
       } catch (error) {
-        console.error('Corrected catalog cover thumbnail save failed:', error);
+        console.error('Corrected catalog cover save failed.');
       }
-    }
-    try {
-      await catalogEnrichment.storeContext(updated.id, discogsId);
-    } catch (error) {
-      console.error('Corrected catalog Discogs context save failed:', error);
+      await captureMusicBrainz(updated);
+      try {
+        await catalogEnrichment.storeContext(updated.id, discogsId);
+      } catch {
+        console.error('Corrected catalog Discogs context save failed.');
+      }
     }
 
     const storedEntry = await prisma.cdEntry.findUnique({ where: { id: updated.id } });
@@ -421,7 +448,7 @@ export function createCatalogRouter(
       await prisma.cdEntry.delete({ where: { id: entryId } });
       res.status(204).end();
     } catch (error) {
-      console.error('Catalog entry deletion failed:', error);
+      console.error('Catalog entry deletion failed:');
       res.status(404).json({ error: 'Catalog entry not found.' });
     }
   });

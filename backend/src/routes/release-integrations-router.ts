@@ -3,6 +3,7 @@ import { demoAlbum } from '../demo-catalog.js';
 import { stageSimilarPrices } from '../stage-discogs-fixture.js';
 import { similarPrices, rememberAlternatives } from '../pressing-prices.js';
 import type { StageDiscogsReader } from '../stage-discogs-reader.js';
+import axios from 'axios';
 import { Router } from 'express';
 import type { PrismaClient } from '@prisma/client';
 import { getDiscogsPriceSuggestions, getDiscogsReleaseCatalogInfo, getDiscogsReleaseContext, getDiscogsReleaseImages, getDiscogsReleaseTracklist, searchDiscogsReleases } from '../discogs.js';
@@ -29,6 +30,12 @@ export function createReleaseIntegrationsRouter({
   ebayMarketplaceId: string;
 }) {
   const router = Router();
+  router.use('/api/discogs', (_req, res, next) => {
+    if (!isStageEnvironment && !discogsToken) {
+      return res.status(503).json({ code: 'DISCOGS_MISSING', error: 'Connect Discogs to use this feature.' });
+    }
+    next();
+  });
 
   router.get('/api/discogs/search', async (req, res) => {
     const query = String(req.query.q || '').trim();
@@ -56,47 +63,6 @@ export function createReleaseIntegrationsRouter({
       return;
     }
 
-    if (!discogsToken) {
-      const fallbackResults = [
-        {
-          id: 1001,
-          title: `${releaseTitle || query || 'Demo release'} (demo release)`,
-          artist: artist || 'Demo Artist',
-          year: 1999,
-          country: 'US',
-          label: 'Demo Label',
-          format: 'CD, Album',
-          uri: '/release/1001',
-          thumb: null,
-          coverImage: null,
-          catalogNumber: null,
-          barcode: null,
-          lowestPrice: 19.99,
-        },
-        {
-          id: 1002,
-          title: `${releaseTitle || query || 'Demo release'} (alternate mix)`,
-          artist: artist || 'Demo Artist',
-          year: 2003,
-          country: 'UK',
-          label: 'Demo Label',
-          format: 'CD, Album',
-          uri: '/release/1002',
-          thumb: null,
-          coverImage: null,
-          catalogNumber: null,
-          barcode: null,
-          lowestPrice: 24.5,
-        },
-      ].map((result) => ({
-        ...result,
-        title: result.title.replace(/\s+\(demo release\)|\s+\(alternate mix\)/, ''),
-      }));
-
-      res.json(fallbackResults);
-      return;
-    }
-
     try {
       const normalized = await searchDiscogsReleases(
         query,
@@ -106,13 +72,15 @@ export function createReleaseIntegrationsRouter({
         releaseTitle,
         catalogNumber,
         barcode,
-        cdOnly,
+        true,
         cdOnly,
       );
       res.json(normalized);
     } catch (error) {
-      console.error(error);
-      res.status(502).json({ error: 'Unable to search Discogs right now.' });
+      if (axios.isAxiosError(error) && [401, 403].includes(error.response?.status ?? 0)) {
+        return res.status(401).json({ code: 'DISCOGS_REJECTED', error: 'Discogs rejected the token. Check your connection settings.' });
+      }
+      res.status(502).json({ code: 'DISCOGS_UNAVAILABLE', error: 'Discogs is unavailable. Try again later.' });
     }
   });
 
@@ -179,7 +147,7 @@ export function createReleaseIntegrationsRouter({
     try {
       res.json({ coverImage: await discogsCoverLookup.getCover(releaseId) });
     } catch (error) {
-      console.error('Discogs cover lookup failed:', error);
+      console.error('Discogs cover lookup failed:');
       res.status(502).json({ error: 'Unable to load cover art right now.' });
     }
   });
@@ -206,7 +174,7 @@ export function createReleaseIntegrationsRouter({
     try {
       res.json({ images: await getDiscogsReleaseImages(releaseId, discogsToken) });
     } catch (error) {
-      console.error('Discogs image gallery lookup failed:', error);
+      console.error('Discogs image gallery lookup failed:');
       res.status(502).json({ error: 'Unable to load release images right now.' });
     }
   });
@@ -233,7 +201,7 @@ export function createReleaseIntegrationsRouter({
     try {
       res.json({ tracks: await getDiscogsReleaseTracklist(releaseId, discogsToken) });
     } catch (error) {
-      console.error('Discogs tracklist lookup failed:', error);
+      console.error('Discogs tracklist lookup failed:');
       res.status(502).json({ error: 'Unable to load the tracklist right now.' });
     }
   });
@@ -261,7 +229,9 @@ export function createReleaseIntegrationsRouter({
       if (suggestions.length) rememberAlternatives(releaseId, [{ id: releaseId, suggestions }]);
       res.json({ suggestions, pricingSourceId: suggestions.length ? releaseId : null });
     } catch (error) {
-      console.error('Discogs price-suggestion lookup failed:', error);
+      if (axios.isAxiosError(error) && error.response?.status === 401) {
+        return res.status(401).json({ error: 'Discogs rejected the token. Check your connection settings.' });
+      }
       res.status(502).json({ error: 'Discogs could not provide price suggestions. Complete Discogs Seller Settings if this continues.' });
     }
   });
@@ -314,13 +284,12 @@ export function createReleaseIntegrationsRouter({
     try {
       res.json(await getDiscogsReleaseCatalogInfo(releaseId, discogsToken));
     } catch (error) {
-      console.error('Discogs release-label lookup failed:', error);
+      console.error('Discogs release-label lookup failed:');
       res.status(502).json({ error: 'Discogs could not provide release label information right now.' });
     }
   });
 
   const contextRequests = new Map<number, Promise<DiscogsReleaseContext>>();
-  const contextLifetimeMs = 24 * 60 * 60 * 1000;
 
   router.get('/api/discogs/releases/:id/context', async (req, res) => {
     const releaseId = Number(req.params.id);
@@ -336,8 +305,7 @@ export function createReleaseIntegrationsRouter({
           where, select: { artistSummary: true, discogsNotes: true, discogsNotesSource: true,
             discogsContextUpdatedAt: true, genre: true, style: true },
         }) : null;
-      const age = entry?.discogsContextUpdatedAt ? Date.now() - entry.discogsContextUpdatedAt.getTime() : Infinity;
-      if (entry && age >= 0 && age < contextLifetimeMs) {
+      if (entry?.discogsContextUpdatedAt) {
         return res.json({
           artistProfile: entry.artistSummary, description: entry.discogsNotes,
           descriptionSource: entry.discogsNotesSource, genre: entry.genre, style: entry.style,
@@ -374,7 +342,7 @@ export function createReleaseIntegrationsRouter({
       }
       return res.json({ ...context, checkedAt });
     } catch (error) {
-      console.error('Discogs release context lookup failed:', error);
+      console.error('Discogs release context lookup failed:');
       return res.status(502).json({ error: 'Discogs could not provide release information right now.' });
     }
   });

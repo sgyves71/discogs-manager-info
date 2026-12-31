@@ -36,6 +36,9 @@ test('An empty estimate stays null when no pricing source is chosen', async ({ p
     await page.getByText(title, { exact: true }).click();
     await expect(pricing).toContainText('Prices from similar release #900121');
     await expect(pricing).toContainText('9.25');
+    await pricing.getByRole('button', { name: 'Refresh prices' }).click();
+    await pricing.getByRole('button', { name: 'Use prices from #900121' }).click();
+    await expect(pricing).toContainText('Pricing saved. Your estimate is unchanged.');
     const sorted = await request.get(api + '/api/cds?sort=suggested-price-desc');
     expect((await sorted.json()).items[0]).toMatchObject({ discogsId: 900122, suggestedPrice: 9.25, estimatedValue: 18.75 });
   } finally {

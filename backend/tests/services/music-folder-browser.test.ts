@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -20,7 +20,8 @@ test('lists mounted local disks and skips network shares and unrelated mounts', 
 });
 
 test('browses folders only, blocks escapes and detects missing folders', async (t) => {
-  const root = await mkdtemp(path.join(os.tmpdir(), 'music-picker-'));
+  // Windows runners may expose the temporary directory through a short-name alias.
+  const root = await mkdtemp(path.join(await realpath(os.tmpdir()), 'music-picker-'));
   t.after(() => rm(root, { force: true, recursive: true }));
   const music = path.join(root, 'Music');
   const albums = path.join(music, 'Albums');

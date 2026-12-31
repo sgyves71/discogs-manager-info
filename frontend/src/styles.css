@@ -2118,3 +2118,15 @@ button:focus-visible {
 .correction-dialog > .secondary-button {
   margin-top: 1rem;
 }
+
+.discogs-connection {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.7rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.8rem;
+}
+.discogs-connection button {
+  font-size: 0.85rem;
+}

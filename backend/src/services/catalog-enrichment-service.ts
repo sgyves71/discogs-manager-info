@@ -29,14 +29,14 @@ export class CatalogEnrichmentService {
     const coverUrl = await getDiscogsReleaseCover(discogsId, this.discogsToken);
     if (!coverUrl) return false;
     const response = await axios.get<ArrayBuffer>(coverUrl, {
-      responseType: 'arraybuffer', timeout: 12_000, maxContentLength: 1_500_000,
+      responseType: 'arraybuffer', timeout: 12_000, maxContentLength: 8_000_000,
       headers: { 'User-Agent': 'DiscogsManager/0.1 +http://localhost' },
     });
     const mimeType = String(response.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
     const imageData = Buffer.from(response.data);
-    if (!mimeType.startsWith('image/') || !imageData.length || imageData.length > 1_500_000) return false;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(mimeType) || !imageData.length || imageData.length > 8_000_000) return false;
     await this.prisma.cdEntry.update({
-      where: { id: cdEntryId },
+      where: { id: cdEntryId, discogsId },
       data: { coverImageData: imageData, coverImageMimeType: mimeType, coverImageUpdatedAt: new Date() },
     });
     return true;

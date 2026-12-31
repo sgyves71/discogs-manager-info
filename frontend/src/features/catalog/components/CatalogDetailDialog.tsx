@@ -8,6 +8,7 @@ import { CatalogDetailsEditor } from './CatalogDetailsEditor';
 import { TracklistDialog } from './TracklistDialog';
 
 type Actions = {
+  requireDiscogs: (action: () => void) => void;
   close: () => void; searchEbay: (entry: CdEntry) => void;
   loadImages: () => void; openTracklist: () => void;
   playAlbum: () => void;
@@ -54,7 +55,7 @@ export function CatalogDetailDialog({ entry, controller: c, mediaConditions, sav
       {c.detailStatus ? <p className="hint">{c.detailStatus}</p> : null}
       <div className="detail-grid"><div><strong>Label:</strong> {entry.label || 'Not listed'}</div><div><strong>Country:</strong> {entry.country || 'Not listed'}</div><div><strong>Catalog Number:</strong> {entry.catalogNumber || 'Not listed'}</div>{entry.barcode ? <div><strong>Barcode:</strong> {entry.barcode}</div> : null}{entry.genre ? <div><strong>Genre:</strong> {entry.genre}</div> : null}{entry.style ? <div><strong>Style:</strong> {entry.style}</div> : null}<div><strong>Media Condition:</strong> {entry.mediaCondition || 'Not specified'}</div><div><strong>Estimated Value:</strong> {entry.estimatedValue != null ? `$${entry.estimatedValue.toFixed(2)}` : 'Not set'}{entry.estimatedValueReviewedAt ? ' (Manually Reviewed)' : ''}</div></div>
       <button type="button" className="secondary-button" onClick={() => actions.searchEbay(entry)}>Search eBay</button>
-      <CatalogPricing key={entry.id} entry={entry} onSwitch={option => actions.correctMatch(entry, option)} />
+      <CatalogPricing key={entry.id} entry={entry} requireDiscogs={actions.requireDiscogs} onSwitch={option => actions.correctMatch(entry, option)} />
       <div className="detail-section"><strong>Discogs Release Match</strong><p className="hint">Release #{entry.discogsId ?? 'not selected'} controls this tracklist and release-specific metadata.</p><button type="button" className="secondary-button" onClick={() => actions.correctMatch(entry)}>Change Discogs Release</button></div>
       {c.editingCatalogDetails && c.catalogDetailsForm ? <CatalogDetailsEditor value={c.catalogDetailsForm} mediaConditions={mediaConditions} status={c.catalogDetailsStatus} saving={saving} onChange={c.setCatalogDetailsForm} onSave={actions.saveDetails} onCancel={() => { c.setEditingCatalogDetails(false); c.setCatalogDetailsForm(null); c.setCatalogDetailsStatus(''); }} /> : null}
       {entry.notes ? <div className="detail-section"><strong>Your Notes</strong><p>{entry.notes}</p></div> : null}

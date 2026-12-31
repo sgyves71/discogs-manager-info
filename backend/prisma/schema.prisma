@@ -44,6 +44,7 @@ model CdEntry {
   discogsNotes                    String?
   discogsNotesSource              String?
   discogsContextUpdatedAt         DateTime?
+  musicBrainzContext              String?
   personalAlbumFolderPath         String?
   personalAlbumFolderMappedAt     DateTime?
   youTubeTrackMatches             YouTubeTrackMatch[]

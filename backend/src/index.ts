@@ -1,5 +1,6 @@
 import { suggestedPriceTotals } from './services/catalog-pricing.js';
 import express from 'express';
+import { createDiscogsSettings } from './services/discogs-settings.js';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import path from 'node:path';
@@ -81,14 +82,14 @@ const localAlbumArtService = new LocalAlbumArtService();
 const playbackQueueService = new PlaybackQueueService(prisma);
 const port = stageConfig?.port ?? (process.env.PORT ? Number(process.env.PORT) : 3100);
 const host = stageConfig?.host ?? (process.env.HOST?.trim() || undefined);
-const discogsToken = stageConfig && manual
+const initialToken = stageConfig && manual
   ? process.env.STAGE_DISCOGS_READ_TOKEN?.trim()
   : process.env.DISCOGS_TOKEN?.trim();
 const ebayClientId = process.env.EBAY_CLIENT_ID?.trim();
 const ebayClientSecret = process.env.EBAY_CLIENT_SECRET?.trim();
 const ebayMarketplaceId = process.env.EBAY_MARKETPLACE_ID?.trim() || 'EBAY_US';
 const youtubeApiKey = process.env.YOUTUBE_API_KEY?.trim();
-const catalogEnrichment = new CatalogEnrichmentService(prisma, discogsToken);
+
 const catalogStatistics = new CatalogStatisticsService({
   countEntries: () => prisma.cdEntry.count(),
   aggregateSuggestedPrice: () => suggestedPriceTotals(prisma),
@@ -98,17 +99,11 @@ const catalogStatistics = new CatalogStatisticsService({
   },
   findStatisticsEntries: () => prisma.cdEntry.findMany({ select: { style: true, year: true } }),
 });
-const collectionClient = stageConfig?.discogsMode === 'mock'
-  ? createStageDiscogsCollectionClient()
-  : !stageConfig && discogsToken ? createDiscogsCollectionClient(discogsToken) : undefined;
-const discogsCollectionSync = new DiscogsCollectionSyncService(prisma, collectionClient);
-const discogsCoverLookup = new DiscogsCoverLookupService((releaseId) => getDiscogsReleaseCover(releaseId, discogsToken!));
-
 app.use(cors());
 app.use(express.json());
 app.use('/api/music-library/playback', createPlaybackRouter(playbackQueueService));
 app.use('/api/catalog', createCatalogStatisticsRouter(catalogStatistics, prisma));
-app.use('/api', createCatalogEnrichmentRouter(catalogEnrichment));
+
 
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok' });
@@ -138,14 +133,35 @@ if (stageConfig) {
   });
 }
 
-app.use(createMusicLibraryRouter(prisma, discogsToken));
-app.use(createDiscogsSyncRouter(discogsCollectionSync));
-app.use(createCatalogRouter(prisma, catalogEnrichment, localAlbumArtService, discogsToken));
-app.use(createReleaseIntegrationsRouter({
-  prisma, catalogEnrichment, discogsCoverLookup, isStageEnvironment, manual, discogsToken,
-  stageDiscogsReader: stageConfig?.discogsReader,
-  ebayClientId, ebayClientSecret, ebayMarketplaceId,
-}));
+function createIntegrations(discogsToken?: string) {
+  const router = express.Router();
+  const catalogEnrichment = new CatalogEnrichmentService(prisma, discogsToken);
+  const collectionClient = stageConfig?.discogsMode === 'mock'
+    ? createStageDiscogsCollectionClient()
+    : !stageConfig && discogsToken ? createDiscogsCollectionClient(discogsToken) : undefined;
+  const discogsCollectionSync = new DiscogsCollectionSyncService(prisma, collectionClient);
+  const discogsCoverLookup = new DiscogsCoverLookupService((releaseId) => getDiscogsReleaseCover(releaseId, discogsToken!));
+  router.use('/api', createCatalogEnrichmentRouter(catalogEnrichment));
+  router.use(createMusicLibraryRouter(prisma, discogsToken));
+  router.use(createDiscogsSyncRouter(discogsCollectionSync));
+  router.use(createCatalogRouter(prisma, catalogEnrichment, localAlbumArtService, discogsToken));
+  router.use(createReleaseIntegrationsRouter({
+    prisma, catalogEnrichment, discogsCoverLookup, isStageEnvironment, manual, discogsToken,
+    stageDiscogsReader: stageConfig?.discogsReader,
+    ebayClientId, ebayClientSecret, ebayMarketplaceId,
+  }));
+  return { router, configured: Boolean(stageConfig || discogsToken) };
+}
+
+const settings = stageConfig ? undefined : createDiscogsSettings(path.dirname(databasePath), token => {
+  integrations = createIntegrations(token);
+});
+let integrations = createIntegrations(settings?.savedToken ?? initialToken);
+app.get('/api/discogs/status', (_req, res) => {
+  res.set('Cache-Control', 'no-store').json({ configured: integrations.configured, editable: Boolean(settings) });
+});
+if (settings) app.use(settings.router);
+app.use((req, res, next) => integrations.router(req, res, next));
 app.use('/api/youtube', createYouTubeRouter(youtubeApiKey));
 app.use('/api/cds', createYouTubeTrackMatchesRouter(prisma));
 
