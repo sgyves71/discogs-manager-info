@@ -92,3 +92,35 @@ test('reopening an empty Stage database preserves entries and applies only new m
     db.close();
   }
 });
+
+test('rebuilding a parent table preserves dependent rows', (t) => {
+  const { directory } = fixture(t);
+  const database = path.join(directory, 'manual-test.db');
+  const first = path.join(directory, 'migrations', '001');
+  mkdirSync(first, { recursive: true });
+  writeFileSync(path.join(first, 'migration.sql'), `
+    CREATE TABLE parent (id INTEGER PRIMARY KEY);
+    CREATE TABLE child (parentId INTEGER REFERENCES parent(id) ON DELETE CASCADE);
+    INSERT INTO parent VALUES (1);
+    INSERT INTO child VALUES (1);
+  `);
+  applyStageMigrations(database);
+  const second = path.join(directory, 'migrations', '002');
+  mkdirSync(second);
+  writeFileSync(path.join(second, 'migration.sql'), `
+    PRAGMA foreign_keys=OFF;
+    CREATE TABLE replacement (id BIGINT PRIMARY KEY);
+    INSERT INTO replacement SELECT * FROM parent;
+    DROP TABLE parent;
+    ALTER TABLE replacement RENAME TO parent;
+    PRAGMA foreign_keys=ON;
+  `);
+  applyStageMigrations(database);
+  const db = new DatabaseSync(database);
+  try {
+    assert.equal(db.prepare('SELECT parentId FROM child').get().parentId, 1);
+    assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), []);
+  } finally {
+    db.close();
+  }
+});

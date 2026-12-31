@@ -81,11 +81,11 @@ export class DiscogsCollectionSyncService {
       try {
         const remoteInstanceId = remoteByReleaseId.get(releaseId);
         if (remoteInstanceId !== undefined) {
-          await this.prisma.cdEntry.update({ where: { id: entry.id }, data: { discogsCollectionSyncStatus: 'ALREADY_IN_COLLECTION', discogsCollectionInstanceId: remoteInstanceId, discogsCollectionSyncedAt: new Date() } });
+          await this.prisma.cdEntry.update({ where: { id: entry.id }, data: { discogsCollectionSyncStatus: 'ALREADY_IN_COLLECTION', discogsCollectionInstanceId: remoteInstanceId === null ? null : BigInt(remoteInstanceId), discogsCollectionSyncedAt: new Date() } });
           this.stateValue.alreadyInCollection += 1;
         } else {
           const instanceId = await client.addRelease(username, releaseId);
-          await this.prisma.cdEntry.update({ where: { id: entry.id }, data: { discogsCollectionSyncStatus: 'SYNCED', discogsCollectionInstanceId: instanceId, discogsCollectionSyncedAt: new Date() } });
+          await this.prisma.cdEntry.update({ where: { id: entry.id }, data: { discogsCollectionSyncStatus: 'SYNCED', discogsCollectionInstanceId: instanceId === null ? null : BigInt(instanceId), discogsCollectionSyncedAt: new Date() } });
           this.stateValue.added += 1;
         }
       } catch (error) {

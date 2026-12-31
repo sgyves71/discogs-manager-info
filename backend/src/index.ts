@@ -68,6 +68,11 @@ if (!stageConfig) {
 }
 
 const app = express();
+// Preserve the numeric API contract for safe IDs without rounding larger values.
+app.set('json replacer', (_key: string, value: unknown) => {
+  if (typeof value !== 'bigint') return value;
+  return Number.isSafeInteger(Number(value)) ? Number(value) : value.toString();
+});
 const databasePath = stageConfig?.database ?? fileURLToPath(new URL('../prisma/dev.db', import.meta.url));
 const prisma = new PrismaClient({
   datasources: { db: { url: `file:${databasePath.replace(/\\/g, '/')}` } },
