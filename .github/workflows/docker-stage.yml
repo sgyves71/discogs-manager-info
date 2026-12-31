@@ -33,11 +33,13 @@ jobs:
         run: docker run --init --network none --name stage-one -e CI_TEST_RESULTS=/tmp/stage-one.json discogs-stage stage-demo-one.spec.ts
       - name: Verify timeout recovery on a fresh database
         run: docker run --init --network none --name stage-two -e CI_TEST_RESULTS=/tmp/stage-two.json discogs-stage stage-demo-two.spec.ts
+      - name: Verify the fictional demo catalog
+        run: docker run --init --network none --name stage-catalog -e CI_TEST_RESULTS=/tmp/stage-catalog.json discogs-stage --verify-demo-catalog
       - name: Collect reports and failure diagnostics
         if: always()
         run: |
           mkdir -p diagnostics
-          for container in backend safety stage-suite stage-one stage-two; do
+          for container in backend safety stage-suite stage-one stage-two stage-catalog; do
             if ! docker container inspect "$container" >/dev/null 2>&1; then continue; fi
             target="diagnostics/$container"
             mkdir -p "$target"

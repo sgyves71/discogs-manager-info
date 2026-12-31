@@ -111,8 +111,13 @@ app.get('/api/health', (_req, res) => {
 
 if (stageConfig) {
   const instance = randomUUID();
+  const demo = stageConfig.discogsMode === 'mock' && process.env.STAGE_DEMO_CATALOG === '1';
   app.get('/api/stage/identity', async (_req, res) => {
     try {
+      if (demo) {
+        res.set('Cache-Control', 'no-store').json({ environment: 'stage', fixture: 'demo-catalog-v1', instance, discogsMode: 'mock' });
+        return;
+      }
       if (manual) {
         res.set('Cache-Control', 'no-store').json({ environment: 'stage', fixture: null, instance, discogsMode: 'manual' });
         return;

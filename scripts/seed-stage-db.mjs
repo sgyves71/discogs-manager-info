@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 import { stageDatabasePath as resolveStageDatabase } from './stage-safety.mjs';
@@ -26,11 +26,17 @@ try {
     900001, 'https://www.discogs.com/release/900001', 'STAGE-001', '000000000001', 'Very Good Plus (VG+)', 15,
     'Synthetic Stage fixture. Safe to reset.'
   );
-  const nextAlbum = insertCd.run(
+  insertCd.run(
     'Zeta Album', 'Stage Artist', 'Stage Artist', 2002, 'US', 'Stage Records', 'CD, Album', 'Rock', 'Hard Rock',
     900002, 'https://www.discogs.com/release/900002', 'STAGE-002', '000000000002', 'Very Good Plus (VG+)', 15,
     'Synthetic next-playback fixture. Safe to reset.'
   );
+  // Keep the two shared fixture IDs stable while serving real artwork from the catalog.
+  const updateCover = database.prepare(`UPDATE CdEntry SET coverImageData = ?, coverImageMimeType = 'image/jpeg',
+    coverImageUpdatedAt = CURRENT_TIMESTAMP WHERE discogsId = ?`);
+  for (const id of [900001, 900002]) {
+    updateCover.run(readFileSync(path.join(root, 'demo', 'fixtures', id + '.jpg')), id);
+  }
   const library = database.prepare(`INSERT INTO "MusicLibrary" ("rootPath", "lastScannedAt", "createdAt", "updatedAt")
     VALUES (?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`).run(musicRoot);
   const libraryId = Number(library.lastInsertRowid);

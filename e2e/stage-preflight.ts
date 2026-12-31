@@ -22,7 +22,8 @@ export async function verifyStage(config: FullConfig, mode: 'mock' | 'live-read'
       const response = await context.get(`${origin}/api/stage/identity`, { maxRedirects: 0 });
       if (response.status() !== 200) throw new Error('Stage identity is unavailable.');
       const identity = await response.json();
-      if (identity.environment !== 'stage' || identity.fixture !== 'synthetic-catalog-v1' ||
+      const expectedFixture = process.env.E2E_STAGE_FIXTURE === 'demo-catalog-v1' ? 'demo-catalog-v1' : 'synthetic-catalog-v1';
+      if (identity.environment !== 'stage' || identity.fixture !== expectedFixture ||
           typeof identity.instance !== 'string' || !identity.instance) {
         throw new Error('Stage identity did not confirm the synthetic catalog.');
       }

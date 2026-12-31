@@ -16,6 +16,7 @@ COPY backend backend
 COPY frontend frontend
 COPY e2e e2e
 COPY scripts scripts
+COPY demo demo
 RUN npm run build && chown -R node:node backend/prisma e2e && chown node:node frontend
 USER node
 ENTRYPOINT ["node", "scripts/verify-container-stage.mjs"]

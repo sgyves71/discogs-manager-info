@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 
 const isStage = process.env.E2E_STAGE === 'true';
@@ -172,6 +173,29 @@ test.describe('Stage Catalog User Interface', () => {
 
     await page.getByRole('button', { name: 'List View', exact: true }).click();
     await expect(page.locator('.collection-list')).toBeVisible();
+  });
+
+  test('Loads the correct seeded artwork in the grid and album details', async ({ page, request }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Catalog', exact: true }).click();
+    await page.getByRole('button', { name: 'Cover Grid', exact: true }).click();
+    for (const [title, id] of [['Stage Album', 900001], ['Zeta Album', 900002]] as const) {
+      const card = page.locator('.catalog-cover-grid-item').filter({ hasText: title });
+      const image = card.locator('img');
+      await expect(image).toHaveJSProperty('naturalWidth', 440);
+      const url = await image.evaluate(img => (img as HTMLImageElement).src);
+      const response = await request.get(url);
+      await expect(response).toBeOK();
+      expect(response.headers()['content-type']).toBe('image/jpeg');
+      const expected = await readFile('../demo/fixtures/' + id + '.jpg');
+      expect((await response.body()).equals(expected)).toBe(true);
+
+      await card.click();
+      const details = page.getByRole('dialog', { name: /Details for Stage Artist/ });
+      await expect(details.locator('.detail-cover')).toHaveJSProperty('naturalWidth', 440);
+      await expect(details.locator('.detail-cover')).toHaveJSProperty('src', url);
+      await details.getByRole('button', { name: 'Close catalog details' }).click();
+    }
   });
 
   test('Shows a Compact Two-Column Cover Grid on Mobile', async ({ page }) => {

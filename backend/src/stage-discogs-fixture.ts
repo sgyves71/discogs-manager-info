@@ -1,5 +1,7 @@
 import type { DiscogsReleaseCatalogInfo, DiscogsReleaseContext, DiscogsReleaseImage, DiscogsReleaseTrack, NormalizedDiscogsResult } from './discogs.js';
 
+import { demoAlbum, demoAlbums } from './demo-catalog.js';
+
 export const STAGE_DISCOGS_RELEASE_ID = 900101;
 const coverImage = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300"%3E%3Crect width="300" height="300" fill="%231f2933"/%3E%3Ccircle cx="150" cy="150" r="92" fill="%235aa6d1"/%3E%3Ccircle cx="150" cy="150" r="28" fill="%231f2933"/%3E%3Ctext x="150" y="268" fill="white" font-family="Arial" font-size="22" text-anchor="middle"%3EStage Mock%3C/text%3E%3C/svg%3E';
 
@@ -64,7 +66,8 @@ function normalized(value: string): string {
 export function searchStageDiscogsReleases(criteria: { query: string; artist: string; title: string; catalogNumber: string; barcode: string }): NormalizedDiscogsResult[] {
   const values = [criteria.query, criteria.artist, criteria.title, criteria.catalogNumber, criteria.barcode].map(normalized).filter(Boolean);
   if (!values.length) return [];
-  const reviewerMatches = reviewerPressings.filter((release) => {
+  const candidates = demoAlbums.length ? demoAlbums.map(album => album.release) : reviewerPressings;
+  const reviewerMatches = candidates.filter((release) => {
     const { query, artist, title, catalogNumber, barcode } = criteria;
     return (!query.trim() || normalized(`${release.artist} ${release.title}`).includes(normalized(query))) &&
       (!artist.trim() || normalized(release.artist).includes(normalized(artist))) &&
@@ -72,13 +75,13 @@ export function searchStageDiscogsReleases(criteria: { query: string; artist: st
       (!catalogNumber.trim() || normalized(release.catalogNumber ?? '') === normalized(catalogNumber)) &&
       (!barcode.trim() || release.barcode === barcode.trim());
   });
-  if (reviewerMatches.length) return reviewerMatches;
+  if (demoAlbums.length || reviewerMatches.length) return reviewerMatches;
   const knownSearch = values.some((value) => ['stage mock', 'mocked cd', 'mock-cd-001', '0123456789012'].some((term) => value.includes(term)));
   return knownSearch ? [primaryResult, alternateResult] : [];
 }
 
 export function getStageDiscogsCatalogInfo(releaseId: number): DiscogsReleaseCatalogInfo | null {
-  const pressing = reviewerPressings.find((release) => release.id === releaseId);
+  const pressing = demoAlbum(releaseId)?.release ?? reviewerPressings.find((release) => release.id === releaseId);
   if (pressing) {
     return { label: pressing.label, catalogNumber: pressing.catalogNumber, barcode: pressing.barcode };
   }
@@ -87,6 +90,11 @@ export function getStageDiscogsCatalogInfo(releaseId: number): DiscogsReleaseCat
 }
 
 export function getStageDiscogsContext(releaseId: number): DiscogsReleaseContext | null {
+  const album = demoAlbum(releaseId);
+  if (album) return {
+    artistProfile: album.profile, description: album.description, descriptionSource: 'release',
+    genre: album.genre, style: album.style,
+  };
   if (releaseId !== STAGE_DISCOGS_RELEASE_ID) return null;
   return {
     artistProfile: 'Stage Mock Artist is a synthetic artist used only for repeatable automated testing.',
@@ -98,6 +106,8 @@ export function getStageDiscogsContext(releaseId: number): DiscogsReleaseContext
 }
 
 export function getStageDiscogsCover(releaseId: number): string | null {
+  const album = demoAlbum(releaseId);
+  if (album) return album.release.coverImage;
   return releaseId === STAGE_DISCOGS_RELEASE_ID || releaseId === 900102 ? coverImage : null;
 }
 
@@ -107,6 +117,8 @@ export function getStageDiscogsImages(releaseId: number): DiscogsReleaseImage[] 
 }
 
 export function getStageDiscogsTracklist(releaseId: number): DiscogsReleaseTrack[] | null {
+  const album = demoAlbum(releaseId);
+  if (album) return album.tracks;
   if (releaseId !== STAGE_DISCOGS_RELEASE_ID) return null;
   return [
     { position: '1', title: 'Stage Song One', duration: '3:21' },
