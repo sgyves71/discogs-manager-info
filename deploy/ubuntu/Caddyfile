@@ -1,3 +1,7 @@
+{
+  default_sni {$DISCKEEPER_HOST}
+}
+
 https://{$DISCKEEPER_HOST} {
   tls internal
   handle /api/* {
