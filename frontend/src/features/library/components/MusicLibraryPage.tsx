@@ -1,3 +1,4 @@
+import { MusicFolderPicker } from './MusicFolderPicker';
 import type { DiscogsCollectionSyncInfo, MusicLibraryInfo } from '../../../types';
 
 type MusicLibraryPageProps = {
@@ -9,7 +10,7 @@ type MusicLibraryPageProps = {
   discogsCollectionSync: DiscogsCollectionSyncInfo | null;
   discogsCollectionSyncStatus: string;
   onLibraryPathChange: (value: string) => void;
-  onSaveLibrary: () => void;
+  onSaveLibrary: (folder?: string) => Promise<boolean | undefined>;
   onScanLibrary: () => void;
   onSyncDiscogsCollection: () => void;
 };
@@ -25,16 +26,20 @@ export function MusicLibraryPage({
 
   return <>
     <h1>Music Library</h1>
-    <p>Connect the folder containing your personally ripped and tagged music. Files remain on this PC and are only streamed locally when you choose to play one.</p>
+    <p>Connect the folder containing your personally ripped and tagged music. Files remain on the computer running DiscKeeper and are only streamed locally when you choose to play one.</p>
     <div className="card music-library-card">
       <h2>Personal music folder</h2>
-      <label htmlFor="music-library-path">Library Folder</label>
-      <input id="music-library-path" value={libraryPath} onChange={(event) => onLibraryPathChange(event.target.value)} placeholder="H:\\Music\\Rips" />
+      {!library ? <p role="status">Loading music settings...</p> : library.folderPicker ? <MusicFolderPicker current={library.rootPath} onSave={onSaveLibrary}
+        disabled={savingLibrary || library.scan.status === 'scanning'} /> : <>
+        <label htmlFor="music-library-path">Library Folder</label>
+        <input id="music-library-path" value={libraryPath} onChange={(event) => onLibraryPathChange(event.target.value)} placeholder="H:\\Music\\Rips" />
+      </>}
       <div className="form-actions">
-        <button type="button" onClick={onSaveLibrary} disabled={savingLibrary || !libraryPath.trim()}>{savingLibrary ? 'Saving...' : 'Save Folder'}</button>
-        <button type="button" className="secondary-button" onClick={onScanLibrary} disabled={!library?.rootPath || library.scan.status === 'scanning'}>{library?.scan.status === 'scanning' ? (library.catalogLocationScan.status === 'scanning' ? 'Matching Catalog...' : 'Scanning...') : 'Scan Library'}</button>
+        {library && !library.folderPicker && <button type="button" onClick={() => void onSaveLibrary()} disabled={savingLibrary || !libraryPath.trim()}>{savingLibrary ? 'Saving...' : 'Save Folder'}</button>}
+        <button type="button" className="secondary-button" onClick={onScanLibrary} disabled={library?.available === false || !library?.rootPath || library.scan.status === 'scanning'}>{library?.scan.status === 'scanning' ? (library.catalogLocationScan.status === 'scanning' ? 'Matching Catalog...' : 'Scanning...') : 'Scan Library'}</button>
       </div>
-      {library?.rootPath ? <div className="music-library-summary"><strong>Current folder:</strong> {library.rootPath}<br /><strong>Indexed tracks:</strong> {library.trackCount.toLocaleString()}{library.lastScannedAt ? <> · last scan {new Date(library.lastScannedAt).toLocaleString()}</> : null}</div> : <p className="hint">Save the folder first, then run the initial scan.</p>}
+      {library?.available === false && <p role="alert">Drive unavailable. Reconnect it to use your saved index.</p>}
+      {library?.rootPath ? <div className="music-library-summary"><strong>Current folder:</strong> {library.rootPath}<br /><strong>Indexed tracks:</strong> {library.trackCount.toLocaleString()}{library.lastScannedAt ? <> · last scan {new Date(library.lastScannedAt).toLocaleString()}</> : null}</div> : <p className="hint">Choose a folder, then run the initial scan.</p>}
       {library?.scan.status === 'scanning' && library.catalogLocationScan.status !== 'scanning' ? <p className="hint">Step 1 of 2 — scanning disk: {library.scan.scannedFiles.toLocaleString()} files checked · {library.scan.indexedFiles.toLocaleString()} indexed · {library.scan.skippedFiles.toLocaleString()} skipped</p> : null}
       {library?.scan.status === 'failed' ? <p className="hint">Scan failed: {library.scan.error}</p> : null}
       {libraryStatus ? <p className="hint">{libraryStatus}</p> : null}

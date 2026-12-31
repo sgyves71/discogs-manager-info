@@ -224,6 +224,9 @@ export class MusicLibraryScanService {
           this.libraryScanState.skippedFiles += 1;
         }
       });
+      if (!await this.directoryExists(rootPath)) {
+        throw new Error('The music folder disconnected. Reconnect it before scanning again.');
+      }
       // SQLite defaults and older fixtures can store dates as text. Prisma writes epoch milliseconds.
       await this.prisma.$executeRaw`
         DELETE FROM "MusicLibraryTrack"

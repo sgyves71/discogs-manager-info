@@ -50,22 +50,30 @@ export function useMusicLibraryController(activePage: ActivePage) {
     return () => { cancelled = true; window.clearInterval(interval); };
   }, [activePage]);
 
-  const saveLibrary = async () => {
+  const saveLibrary = async (folder = libraryPath) => {
     setSavingLibrary(true); setLibraryStatus('Saving music-library folder...');
     try {
-      const response = await musicLibraryApi.setRoot(libraryPath);
+      const response = await musicLibraryApi.setRoot(folder);
       const data = await response.json() as { rootPath?: string; error?: string };
       if (!response.ok) throw new Error(data.error || 'Unable to save the music-library folder.');
-      setLibrary((current) => current ? { ...current, rootPath: data.rootPath ?? null, lastScannedAt: null, trackCount: 0 } : current);
+      libraryRequest.current++;
+      setLibraryPath(folder);
+      setLibrary(current => current ? { ...current, rootPath: data.rootPath ?? null, available: true, lastScannedAt: null, trackCount: 0 } : current);
       setLibraryStatus('Music-library folder saved. Scan it to make your tracks available.');
-    } catch (error) { setLibraryStatus(error instanceof Error ? error.message : 'Unable to save the music-library folder.'); }
+      return true;
+    } catch (error) {
+      setLibraryStatus(error instanceof Error ? error.message : 'Unable to save the music-library folder.');
+      return false;
+    }
     finally { setSavingLibrary(false); }
   };
 
   const matching = library?.catalogLocationScan.status === 'scanning';
   const scanning = startingScan || library?.scan.status === 'scanning' || matching;
   let scanStatus = scanError || library?.scan.error || library?.catalogLocationScan.error || '';
-  if (library && !library.rootPath) {
+  if (library?.available === false) {
+    scanStatus = 'Drive unavailable. Reconnect it to scan your library.';
+  } else if (library && !library.rootPath) {
     scanStatus = 'Choose a folder in Music Library to scan local storage.';
   } else if (matching && library) {
     const { processed, total } = library.catalogLocationScan;
@@ -78,7 +86,7 @@ export function useMusicLibraryController(activePage: ActivePage) {
   }
 
   const localScan = {
-    disabled: !library?.rootPath || scanning,
+    disabled: library?.available === false || !library?.rootPath || scanning,
     label: matching ? 'Matching Catalog...' : scanning ? 'Scanning...' : 'Scan Local Storage',
     status: scanStatus,
   };

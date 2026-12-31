@@ -10,6 +10,7 @@ services:
     environment:
       HOME: /tmp
       MUSIC_LIBRARY_ROOT: /music
+      ATTACHED_DRIVE_PICKER: ${DISCKEEPER_DRIVE_PICKER:-0}
     volumes:
       - type: bind
         source: ${DISCKEEPER_DATA:?Set DISCKEEPER_DATA}
@@ -22,6 +23,18 @@ services:
         read_only: true
         bind:
           create_host_path: false
+      - type: bind
+        source: /media/${DISCKEEPER_USER:-unused}
+        target: /drives/desktop
+        read_only: true
+        bind:
+          propagation: ${DISCKEEPER_PROPAGATION:-rprivate}
+      - type: bind
+        source: /run/media/${DISCKEEPER_USER:-unused}
+        target: /drives/runtime
+        read_only: true
+        bind:
+          propagation: ${DISCKEEPER_PROPAGATION:-rprivate}
     restart: unless-stopped
     init: true
     healthcheck:

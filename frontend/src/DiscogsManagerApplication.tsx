@@ -134,7 +134,7 @@ export function DiscogsManagerApplication() {
         discogsCollectionSync={discogsCollectionSync}
         discogsCollectionSyncStatus={discogsCollectionSyncStatus}
         onLibraryPathChange={setMusicLibraryPath}
-        onSaveLibrary={() => void saveMusicLibrary()}
+        onSaveLibrary={saveMusicLibrary}
         onScanLibrary={() => void scanMusicLibrary()}
         onSyncDiscogsCollection={() => void startDiscogsCollectionSync()}
       />}

@@ -8,13 +8,22 @@ settings=deploy/ubuntu/host.env
 services=deploy/ubuntu/services.env
 if [[ ! -f "$settings" ]]; then
   read -rp 'NUC IPv4 address (use localhost for local access only): ' host
-  read -erp 'Absolute path to the mounted music library: ' music
+  music="$HOME/Music"
   [[ "$host" == localhost || "$host" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
-  [[ "$music" = /* && -d "$music" && "$music" != / ]] || exit 1
+  mkdir -p "$music"
   data="$HOME/.local/share/disckeeper"
   mkdir -p "$data"
+  # Docker Desktop cannot propagate new host mounts. Native Ubuntu usually can.
+  propagation=rprivate
+  if [[ "$(docker info --format '{{.OperatingSystem}}')" != *"Docker Desktop"* ]] &&
+     findmnt -no PROPAGATION -T /media | grep -Eq 'shared|slave' &&
+     findmnt -no PROPAGATION -T /run | grep -Eq 'shared|slave'; then
+    propagation=rslave
+  fi
+  printf 'DISCKEEPER_PROPAGATION=%s\n' "$propagation" > "$settings"
+  printf 'DISCKEEPER_DRIVE_PICKER=1\nDISCKEEPER_USER=%s\n' "$(id -un)" >> "$settings"
   printf 'DISCKEEPER_HOST=%s\nDISCKEEPER_BIND=%s\nDISCKEEPER_DATA=%s\nDISCKEEPER_MUSIC=%s\nDISCKEEPER_UID=%s\nDISCKEEPER_GID=%s\n' \
-    "$host" "$host" "$data" "$music" "$(id -u)" "$(id -g)" > "$settings"
+    "$host" "$host" "$data" "$music" "$(id -u)" "$(id -g)" >> "$settings"
 fi
 if [[ ! -f "$services" ]]; then
   read -rsp 'Discogs token: ' token
