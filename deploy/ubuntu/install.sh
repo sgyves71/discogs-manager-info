@@ -36,5 +36,7 @@ fi
 "${compose[@]}" up -d --wait --no-build
 "${compose[@]}" exec -T web cat /data/caddy/pki/authorities/local/root.crt > "$HOME/disckeeper-root.crt"
 host=$(sed -n 's/^DISCKEEPER_HOST=//p' "$settings")
-curl --fail --silent --show-error --cacert "$HOME/disckeeper-root.crt" "https://$host:${DISCKEEPER_PORT:-443}/api/health"
-printf '\nOpen https://%s/ after trusting the local CA in %s/disckeeper-root.crt\n' "$host" "$HOME"
+port=$(sed -n 's/^DISCKEEPER_PORT=//p' "$settings")
+url="https://$host:${port:-443}"
+curl --retry 5 --retry-connrefused --fail --silent --show-error --cacert "$HOME/disckeeper-root.crt" "$url/api/health"
+printf '\nOpen %s/ after trusting the local CA in %s/disckeeper-root.crt\n' "$url" "$HOME"
