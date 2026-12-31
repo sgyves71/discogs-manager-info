@@ -1,13 +1,25 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, request as playwrightRequest } from '@playwright/test';
 
 const apiUrl = process.env.E2E_API_URL || 'http://localhost:3100';
 const isStage = process.env.E2E_STAGE === 'true';
-let entryId: number;
+let entryId: number | undefined;
 const discogsId = 991001;
 
 test.describe('Stage Catalog Mutations', () => {
   test.skip(!isStage, 'Catalog mutation coverage runs only against the disposable Stage database.');
   test.describe.configure({ mode: 'serial' });
+
+  test.afterAll(async () => {
+    if (!isStage || entryId === undefined) return;
+
+    const api = await playwrightRequest.newContext();
+    try {
+      const response = await api.delete(`${apiUrl}/api/cds/${entryId}`);
+      expect([204, 404]).toContain(response.status());
+    } finally {
+      await api.dispose();
+    }
+  });
 
   test('Creates a Catalog Entry With the Default Condition', async ({ request }) => {
     const response = await request.post(`${apiUrl}/api/cds`, {
@@ -84,6 +96,7 @@ test.describe('Stage Catalog Mutations', () => {
   test('Removes the Catalog Entry', async ({ request }) => {
     const deletion = await request.delete(`${apiUrl}/api/cds/${entryId}`);
     expect(deletion.status()).toBe(204);
+    entryId = undefined;
 
     const search = await request.get(`${apiUrl}/api/cds?q=Stage%20Test%20Album&page=1&pageSize=12`);
     await expect(search).toBeOK();

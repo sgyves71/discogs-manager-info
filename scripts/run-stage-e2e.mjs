@@ -14,6 +14,7 @@ const filters = {
   '--release-correction': ['--grep', '@release-correction'],
   '--ui-smoke': ['navigation.spec.ts'],
   '--api-smoke': ['catalog-api.spec.ts'],
+  '--pagination': ['stage-catalog-pagination.spec.ts'],
 };
 const args = filters[process.argv[2]] ?? ['--grep-invert', '@demo-'];
 const child = spawn('cmd.exe', ['/c', 'npm.cmd', 'run', 'test', '--workspace', 'e2e', '--', ...args], {
