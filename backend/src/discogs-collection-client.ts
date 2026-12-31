@@ -11,12 +11,13 @@ export function createDiscogsCollectionClient(token: string): DiscogsCollectionC
 
 export function createStageDiscogsCollectionClient(): DiscogsCollectionClient {
   const timeoutReleaseId = 900199;
+  const instanceId = (releaseId: number) => releaseId === timeoutReleaseId ? 2_222_158_551 : releaseId;
   const collection = new Set<number>();
   let timedOut = false;
 
   return {
     getUsername: async () => 'stage-discogs-user',
-    getReleases: async () => [...collection].map((releaseId) => ({ releaseId, instanceId: releaseId })),
+    getReleases: async () => [...collection].map((releaseId) => ({ releaseId, instanceId: instanceId(releaseId) })),
     addRelease: async (_username, releaseId) => {
       if (releaseId === timeoutReleaseId && !timedOut) {
         timedOut = true;
@@ -24,7 +25,7 @@ export function createStageDiscogsCollectionClient(): DiscogsCollectionClient {
       }
       if (collection.has(releaseId)) throw new Error('Synthetic release already exists in the collection.');
       collection.add(releaseId);
-      return releaseId;
+      return instanceId(releaseId);
     },
   };
 }

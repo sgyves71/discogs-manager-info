@@ -36,9 +36,16 @@ export function applyStageMigrations(stageDatabasePath) {
     for (const migrationName of migrations.slice(applied.length)) {
       const migrationPath = path.join(migrationsDirectory, migrationName, 'migration.sql');
       const sql = readFileSync(migrationPath, 'utf8');
+      // SQLite ignores foreign_keys changes inside a transaction. A table rebuild
+      // must preserve child rows when it drops the old parent table.
+      const rebuild = /PRAGMA foreign_keys\s*=\s*OFF/i.test(sql);
+      if (rebuild) database.exec('PRAGMA foreign_keys=OFF');
       database.exec('BEGIN');
       try {
         database.exec(sql);
+        if (rebuild && database.prepare('PRAGMA foreign_key_check').get()) {
+          throw new Error('Migration would leave orphaned records.');
+        }
         recordMigration.run(randomUUID(), createHash('sha256').update(sql).digest('hex'), migrationName);
         database.exec('COMMIT');
       } catch (error) {

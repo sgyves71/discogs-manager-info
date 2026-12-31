@@ -35,7 +35,7 @@ model CdEntry {
   discogsMarketStatsCheckedAt DateTime?
   notes            String?
   discogsCollectionSyncStatus     String   @default("NOT_SYNCED")
-  discogsCollectionInstanceId     Int?
+  discogsCollectionInstanceId     BigInt?
   discogsCollectionSyncedAt       DateTime?
   coverImageData                  Bytes?
   coverImageMimeType              String?

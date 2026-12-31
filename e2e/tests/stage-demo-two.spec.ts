@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 
+const expectedInstanceId = 2_222_158_551;
 const release = {
   title: 'Stage Sync Recovery Album',
   artist: 'Stage Sync Artist',
@@ -62,7 +63,7 @@ test('Demo 2 reports a Discogs add timeout and recovers on retry', { tag: '@demo
       expect(await readRelease()).toMatchObject({
         total: 1,
         items: [{ id, discogsId: release.discogsId, discogsCollectionSyncStatus: 'SYNCED',
-          discogsCollectionInstanceId: release.discogsId, discogsCollectionSyncedAt: expect.any(String) }],
+          discogsCollectionInstanceId: expectedInstanceId, discogsCollectionSyncedAt: expect.any(String) }],
       });
     });
 
@@ -75,7 +76,7 @@ test('Demo 2 reports a Discogs add timeout and recovers on retry', { tag: '@demo
       });
       expect(await readRelease()).toMatchObject({
         total: 1,
-        items: [{ id, discogsCollectionSyncStatus: 'ALREADY_IN_COLLECTION', discogsCollectionInstanceId: release.discogsId }],
+        items: [{ id, discogsCollectionSyncStatus: 'ALREADY_IN_COLLECTION', discogsCollectionInstanceId: expectedInstanceId }],
       });
     });
   } finally {
