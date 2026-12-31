@@ -1,3 +1,5 @@
+import { DatabaseSync } from 'node:sqlite';
+import { applyStageMigrations } from '../stage-migrations.mjs';
 import assert from 'node:assert/strict';
 import { linkSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
@@ -62,4 +64,31 @@ test('rejects a personal symlink pointing at the Stage database', (t) => {
     return;
   }
   assert.throws(() => stageDatabasePath(root), /unaliased files/);
+});
+
+test('reopening an empty Stage database preserves entries and applies only new migrations', (t) => {
+  const { directory, personal } = fixture(t);
+  const database = path.join(directory, 'manual-test.db');
+  const first = path.join(directory, 'migrations', '001');
+  mkdirSync(first, { recursive: true });
+  const sql = path.join(first, 'migration.sql');
+  writeFileSync(sql, 'CREATE TABLE catalog (title TEXT);');
+  applyStageMigrations(database);
+  const db = new DatabaseSync(database);
+  try {
+    assert.equal(db.prepare('SELECT count(*) AS total FROM catalog').get().total, 0);
+    db.exec("INSERT INTO catalog VALUES ('Quiet Hours')");
+    const second = path.join(directory, 'migrations', '002');
+    mkdirSync(second);
+    writeFileSync(path.join(second, 'migration.sql'), 'ALTER TABLE catalog ADD COLUMN notes TEXT;');
+    applyStageMigrations(database);
+    applyStageMigrations(database);
+    assert.equal(db.prepare('SELECT title, notes FROM catalog').get().title, 'Quiet Hours');
+    assert.equal(db.prepare('SELECT count(*) AS total FROM _prisma_migrations').get().total, 2);
+    writeFileSync(sql, 'DROP TABLE catalog;');
+    assert.throws(() => applyStageMigrations(database), /Migration history changed/);
+    assert.equal(readFileSync(personal, 'utf8'), 'synthetic personal database sentinel');
+  } finally {
+    db.close();
+  }
 });

@@ -1,4 +1,6 @@
 import { lstatSync, realpathSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 
 export const stageHost = '127.0.0.1';
@@ -11,15 +13,27 @@ function samePath(left, right) {
     : left === right;
 }
 
+export const manualApiPort = 3102;
+
+export function manualDatabaseUrl(root) {
+  const branch = execFileSync('git', ['symbolic-ref', '--short', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
+  const key = createHash('sha256').update(branch).digest('hex').slice(0, 16);
+  return 'file:./manual-' + key + '.db';
+}
+
 export function stageDatabasePath(root, url = stageDatabaseUrl) {
   if (url !== stageDatabaseUrl) {
     throw new Error('Stage requires DATABASE_URL=file:./stage.db.');
   }
+  return checkedDatabasePath(root, 'stage.db');
+}
+
+function checkedDatabasePath(root, filename) {
   const directory = path.resolve(root, 'backend', 'prisma');
   if (/[?#%]/u.test(directory) || !samePath(realpathSync.native(directory), directory)) {
     throw new Error('Stage requires a canonical Prisma directory.');
   }
-  const database = path.join(directory, 'stage.db');
+  const database = path.join(directory, filename);
   const suffixes = ['', '-journal', '-shm', '-wal'];
   const personalTargets = suffixes.flatMap((suffix) => {
     const candidate = path.join(directory, 'dev.db' + suffix);
@@ -45,9 +59,12 @@ export function stageDatabasePath(root, url = stageDatabaseUrl) {
 }
 
 export function stageBackendConfig(root, env) {
-  if (env.APP_ENV !== 'stage' || env.DATABASE_URL !== stageDatabaseUrl ||
-    env.PORT !== String(stageApiPort) || env.HOST !== stageHost) {
+  const manual = env.STAGE_DISCOGS_MODE === 'manual';
+  const url = manual ? manualDatabaseUrl(root) : stageDatabaseUrl;
+  const port = manual ? manualApiPort : stageApiPort;
+  if (env.APP_ENV !== 'stage' || env.DATABASE_URL !== url ||
+    env.PORT !== String(port) || env.HOST !== stageHost) {
     throw new Error('Invalid effective Stage configuration. Use the Stage launcher and check Stage overrides.');
   }
-  return { host: stageHost, port: stageApiPort, database: stageDatabasePath(root, env.DATABASE_URL) };
+  return { host: stageHost, port, database: checkedDatabasePath(root, url.slice('file:./'.length)) };
 }

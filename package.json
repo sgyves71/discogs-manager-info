@@ -3,6 +3,8 @@
   "private": true,
   "workspaces": ["frontend", "backend", "e2e"],
   "scripts": {
+    "stage:manual": "node --import tsx scripts/manual-stage.mjs",
+    "stage:manual:reset": "node scripts/manual-stage.mjs --reset",
     "dev": "concurrently -n frontend,backend -c blue,green \"node scripts/start-stage-frontend.mjs\" \"npm run dev --workspace backend\"",
     "build": "npm run build --workspace frontend && npm run build --workspace backend",
     "verify:release": "npm run build && npm run test:e2e:stage",
