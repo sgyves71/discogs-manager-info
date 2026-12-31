@@ -16,6 +16,8 @@ Use a concise branch name such as `catalog-grid`, `improve-search`, or `fix-loca
 
 ## 2. Develop Locally
 
+For interactive testing with real Discogs lookups, use [Manual Stage](manual-stage.md). It keeps a separate catalog per branch. Use the seeded Stage below for automated regression.
+
 Run the normal development servers while working:
 
 ```powershell

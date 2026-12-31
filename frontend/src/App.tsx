@@ -2,15 +2,15 @@ import { useEffect, useState } from 'react';
 import { DiscogsManagerApplication } from './DiscogsManagerApplication';
 
 export default function App() {
-  const [discogsMode, setDiscogsMode] = useState<'mock' | 'live-read' | 'demo'>();
+  const [discogsMode, setDiscogsMode] = useState<'mock' | 'live-read' | 'demo' | 'manual'>();
   useEffect(() => {
     const controller = new AbortController();
     void (async () => {
       const response = await fetch('/api/stage/identity', { signal: controller.signal, cache: 'no-store' });
       if (!response.ok) return;
       const identity = await response.json();
-      if (identity.environment === 'stage' && (identity.discogsMode === 'mock' || identity.discogsMode === 'live-read')) {
-        setDiscogsMode(identity.fixture === 'demo-catalog-v1' ? 'demo' : identity.discogsMode);
+      if (identity.environment === 'stage' && (identity.discogsMode === 'manual' || identity.discogsMode === 'mock' || identity.discogsMode === 'live-read')) {
+        setDiscogsMode(identity.discogsMode === 'mock' && identity.fixture === 'demo-catalog-v1' ? 'demo' : identity.discogsMode);
       }
     })().catch(() => {});
     return () => controller.abort();
@@ -20,7 +20,9 @@ export default function App() {
     <>
       {discogsMode && (
         <p className="stage-mode">
-          {discogsMode === 'demo' ? 'Demo - Fictional collection and simulated Discogs' : discogsMode === 'live-read' ? 'Stage - Live Discogs search and release metadata' : 'Stage - Mocked Discogs'}
+          {discogsMode === 'manual' ? 'Manual Stage - Live Discogs lookups - Separate catalog' :
+            discogsMode === 'demo' ? 'Demo - Fictional collection and simulated Discogs' :
+            discogsMode === 'live-read' ? 'Stage - Live Discogs search and release metadata' : 'Stage - Mocked Discogs'}
         </p>
       )}
       <DiscogsManagerApplication />

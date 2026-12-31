@@ -92,7 +92,7 @@ test.describe('Stage Catalog User Interface', () => {
         totalEntries: 100,
         suggestedPrice: { count: 72, total: 1834.5 },
         estimatedValue: { count: 100, total: 2100 },
-        styles: [{ style: 'Heavy Metal', count: 78, percentage: 78 }, { style: 'Hard Rock', count: 22, percentage: 22 }],
+        styles: [{ style: 'Heavy Metal', count: 78, percentage: 78 }, { style: 'Hard Rock', count: 22, percentage: 22 }, { style: 'Thrash', count: 1, percentage: 1 }],
         decades: [{ decade: '1980s', count: 50, percentage: 50 }, { decade: '1990s', count: 50, percentage: 50 }],
       }),
     }));
@@ -106,7 +106,10 @@ test.describe('Stage Catalog User Interface', () => {
     await page.locator('summary', { hasText: 'Style Distribution' }).click();
     await expect(page.getByText('Heavy Metal', { exact: true })).toBeVisible();
     await expect(page.getByText('78.0% · 78 CDs', { exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'View Heavy Metal catalog entries' }).click();
+    const styleRow = page.getByRole('button', { name: 'View Heavy Metal catalog entries' });
+    await expect(styleRow).toHaveCSS('box-shadow', 'none');
+    await expect(page.getByRole('button', { name: 'View Thrash catalog entries' })).toContainText(/1 CD$/);
+    await styleRow.click();
     await expect(page.getByRole('combobox', { name: 'Filter Catalog by Style' })).toHaveValue('Heavy Metal');
     await page.getByRole('button', { name: 'Catalog Statistics', exact: true }).click();
     await page.locator('summary', { hasText: 'Decade Distribution' }).click();

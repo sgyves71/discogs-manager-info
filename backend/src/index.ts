@@ -31,12 +31,14 @@ const launchedDiscogsMode = process.env.STAGE_DISCOGS_MODE ?? 'mock';
 const productionStartup = process.env.NODE_ENV === 'production';
 dotenv.config({ path: path.resolve(process.cwd(), '.env') });
 dotenv.config({ path: path.resolve(process.cwd(), 'backend/.env') });
+const manual = launchedDiscogsMode === 'manual';
 const isStageEnvironment = process.env.APP_ENV === 'stage';
 const stageConfig = isStageEnvironment ? (() => {
   dotenv.config({ path: path.resolve(process.cwd(), 'backend/.env.stage'), override: true });
   const root = fileURLToPath(new URL('../../', import.meta.url));
+  if (manual && process.env.STAGE_DISCOGS_MODE !== 'manual') throw new Error('Invalid manual mode override.');
   const config = stageBackendConfig(root, process.env);
-  if (launchedDiscogsMode !== 'mock' && launchedDiscogsMode !== 'live-read') {
+  if (launchedDiscogsMode !== 'mock' && launchedDiscogsMode !== 'live-read' && !manual) {
     throw new Error('Invalid Stage Discogs mode. Use a Stage launcher.');
   }
   if (process.env.STAGE_DISCOGS_MODE !== undefined && process.env.STAGE_DISCOGS_MODE !== launchedDiscogsMode) {
@@ -47,6 +49,9 @@ const stageConfig = isStageEnvironment ? (() => {
   process.env.EBAY_CLIENT_ID = '';
   process.env.EBAY_CLIENT_SECRET = '';
   process.env.YOUTUBE_API_KEY = '';
+  if (manual && !process.env.STAGE_DISCOGS_READ_TOKEN?.trim()) {
+    throw new Error('Manual Stage requires STAGE_DISCOGS_READ_TOKEN.');
+  }
   const discogsReader = launchedDiscogsMode === 'live-read'
     ? createStageDiscogsReader(process.env.STAGE_DISCOGS_READ_TOKEN)
     : undefined;
@@ -71,7 +76,9 @@ const localAlbumArtService = new LocalAlbumArtService();
 const playbackQueueService = new PlaybackQueueService(prisma);
 const port = stageConfig?.port ?? (process.env.PORT ? Number(process.env.PORT) : 3100);
 const host = stageConfig?.host ?? (process.env.HOST?.trim() || undefined);
-const discogsToken = process.env.DISCOGS_TOKEN?.trim();
+const discogsToken = stageConfig && manual
+  ? process.env.STAGE_DISCOGS_READ_TOKEN?.trim()
+  : process.env.DISCOGS_TOKEN?.trim();
 const ebayClientId = process.env.EBAY_CLIENT_ID?.trim();
 const ebayClientSecret = process.env.EBAY_CLIENT_SECRET?.trim();
 const ebayMarketplaceId = process.env.EBAY_MARKETPLACE_ID?.trim() || 'EBAY_US';
@@ -88,7 +95,7 @@ const catalogStatistics = new CatalogStatisticsService({
 });
 const collectionClient = stageConfig?.discogsMode === 'mock'
   ? createStageDiscogsCollectionClient()
-  : discogsToken ? createDiscogsCollectionClient(discogsToken) : undefined;
+  : !stageConfig && discogsToken ? createDiscogsCollectionClient(discogsToken) : undefined;
 const discogsCollectionSync = new DiscogsCollectionSyncService(prisma, collectionClient);
 const discogsCoverLookup = new DiscogsCoverLookupService((releaseId) => getDiscogsReleaseCover(releaseId, discogsToken!));
 
@@ -108,7 +115,11 @@ if (stageConfig) {
   app.get('/api/stage/identity', async (_req, res) => {
     try {
       if (demo) {
-        res.json({ environment: 'stage', fixture: 'demo-catalog-v1', instance, discogsMode: 'mock' });
+        res.set('Cache-Control', 'no-store').json({ environment: 'stage', fixture: 'demo-catalog-v1', instance, discogsMode: 'mock' });
+        return;
+      }
+      if (manual) {
+        res.set('Cache-Control', 'no-store').json({ environment: 'stage', fixture: null, instance, discogsMode: 'manual' });
         return;
       }
       const fixtures = await prisma.cdEntry.count({
@@ -126,7 +137,7 @@ app.use(createMusicLibraryRouter(prisma, discogsToken));
 app.use(createDiscogsSyncRouter(discogsCollectionSync));
 app.use(createCatalogRouter(prisma, catalogEnrichment, localAlbumArtService, discogsToken));
 app.use(createReleaseIntegrationsRouter({
-  prisma, catalogEnrichment, discogsCoverLookup, isStageEnvironment, discogsToken,
+  prisma, catalogEnrichment, discogsCoverLookup, isStageEnvironment, manual, discogsToken,
   stageDiscogsReader: stageConfig?.discogsReader,
   ebayClientId, ebayClientSecret, ebayMarketplaceId,
 }));
