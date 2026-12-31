@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react';
+import { DiscogsConnection } from './components/shared/DiscogsConnection';
+import { useEffect, useRef, useState } from 'react';
 import { ArtistSummaryDialog } from './features/catalog/components/ArtistSummaryDialog';
 import { CatalogDetailDialog } from './features/catalog/components/CatalogDetailDialog';
 import { CatalogPage } from './features/catalog/components/CatalogPage';
@@ -22,6 +23,26 @@ import type { DiscogsResult } from './types';
 
 export function DiscogsManagerApplication() {
   const [activePage, setActivePage] = useState<'search' | 'catalog' | 'library' | 'statistics'>('search');
+  const [connection, setConnection] = useState<{ configured: boolean; editable: boolean }>();
+  const [showConnection, setShowConnection] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    void fetch('/api/discogs/status', { signal: controller.signal }).then(async response => {
+      if (!response.ok) return;
+      const state = await response.json();
+      if (!controller.signal.aborted) {
+        setConnection(state);
+        setShowConnection(!state.configured && state.editable);
+      }
+    }).catch(() => undefined);
+    return () => controller.abort();
+  }, []);
+
+  function requireDiscogs(action: () => void) {
+    if (connection?.configured === false) setShowConnection(true);
+    else action();
+  }
+
   const libraryController = useMusicLibraryController(activePage);
   const catalog = useCatalogController(activePage, libraryController.scanning, libraryController.library?.lastScannedAt);
   const {
@@ -33,7 +54,12 @@ export function DiscogsManagerApplication() {
     statistics: catalogStatistics, statisticsStatus: catalogStatisticsStatus,
     loadInFlightRef: collectionLoadInFlightRef, hasMoreItems: hasMoreCollectionItems,
   } = catalog;
-  const search = useDiscogsSearchController();
+  const search = useDiscogsSearchController(() => {
+    if (connection?.editable) {
+      setConnection({ configured: false, editable: true });
+      setShowConnection(true);
+    }
+  });
   const {
     setBarcode: setSearchBarcode,
     setHasSearched, setCurrentPage, status,
@@ -77,7 +103,7 @@ export function DiscogsManagerApplication() {
     selectedReleasePanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
-  const handleSearch = searchDiscogs;
+  const handleSearch = () => requireDiscogs(() => void searchDiscogs());
 
   function clearSearch() {
     clearSearchState();
@@ -112,7 +138,16 @@ export function DiscogsManagerApplication() {
         <button type="button" className={activePage === 'library' ? 'active' : ''} onClick={() => setActivePage('library')}>Music Library</button>
         </div>
       </aside>
+      {showConnection && <DiscogsConnection connected={Boolean(connection?.configured)}
+        onBrowse={() => { setShowConnection(false); if (!connection?.configured) setActivePage('catalog'); }}
+        onConnected={() => { setConnection({ configured: true, editable: true }); setShowConnection(false); }} />}
       <main className={`app-shell${activePage === 'catalog' ? ' catalog-shell' : ''}`}>
+      {connection?.editable && <div className="discogs-connection">
+        {!connection.configured && <span>Discogs disconnected</span>}
+        <button className="secondary-button" onClick={() => setShowConnection(true)}>
+          {connection.configured ? 'Discogs settings' : 'Connect Discogs'}
+        </button>
+      </div>}
       {activePage === 'statistics' && <CatalogStatisticsPage
         statistics={catalogStatistics}
         status={catalogStatisticsStatus}
@@ -150,7 +185,7 @@ export function DiscogsManagerApplication() {
         }}
         scanner={{
           open: scannerOpen, captured: scannerCaptured, status: scannerStatus, videoRef: scannerVideoRef,
-          openScanner: () => { setScannerStatus('Opening camera...'); setScannerOpen(true); },
+          openScanner: () => requireDiscogs(() => { setScannerStatus('Opening camera...'); setScannerOpen(true); }),
           closeScanner: () => setScannerOpen(false),
         }}
         editor={{
@@ -206,13 +241,15 @@ export function DiscogsManagerApplication() {
           mediaConditions={MEDIA_CONDITIONS}
           saving={Boolean(catalogSaveAction)}
           actions={{
+            requireDiscogs,
             close: () => setViewedEntry(null),
             searchEbay: (entry) => void openEbaySearch(entry),
-            loadImages: () => void loadDetailImages(),
-            openTracklist: () => void openTracklist(),
+            loadImages: () => requireDiscogs(() => void loadDetailImages()),
+            openTracklist: () => requireDiscogs(() => void openTracklist()),
             playAlbum: () => void playAlbum(),
             beginDetailsEdit: beginCatalogDetailsEdit,
             correctMatch: (entry, option) => {
+              if (connection?.configured === false) { setShowConnection(true); return; }
               beginMatchCorrection(entry);
               if (option) {
                 context.switchPressing(option);

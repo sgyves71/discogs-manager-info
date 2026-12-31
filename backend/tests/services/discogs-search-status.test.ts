@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import { test } from 'node:test';
+import express from 'express';
+import axios from 'axios';
+import { createReleaseIntegrationsRouter } from '../../src/routes/release-integrations-router.js';
+
+test('live searches distinguish missing and rejected tokens, outages and empty results', async t => {
+  const app = express();
+  const options = { isStageEnvironment: false, ebayMarketplaceId: 'EBAY_US' };
+  const dependencies = {} as Parameters<typeof createReleaseIntegrationsRouter>[0];
+  app.use('/missing', createReleaseIntegrationsRouter({ ...dependencies, ...options }));
+  app.use('/live', createReleaseIntegrationsRouter({ ...dependencies, ...options, discogsToken: 'fixture-token' }));
+  const server = app.listen(0, '127.0.0.1');
+  t.after(() => { server.close(); });
+  await once(server, 'listening');
+  const address = server.address();
+  assert.ok(address && typeof address !== 'string');
+  const search = (mode: string) => fetch('http://127.0.0.1:' + address.port + '/' + mode + '/api/discogs/search?q=Album&format=CD');
+  const missing = await search('missing');
+  assert.equal(missing.status, 503);
+  assert.equal((await missing.json()).code, 'DISCOGS_MISSING');
+  const mock = t.mock.method(axios, 'get', async () => { throw { isAxiosError: true, response: { status: 401 } }; });
+  const rejected = await search('live');
+  assert.equal(rejected.status, 401);
+  assert.equal((await rejected.json()).code, 'DISCOGS_REJECTED');
+  mock.mock.mockImplementation(async () => { throw new Error('Offline'); });
+  const unavailable = await search('live');
+  assert.equal(unavailable.status, 502);
+  assert.equal((await unavailable.json()).code, 'DISCOGS_UNAVAILABLE');
+  mock.mock.mockImplementation(async <T, R>() => ({ data: { results: [] } } as R));
+  const empty = await search('live');
+  assert.equal(empty.status, 200);
+  assert.deepEqual(await empty.json(), []);
+});

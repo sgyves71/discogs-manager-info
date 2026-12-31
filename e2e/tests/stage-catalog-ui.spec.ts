@@ -6,38 +6,40 @@ const isStage = process.env.E2E_STAGE === 'true';
 test.describe('Stage Catalog User Interface', () => {
   test.skip(!isStage, 'Catalog UI fixture coverage runs only against the disposable Stage database.');
 
-  for (const mode of ['recent', 'stale', 'failed'] as const) {
-    test('Catalog context handles a ' + mode + ' snapshot', async ({ page }) => {
-      let requests = 0;
-      const checkedAt = new Date(Date.now() - (mode === 'recent' ? 1 : 25) * 3600000).toISOString();
-      await page.route(/\/api\/cds\?.*/, route => route.fulfill({ json: {
-        items: [{ id: 73, discogsId: 900101, artist: 'Test Artist', title: 'Context Album',
-          discogsNotes: 'Saved release notes', discogsNotesSource: 'release', discogsContextUpdatedAt: checkedAt }],
-        total: 1, page: 1, pageSize: 24,
-      } }));
-      await page.route('**/api/musicbrainz/context?**', route => route.fulfill({ json: {} }));
-      await page.route('**/api/discogs/releases/900101/context?**', route => {
-        requests++;
-        return mode === 'failed' ? route.fulfill({ status: 502, json: { error: 'Unavailable' } })
-          : route.fulfill({ json: { description: 'Updated release notes', descriptionSource: 'release',
-            checkedAt: new Date().toISOString() } });
-      });
-      await page.goto('/');
-      await page.getByRole('button', { name: 'Catalog', exact: true }).click();
-      const album = page.getByText('Context Album', { exact: true });
-      const detail = page.getByRole('dialog', { name: /Details for Test Artist/ });
-      await album.click();
-      await expect(detail).toContainText(mode === 'stale' ? 'Updated release notes' : 'Saved release notes');
-      await expect(detail).not.toContainText('Refreshing Discogs details');
-      if (mode === 'stale') {
-        await detail.getByRole('button', { name: 'Close catalog details' }).click();
-        await expect(detail).toBeHidden();
-        await album.click();
-        await expect(detail).toContainText('Updated release notes');
-      }
-      expect(requests).toBe(mode === 'recent' ? 0 : 1);
+  test('Opening a saved album uses local notes and artwork without refreshing external data', async ({ page }) => {
+    const lookups: string[] = [];
+    await page.route('**/api/cds/73/pricing', route => route.fulfill({ json: null }));
+    await page.route('**/api/cds?**', route => route.fulfill({ json: {
+      items: [{ id: 73, discogsId: 900101, artist: 'Test Artist', title: 'Context Album',
+        discogsNotes: 'Saved release notes', discogsNotesSource: 'release',
+        discogsContextUpdatedAt: '2020-01-01T00:00:00Z',
+        musicBrainzContext: JSON.stringify({ artist: { annotation: 'Saved artist profile', genres: [] }, releaseGroup: null }) }],
+      total: 1, page: 1, pageSize: 24,
+    } }));
+    await page.route(/\/api\/(discogs\/releases|musicbrainz)\//, route => {
+      lookups.push(route.request().url());
+      return route.abort();
     });
-  }
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Catalog', exact: true }).click();
+    await page.getByText('Context Album', { exact: true }).click();
+    const detail = page.getByRole('dialog', { name: /Details for Test Artist/ });
+    await expect(detail).toContainText('Saved release notes');
+    await expect(detail).toContainText('Saved artist profile');
+    await expect(detail).toContainText('No pricing data set.');
+    expect(lookups).toEqual([]);
+  });
+
+  test('A disconnected collector can browse and is prompted before a scan', async ({ page }) => {
+    await page.route('**/api/discogs/status', route => route.fulfill({ json: { configured: false, editable: true } }));
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Browse saved catalog' }).click();
+    await expect(page.getByText('Discogs disconnected')).toBeVisible();
+    await expect(page.getByText('Stage Album', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Search & Scan' }).click();
+    await page.getByRole('button', { name: 'Scan Barcode' }).click();
+    await expect(page.getByRole('dialog', { name: 'Discogs connection' })).toBeVisible();
+  });
 
   test('Filters the Catalog by Artist Name', async ({ page }) => {
     await page.goto('/');

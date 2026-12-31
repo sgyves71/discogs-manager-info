@@ -79,6 +79,7 @@ export type NormalizedDiscogsResult = {
 
 type DiscogsReleaseDetails = {
   images?: Array<{
+    type?: string;
     uri150?: string | null;
     uri?: string | null;
   }>;
@@ -236,7 +237,7 @@ export async function searchDiscogsReleases(
       return results.map((result: DiscogsSearchResult) => normalizeDiscogsResult(result));
     } catch (error) {
       if (requireAllFormats) throw error;
-      console.error(`Discogs ${format} search failed:`, error);
+      console.error(`Discogs ${format} search failed.`);
       return [];
     }
   };
@@ -262,8 +263,9 @@ export async function getDiscogsReleaseCover(
     },
   ));
 
-  const image = response.data?.images?.[0];
-  return image?.uri150?.trim() || image?.uri?.trim() || null;
+  const images = response.data?.images ?? [];
+  const image = images.find(item => item.type === 'primary') ?? images[0];
+  return image?.uri?.trim() || image?.uri150?.trim() || null;
 }
 
 export async function getDiscogsReleaseCatalogInfo(
