@@ -1,0 +1,14 @@
+{
+  default_sni {$DISCKEEPER_HOST}
+}
+
+https://{$DISCKEEPER_HOST} {
+  tls internal
+  handle /api/* {
+    reverse_proxy api:3100
+  }
+  handle {
+    root * /srv
+    file_server
+  }
+}

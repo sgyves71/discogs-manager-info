@@ -56,6 +56,10 @@ export function createMusicLibraryRouter(prisma: PrismaClient, discogsToken?: st
 
   router.put('/api/music-library', async (req, res, next) => {
     const requestedPath = String(req.body?.rootPath || '').trim();
+    const mountedRoot = process.env.MUSIC_LIBRARY_ROOT;
+    if (mountedRoot && path.resolve(requestedPath) !== mountedRoot) {
+      return res.status(400).json({ error: 'Use the mounted music folder ' + mountedRoot + '.' });
+    }
     if (!requestedPath || !path.isAbsolute(requestedPath)) {
       res.status(400).json({ error: 'Choose an absolute folder path for your music library.' });
       return;

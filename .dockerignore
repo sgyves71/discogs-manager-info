@@ -60,3 +60,8 @@
 **/live-test-results/
 e2e/fixtures/music/**
 !e2e/fixtures/music/**/.gitkeep
+!frontend/public/disckeeper-wordmark.png
+!deploy/
+!deploy/ubuntu/
+!deploy/ubuntu/Caddyfile
+!deploy/ubuntu/prepare.mjs
