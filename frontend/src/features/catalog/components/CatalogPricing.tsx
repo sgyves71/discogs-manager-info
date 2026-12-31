@@ -9,7 +9,7 @@ import { PriceList, PriceOptions } from './PriceOptions';
 
 const grades = ['mint', 'nearMint', 'veryGoodPlus', 'veryGood', 'goodPlus', 'good', 'fair', 'poor'] as const;
 type Snapshot = Record<typeof grades[number], number | null> & { currency: string | null; sourceDiscogsId: number | null };
-type Props = { entry: CdEntry; onSwitch: (option: Alternative) => void };
+type Props = { entry: CdEntry; requireDiscogs: (action: () => void) => void; onSwitch: (option: Alternative) => void };
 
 function storedPrices(snapshot: Snapshot | null): DiscogsSuggestions {
   if (!snapshot) return [];
@@ -21,11 +21,14 @@ function storedPrices(snapshot: Snapshot | null): DiscogsSuggestions {
 
 async function read<T>(request: Promise<Response>): Promise<T> {
   const response = await request;
-  if (!response.ok) throw new Error('Pricing unavailable');
+  if (!response.ok) {
+    const data = await response.json().catch(() => null);
+    throw new Error(data?.error || 'Pricing unavailable');
+  }
   return response.json();
 }
 
-export function CatalogPricing({ entry, onSwitch }: Props) {
+export function CatalogPricing({ entry, onSwitch, requireDiscogs }: Props) {
   const [saved, setSaved] = useState<Snapshot | null>(null);
   const [options, setOptions] = useState<Alternative[]>([]);
   const [status, setStatus] = useState('Loading saved pricing...');
@@ -63,6 +66,7 @@ export function CatalogPricing({ entry, onSwitch }: Props) {
   async function check() {
     if (!id) return;
     setBusy(true);
+    setOptions([]);
     setStatus('Checking this release for prices...');
     try {
       const direct = await read<{ suggestions: DiscogsSuggestions }>(catalogContextApi.suggestions(id));
@@ -73,8 +77,8 @@ export function CatalogPricing({ entry, onSwitch }: Props) {
       setStatus(result.alternatives.length
         ? 'No direct prices. Choose a pricing source or review a different pressing.'
         : 'No similar pressings with prices found.');
-    } catch {
-      setStatus('Could not check prices. Try again.');
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not check prices. Try again.');
     } finally {
       setBusy(false);
     }
@@ -86,12 +90,12 @@ export function CatalogPricing({ entry, onSwitch }: Props) {
     {prices.length ? <>
       {saved?.sourceDiscogsId && <p>Prices from similar release #{saved.sourceDiscogsId}</p>}
       <PriceList suggestions={prices} />
-      {prices.length < grades.length && id && !busy && !options.length && (
-        <button type="button" onClick={check}>Check for missing prices</button>
+      {id && !busy && !options.length && (
+        <button type="button" onClick={() => requireDiscogs(() => void check())}>Refresh prices</button>
       )}
     </> : !loadFailed && !busy && <>
       <p>No pricing data set.</p>
-      {id && !options.length && <button type="button" onClick={check}>Check prices for this release</button>}
+      {id && !options.length && <button type="button" onClick={() => requireDiscogs(() => void check())}>Check prices for this release</button>}
     </>}
     {!busy && <PriceOptions options={options} onUse={save} onSwitch={onSwitch} />}
   </section>;

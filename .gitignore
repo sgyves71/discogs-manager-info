@@ -26,3 +26,5 @@ backend/prisma/stage.db-journal
 e2e/live-test-results/
 
 backend/prisma/manual-*.db
+backend/prisma/.discogs-token*
+backend/prisma/.discogs-setup-code

@@ -5,7 +5,7 @@ import type { DiscogsSuggestions, DiscogsReleaseContext } from '../../catalog/co
 
 const RESULTS_PER_PAGE = 20;
 
-export function useDiscogsSearchController() {
+export function useDiscogsSearchController(onDisconnected?: () => void) {
   const [artist, setArtist] = useState('');
   const [albumTitle, setAlbumTitle] = useState('');
   const [catalogNumber, setCatalogNumber] = useState('');
@@ -30,9 +30,10 @@ export function useDiscogsSearchController() {
     ].filter(Boolean).join(' | ');
     if (!description) return 'Enter an artist and album title to look up Discogs releases.';
     if (!hasSearched) return `Search Discogs for “${description}”.`;
+    if (results.length === 0 && status !== 'No matches found.') return status;
     if (results.length === 0) return `No Discogs matches found for “${description}”.`;
     return `Showing ${results.length} Discogs ${results.length === 1 ? 'match' : 'matches'} for “${description}”.`;
-  }, [albumTitle, artist, barcode, catalogNumber, hasSearched, results.length]);
+  }, [albumTitle, artist, barcode, catalogNumber, hasSearched, results.length, status]);
 
   const availableCountries = useMemo(() => Array.from(new Set(
     results.map((result) => result.country?.trim()).filter((country): country is string => Boolean(country)),
@@ -73,7 +74,10 @@ export function useDiscogsSearchController() {
       Object.entries(values).forEach(([key, value]) => { if (value) params.set(key, value); });
       const response = await releaseSearchApi.search(params);
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'Search failed. Please try again.');
+      if (!response.ok) {
+        if (data.code === 'DISCOGS_REJECTED' || data.code === 'DISCOGS_MISSING') onDisconnected?.();
+        throw new Error(data.error || 'Search failed. Please try again.');
+      }
       const normalized = (Array.isArray(data) ? data : []).sort((left: DiscogsResult, right: DiscogsResult) => left.year == null ? (right.year == null ? 0 : 1) : right.year == null ? -1 : left.year - right.year);
       setResults(normalized); setCoverImages({}); requestedCoverIds.current.clear(); detailsCache.current.clear(); setSelectedRelease(null); setCatalogInfoStatus('');
       setStatus(normalized.length ? 'Choose the version you own.' : 'No matches found.');

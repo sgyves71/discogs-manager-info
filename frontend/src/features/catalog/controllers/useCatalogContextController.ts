@@ -1,6 +1,6 @@
 import { useSearchPricing } from '../../search/controllers/useSearchPricing';
 import { catalogContextApi } from '../api/catalog-context-api';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { CatalogDetailController, DiscogsSuggestions, DiscogsReleaseContext, MusicBrainzCatalogContext } from './useCatalogDetailController';
 import type { DiscogsSearchController } from '../../search/controllers/useDiscogsSearchController';
 import type { DiscogsResult, SavedYouTubeTrackMatch } from '../../../types';
@@ -57,8 +57,6 @@ export function useCatalogContextController(
     setSelectedPersonalArtistFolderPath, setSelectedPersonalAlbumFolderPath, setPersonalAlbumValidation,
     setPersonalAlbumMappingStatus, setAlbumPlaybackNotFound,
   } = detail;
-  // The catalog list may still hold an older snapshot after a background refresh.
-  const recentContexts = useRef(new Map<number, { context: DiscogsReleaseContext; checkedAt: number }>());
   const [releaseContext, setReleaseContext] = useState<DiscogsReleaseContext | null>(null);
   const [releaseContextStatus, setReleaseContextStatus] = useState('');
 
@@ -137,7 +135,6 @@ export function useCatalogContextController(
       return;
     }
 
-    let cancelled = false;
     setDetailCoverImage(null);
     setDetailContext(null);
     setDetailMusicBrainzContext(null);
@@ -168,16 +165,7 @@ export function useCatalogContextController(
     setPersonalMusicStatus('');
     setAlbumPlaybackNotFound(false);
 
-    const lookups: Promise<void>[] = [];
-    const savedAt = Date.parse(viewedEntry.discogsContextUpdatedAt ?? '');
-    const recent = viewedEntry.discogsId ? recentContexts.current.get(viewedEntry.discogsId) : undefined;
-    const useRecent = recent && !(savedAt >= recent.checkedAt);
-    const checkedAt = useRecent ? recent.checkedAt : savedAt;
-    const age = Date.now() - checkedAt;
-    const fresh = age >= 0 && age < 24 * 60 * 60 * 1000;
-    if (useRecent) {
-      setDetailContext(recent.context);
-    } else if (viewedEntry.artistSummary || viewedEntry.discogsNotes) {
+    if (viewedEntry.artistSummary || viewedEntry.discogsNotes) {
       setDetailContext({
         artistProfile: viewedEntry.artistSummary ?? null,
         description: viewedEntry.discogsNotes ?? null,
@@ -189,41 +177,16 @@ export function useCatalogContextController(
     if (viewedEntry.hasCover) {
       setDetailCoverImage(catalogCoverUrl(viewedEntry));
     }
-    if (viewedEntry.discogsId) {
-      const releaseId = viewedEntry.discogsId;
-      if (!fresh) {
-        setDetailStatus('Refreshing Discogs details...');
-        lookups.push(
-          catalogContextApi.discogs(releaseId, viewedEntry.id)
-            .then(async response => {
-              if (!response.ok) throw new Error('Discogs context unavailable');
-              const data = await response.json() as DiscogsReleaseContext & { checkedAt: string };
-              const timestamp = Date.parse(data.checkedAt);
-              if (Number.isFinite(timestamp)) recentContexts.current.set(releaseId, { context: data, checkedAt: timestamp });
-              if (!cancelled) setDetailContext(data);
-            })
-            .catch(() => undefined)
-            .finally(() => { if (!cancelled) setDetailStatus(''); }),
-        );
-      }
-      if (!viewedEntry.hasCover) {
-        lookups.push(
-          catalogContextApi.cover(viewedEntry.discogsId)
-            .then((response) => response.json() as Promise<{ coverImage?: string | null }>)
-            .then((data) => { if (!cancelled) setDetailCoverImage(data.coverImage ?? null); })
-            .catch(() => undefined),
-        );
+    if (viewedEntry.musicBrainzContext) {
+      try {
+        const saved = JSON.parse(viewedEntry.musicBrainzContext) as MusicBrainzCatalogContext;
+        if (saved.artist && !Array.isArray(saved.artist.genres) ||
+            saved.releaseGroup && !Array.isArray(saved.releaseGroup.genres)) throw new Error('Invalid snapshot');
+        setDetailMusicBrainzContext(saved);
+      } catch {
+        setDetailStatus('Saved MusicBrainz information is unreadable.');
       }
     }
-    lookups.push(
-      catalogContextApi.musicBrainz(viewedEntry.artist, viewedEntry.title)
-        .then((response) => response.ok ? response.json() as Promise<MusicBrainzCatalogContext> : null)
-        .then((data) => { if (!cancelled && data) setDetailMusicBrainzContext(data); })
-        .catch(() => undefined),
-    );
-
-    void Promise.allSettled(lookups);
-    return () => { cancelled = true; };
   }, [viewedEntry]);
 
   useEffect(() => {

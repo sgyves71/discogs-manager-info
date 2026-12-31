@@ -46,7 +46,8 @@ test.describe('Stage Discogs Mock', () => {
       data: { artist: 'Stage Mock Artist', title: 'Mocked CD Album', discogsId: 900101 },
     });
     expect(created.status()).toBe(201);
-    const { id } = await created.json();
+    const { id, musicBrainzContext } = await created.json();
+    expect(JSON.parse(musicBrainzContext).artist.name).toBe('Stage Mock Artist');
     try {
       const url = apiUrl + '/api/discogs/releases/900101/context?cdEntryId=' + id;
       const first = await (await request.get(url)).json();
