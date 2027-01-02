@@ -46,6 +46,14 @@ flowchart LR
         PDB --> Snapshot[("Verified backup")]
     end
 
+    subgraph Ubuntu["Ubuntu · Docker Compose"]
+        UBrowser["Phone or desktop browser"] -->|HTTPS| Caddy["Caddy ? React app"]
+        Caddy -->|API ? port 3100| UAPI["Express ? API container"]
+        UAPI --> UDB[("Persistent SQLite ? dev.db")]
+        UAPI --> UMusic["Optional read-only music folder"]
+        UAPI --> UExternal["Discogs ? MusicBrainz ? YouTube"]
+    end
+
     subgraph Stage["Mock Stage · Disposable test data"]
         Tester["Reviewer or Playwright"] -->|Loopback 5174| Vite["Vite · React app"]
         Vite -->|API · loopback 3101| SAPI["Express · Stage mode"]
@@ -60,18 +68,23 @@ flowchart LR
     classDef data fill:#523590,stroke:#A588E0,color:#FFFFFF,stroke-width:1.5px
     classDef decision fill:#854500,stroke:#F3A344,color:#FFFFFF,stroke-width:1.5px
     style Production fill:#182635,stroke:#6385AC,color:#FFFFFF
+    style Ubuntu fill:#182635,stroke:#6385AC,color:#FFFFFF
     style Stage fill:#182635,stroke:#6385AC,color:#FFFFFF
-    class PBrowser,Tester client
-    class IIS,PAPI,Vite,SAPI service
-    class PDB,SDB,Snapshot,Media,Library data
-    class External,Fixtures decision
+    class PBrowser,UBrowser,Tester client
+    class IIS,PAPI,Caddy,UAPI,Vite,SAPI service
+    class PDB,UDB,UMusic,SDB,Snapshot,Media,Library data
+    class External,UExternal,Fixtures decision
 ```
 
-Both environments use Prisma to access SQLite. The browser opens YouTube watch links directly. Playwright intercepts those requests in the playback tests.
+All three environments use Prisma to access SQLite. The browser opens YouTube watch links directly. Playwright intercepts those requests in the playback tests.
 
 In production, IIS serves the built React app and proxies API traffic to Express. The backend requires explicit production mode and uses the personal SQLite database. The [IIS runbook](local-iis-deployment.md) covers deployment and verified local backups.
 
-Mock Stage uses Discogs and MusicBrainz fixtures and a simulated Discogs collection. Both Stage modes clear production credentials. The optional live-read launcher uses a separate token for Discogs search, release details and price suggestions. The [Stage runbook](../e2e/README.md) explains how to run the offline suite.
+On Ubuntu, [Docker Compose](../compose.yaml) runs Caddy and Express separately. Caddy serves the built site and proxies API traffic. The [installer](../deploy/ubuntu/README.md) keeps the database on the host and mounts music read-only. The Windows and Ubuntu catalogs are independent.
+
+Opening a saved album uses its stored context. New captures and pressing changes save Discogs and MusicBrainz details. A collector can refresh pricing independently of their manual estimate.
+
+Mock Stage uses Discogs and MusicBrainz fixtures and a simulated Discogs collection. Stage clears production credentials. [Manual Stage](manual-stage.md) keeps a separate catalog for interactive live lookups. The optional live-read launcher uses a separate token for Discogs search, release details and price suggestions. The [Stage runbook](../e2e/README.md) explains how to run the offline suite.
 
 ## Pricing a pressing
 
